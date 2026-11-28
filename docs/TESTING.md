@@ -1,0 +1,19 @@
+# Testing
+
+## Phase 00 checks
+
+- Check that all requested files exist and that relative documentation links resolve.
+- Verify the exact eight initial categories, the Version 1 exclusions and the phase boundaries against the brief.
+- Review every staged file for credentials, personal information and actual shop records. Check the author and committer identities separately.
+- Run `git diff --cached --check` before committing. After publishing, compare the remote `main` tip with the local commit and confirm repository visibility and default branch.
+
+## Application acceptance checks
+
+| Area | Checks |
+| --- | --- |
+| Browse and search | Navigate categories on a phone. Verify English, Hindi, brand and local name queries with approved examples. Check pagination and exclude archived records from browse results. |
+| Categories | Add, rename, reorder and archive categories and optional subcategories through the owner UI. Verify ordering persists and existing assignments remain manageable. |
+| Products and prices | Add and edit multiple variants for one product. Verify independent counts, archive behaviour, exact price values and blank sizes and prices. |
+| Access | Verify unauthenticated users and unauthorized accounts cannot use management or data exchange. Check read permissions for each agreed audience and price tier. |
+| Excel and CSV | Round-trip Hindi, blank cells and recorded zero values. Validate formats, duplicate IDs and bad rows. Check that repeated imports follow the agreed update rules and exports treat untrusted text safely in spreadsheet apps. |
+| Scale and PWA | Exercise indexed search and paging with thousands of records in an isolated test environment. Check installability and confirm sensitive responses stay out of service-worker caches. |

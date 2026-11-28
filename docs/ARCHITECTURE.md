@@ -1,0 +1,23 @@
+# Architecture
+
+## Proposed stack
+
+| Layer | Choice |
+| --- | --- |
+| Website and owner interface | Next.js, TypeScript and Tailwind CSS |
+| Data and authentication | Supabase PostgreSQL and Supabase Auth |
+| Installable experience | PWA manifest and a small service worker if needed |
+| Hosting | Vercel |
+
+Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Start with owner-only catalogue access until the audience and visible price tiers are confirmed.
+
+## Request and data flow
+
+1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.
+2. Owner writes validate the session, permissions and fields before updating the catalogue. The database enforces relationships and constraints.
+3. Imports parse and validate the file, preview changes and report row errors before applying confirmed updates. Exports read only records and columns authorized for the owner.
+4. PWA installation uses the website as its entry point. Avoid caching signed-in pages, price responses and exports in the service worker. Treat offline data edits as outside the initial implementation.
+
+## Search and scale
+
+Start with PostgreSQL search over names, brand and local aliases. Define Unicode normalization and case handling where applicable, then test partial matches and Hindi examples supplied by the owner. Add indexes for the queries observed during testing. Paginate results and compute counts in the database. Use the simplest approach that meets the catalogue workload before adding services or caches.

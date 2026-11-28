@@ -1,0 +1,31 @@
+# Rajan Kirana
+
+Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk, Madhubani, Bihar, India. The shop currently works on pen and paper. This project will gradually digitise its product catalogue and price management.
+
+## Version 1
+
+- Browse by category and search by English, Hindi, brand and local names.
+- Manage products, sizes, pack variants, MRP, retail prices and wholesale prices.
+- Add, edit and archive products. Count products and variants separately.
+- Manage categories and optional subcategories directly in the app.
+- Sign in securely and import or export records in Excel or CSV format.
+- Use a mobile-first website and PWA designed for thousands of products.
+
+Phase 00 covers project documentation and repository setup. The owner will provide the product list separately. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+
+## Project documentation
+
+| Document | Contents |
+| --- | --- |
+| [Project specification](docs/PROJECT_SPEC.md) | Scope, workflows and initial categories |
+| [Architecture](docs/ARCHITECTURE.md) | Proposed stack, access and search |
+| [Database](docs/DATABASE.md) | Proposed data model and constraints |
+| [Design system](docs/DESIGN_SYSTEM.md) | Mobile layouts, forms and accessibility |
+| [Roadmap](docs/ROADMAP.md) | Phases and completion criteria |
+| [Progress](docs/PROGRESS.md) | Current status and next task |
+| [Decisions](docs/DECISIONS.md) | Agreed decisions and open questions |
+| [Setup](docs/SETUP.md) | Workspace and local setup |
+| [Deployment](docs/DEPLOYMENT.md) | Future hosting and release checks |
+| [Testing](docs/TESTING.md) | Validation and acceptance checks |
+| [Development rules](AGENTS.md) | Rules for each task |
+| [Changelog](CHANGELOG.md) | Project history |

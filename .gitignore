@@ -1,0 +1,26 @@
+# Dependencies, builds and test output
+/node_modules/
+/.next/
+/out/
+/coverage/
+*.tsbuildinfo
+
+# Local configuration, credentials and hosting state
+.env
+.env.*
+/.vercel/
+/supabase/.temp/
+*.pem
+*.key
+
+# Shop data and spreadsheet exports
+/private-data/
+/imports/
+/exports/
+*.csv
+*.xlsx
+*.xls
+
+# Local tooling and logs
+.DS_Store
+*.log

@@ -1,5 +1,11 @@
 # Progress
 
+## Phase 02 | 2026-11-29
+
+- Consolidated the two supplied lists in the ignored private data directory and checked both original checksums.
+- Separated products, variants and aliases. Kept pack denominations, explicit MRPs and unclassified amounts in separate fields. Additional-only records await owner review.
+- Validated the private CSVs, source references and category totals. The reusable format, validator and fictional examples are versioned.
+
 ## Phase 01 | 2026-11-29
 
 - Added the App Router foundation and the mobile-first shop homepage with basic metadata and global styles.
@@ -18,4 +24,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-When the owner authorizes Phase 02, confirm the data model and catalogue access rules before implementing the schema and owner sign-in. Product entry depends on the owner supplying the actual list.
+Review the private verification list before importing catalogue records. When the owner authorizes Phase 03, confirm the data model and catalogue access rules before implementing the schema and owner sign-in.

@@ -11,6 +11,10 @@
 
 Run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run build` from the repository root. Run `npm run dev` and open `/` in a browser. Check that all three shop details are visible at narrow phone and desktop widths, that longer lines can wrap and that the page has no horizontal overflow. Check the document title and description as part of the smoke test.
 
+## Phase 02 checks
+
+Validate the [example and private CSV files](../catalogue/README.md#review-and-validation). Reconcile each input observation to its product and variant where applicable. Verify raw file checksums, private Git exclusions, category totals and price provenance.
+
 ## Application acceptance checks
 
 | Area | Checks |

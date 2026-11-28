@@ -20,6 +20,9 @@
 /imports/
 /exports/
 *.csv
+!/catalogue/examples/products.csv
+!/catalogue/examples/variants.csv
+!/catalogue/examples/aliases.csv
 *.xlsx
 *.xls
 

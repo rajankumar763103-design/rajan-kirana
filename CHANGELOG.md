@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 | Phase 02
+
+- Defined a reusable UTF-8 CSV format for products, variants and aliases.
+- Added a CSV validator and fictional examples.
+- Prepared a private initial catalogue with source reconciliation and owner review records.
+
 ## 2026-11-29 | Phase 01
 
 - Added a responsive homepage with the shop name, wholesale and retail label, and location.

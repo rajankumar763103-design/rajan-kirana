@@ -1,0 +1,3 @@
+product_id,category,name,hindi_name,brand,source_status
+P-DEMO-01,General Items,[DEMO] Example Item,उदाहरण,,additional_candidate
+P-DEMO-02,Daily Use,[DEMO] Example Supply,,,owner_confirmed

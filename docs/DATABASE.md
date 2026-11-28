@@ -20,4 +20,4 @@ This is a proposed PostgreSQL model for later implementation. Confirm field name
 
 ## File exchange
 
-Define a stable product and variant identifier for round trips. Do not merge records by names alone. Validate relationships, identifiers, duplicate rows and price values before applying writes. Preserve Unicode and blank cells on export and re-import. Confirm with the owner whether a blank cell in an update clears an existing value or means to leave it as recorded.
+Use the stable product and variant IDs in the [catalogue CSV format](../catalogue/README.md) for round trips. Keep pack denominations and untyped reported prices distinct from MRP, retail and wholesale values. Resolve candidate inclusion and disputed prices before publication. Do not merge records by names alone. Validate relationships, identifiers, duplicate rows and price values before applying writes. Preserve Unicode and blank cells on export and re-import. Confirm with the owner whether a blank cell in an update clears an existing value or means to leave it as recorded.

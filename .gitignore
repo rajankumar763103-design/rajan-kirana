@@ -3,11 +3,13 @@
 /.next/
 /out/
 /coverage/
+/next-env.d.ts
 *.tsbuildinfo
 
 # Local configuration, credentials and hosting state
 .env
 .env.*
+!/.env.example
 /.vercel/
 /supabase/.temp/
 *.pem

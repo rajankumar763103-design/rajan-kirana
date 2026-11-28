@@ -7,6 +7,10 @@
 - Review every staged file for credentials, personal information and actual shop records. Check the author and committer identities separately.
 - Run `git diff --cached --check` before committing. After publishing, compare the remote `main` tip with the local commit and confirm repository visibility and default branch.
 
+## Phase 01 checks
+
+Run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run build` from the repository root. Run `npm run dev` and open `/` in a browser. Check that all three shop details are visible at narrow phone and desktop widths, that longer lines can wrap and that the page has no horizontal overflow. Check the document title and description as part of the smoke test.
+
 ## Application acceptance checks
 
 | Area | Checks |

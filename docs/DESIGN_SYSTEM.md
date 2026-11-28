@@ -1,5 +1,9 @@
 # Design system
 
+## Phase 01 homepage
+
+Use a warm cream background, dark green text and a muted rust accent. The shop name uses a system serif stack and supporting text uses the system sans-serif stack. Allow the title and location to wrap at narrow widths. Keep the shop name as the page's main heading.
+
 ## Mobile first
 
 - Put search and category browsing near the top of the catalogue. Keep an easy return path from results and product details.

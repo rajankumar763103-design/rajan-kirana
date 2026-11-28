@@ -11,6 +11,10 @@
 
 Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Start with owner-only catalogue access until the audience and visible price tiers are confirmed.
 
+## Phase 01 foundation
+
+The App Router lives in `app/`. The root layout provides document metadata and global styles, and the `/` route renders the static shop homepage as a Server Component. Tailwind CSS is built through PostCSS. The homepage can render without runtime configuration or external services.
+
 ## Request and data flow
 
 1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.

@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 01 | 2026-11-29
+
+- Added the App Router foundation and the mobile-first shop homepage with basic metadata and global styles.
+- Configured TypeScript, Tailwind CSS, ESLint, Prettier, Node.js 24 and npm. The environment template is ready for future settings.
+- Verified a clean lockfile install, formatting, lint, type checking and a production build. Checked `/` in Chrome at 320, 390 and 1440 pixels wide with the expected content and no horizontal overflow.
+- Product management, categories, authentication, the database and deployment are deferred.
+
 ## Phase 00 | 2026-11-29
 
 - The supplied `shop28nov` workspace started empty. Git was initialized on `main`.
@@ -11,4 +18,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-When the owner authorizes Phase 01, scaffold the minimal Next.js, TypeScript and Tailwind app and verify that it runs locally. Product entry depends on the owner supplying the actual list.
+When the owner authorizes Phase 02, confirm the data model and catalogue access rules before implementing the schema and owner sign-in. Product entry depends on the owner supplying the actual list.

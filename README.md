@@ -11,7 +11,18 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 - Sign in securely and import or export records in Excel or CSV format.
 - Use a mobile-first website and PWA designed for thousands of products.
 
-Phase 00 covers project documentation and repository setup. The owner will provide the product list separately. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. The owner will provide the product list separately. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+
+## Run locally
+
+Use Node.js 24 and npm. From the repository root, install the locked dependencies and start the development server.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The homepage runs without environment variables. See [Setup](docs/SETUP.md) for the folder structure, formatting and validation commands.
 
 ## Project documentation
 

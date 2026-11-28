@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 | Phase 01
+
+- Added a responsive homepage with the shop name, wholesale and retail label, and location.
+- Set up the Next.js App Router, TypeScript, Tailwind CSS and ESLint with a locked npm dependency tree.
+- Added formatting commands, an environment variable template and local verification instructions.
+
 ## 2026-11-29 | Phase 00
 
 - Established the Version 1 scope, initial categories and development rules.

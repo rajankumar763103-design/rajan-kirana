@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: Georgia, "Times New Roman", serif;
+}
+
+body {
+  background-color: #f5efe2;
+  color: #203d2e;
+  font-family: system-ui, sans-serif;
+}

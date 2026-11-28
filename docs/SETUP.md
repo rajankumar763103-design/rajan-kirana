@@ -16,4 +16,24 @@ For repository administration the expected login is `rajankumar763103-design`. C
 
 ## Application setup
 
-Phase 01 will record the supported Node.js version, package manager, install commands and local checks when the scaffold exists. Add environment variable names and setup steps when the corresponding integration is implemented. Document placeholders only and keep actual values in local or hosting environment settings.
+Use Node.js 24 with npm. If you use nvm, run `nvm install` and `nvm use` from the repository root to select the version line in `.nvmrc`. Install from `package-lock.json` and start the development server.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The terminal prints the actual port if 3000 is already in use.
+
+| Path | Purpose |
+| --- | --- |
+| `app/layout.tsx` | Document shell and site metadata |
+| `app/page.tsx` | Shop homepage at `/` |
+| `app/globals.css` | Tailwind entry point and shared styles |
+| `docs/` | Project documentation |
+
+Run `npm run format` to format the application and root configuration. Run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run build` to validate changes. `npm start` serves a successful production build locally.
+
+## Environment variables
+
+The homepage runs without environment variables. When a feature needs one, document its name in `.env.example` and set local values in the Git-ignored `.env.local`. Next.js loads that file from the repository root. Keep secrets server-side and reserve `NEXT_PUBLIC_` for values intended for browser bundles.

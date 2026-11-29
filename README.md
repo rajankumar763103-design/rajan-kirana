@@ -11,7 +11,7 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 - Sign in securely and import or export records in Excel or CSV format.
 - Use a mobile-first website and PWA designed for thousands of products.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 
@@ -30,6 +30,7 @@ Open [http://localhost:3000](http://localhost:3000). The homepage runs without e
 | --- | --- |
 | [Project specification](docs/PROJECT_SPEC.md) | Scope, workflows and initial categories |
 | [Architecture](docs/ARCHITECTURE.md) | Proposed stack, access and search |
+| [Catalogue UI guide](docs/CATALOGUE_UI.md) | How browsing, search and the code fit together |
 | [Database](docs/DATABASE.md) | Proposed data model and constraints |
 | [Catalogue CSV format](catalogue/README.md) | Import columns, examples, price rules and validation |
 | [Design system](docs/DESIGN_SYSTEM.md) | Mobile layouts, forms and accessibility |

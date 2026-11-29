@@ -1,26 +1,56 @@
-export default function Home() {
+import Image from "next/image";
+import {
+  CategoryGrid,
+  PreviewNotice,
+  ProductList,
+  SearchForm,
+} from "./_catalogue/components";
+import { catalogue } from "./_catalogue/data";
+
+export default async function Home() {
+  const [categories, products] = await Promise.all([
+    catalogue.listCategories(),
+    catalogue.listProducts(),
+  ]);
+
   return (
-    <main className="grid min-h-svh place-items-center px-5 py-8 sm:px-8">
+    <main id="main" className="site-width home">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-art">
+          <Image
+            src="/pantry.webp"
+            alt=""
+            fill
+            sizes="(max-width: 680px) 100vw, 620px"
+            unoptimized
+            preload
+          />
+        </div>
+        <div className="hero-copy">
+          <p className="hero-kicker">Wholesale &amp; Retail</p>
+          <h1 id="hero-title">
+            Browse the <em>catalogue.</em>
+          </h1>
+          <p className="hero-location">Bhupatti Chowk, Madhubani, Bihar</p>
+          <SearchForm />
+        </div>
+      </section>
       <section
-        aria-labelledby="shop-name"
-        className="w-full max-w-3xl rounded-3xl border border-[#ded4bf] bg-[#fffdf8] px-6 py-14 text-center sm:px-12 sm:py-20"
+        id="categories"
+        className="section"
+        aria-labelledby="categories-title"
       >
-        <p className="text-xs font-semibold tracking-[0.18em] text-[#864721] uppercase sm:text-sm">
-          Wholesale &amp; Retail
-        </p>
-        <h1
-          id="shop-name"
-          className="mt-5 font-display text-[clamp(2.5rem,9vw,5.75rem)] leading-[1.05] tracking-tight text-balance"
-        >
-          Rajan Kirana
-        </h1>
-        <div
-          aria-hidden="true"
-          className="mx-auto my-6 h-px w-10 bg-[#b48358]"
-        />
-        <p className="text-base leading-relaxed text-[#4f5b50] sm:text-lg">
-          Bhupatti Chowk, Madhubani, Bihar
-        </p>
+        <h2 id="categories-title">Browse by category</h2>
+        <CategoryGrid categories={categories} />
+      </section>
+      <section
+        id="products"
+        className="section"
+        aria-labelledby="products-title"
+      >
+        <h2 id="products-title">All products</h2>
+        <PreviewNotice />
+        <ProductList products={products} categories={categories} />
       </section>
     </main>
   );

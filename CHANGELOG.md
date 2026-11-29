@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 | Phase 03
+
+- Added Rajan Kirana branding and navigation for the eight approved categories.
+- Added fictional product lists and detail pages with separate pack prices and unverified states.
+- Added search by English name, Hindi name, brand and alias.
+
 ## 2026-11-29 | Phase 02
 
 - Defined a reusable UTF-8 CSV format for products, variants and aliases.

@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 03 | 2026-11-29
+
+- Added the supplied logo, a mobile-first homepage, category navigation and product details with pack variants.
+- Added URL-based search over English, Hindi, brand and aliases using a replaceable mock provider.
+- Documented local walkthroughs and the difference between missing details and unverified records.
+- Passed lint, type checking, a production build and Chrome checks at 320, 390, 768 and 1440 pixels. Verified that the private CSV URL returns 404.
+
 ## Phase 02 | 2026-11-29
 
 - Consolidated the two supplied lists in the ignored private data directory and checked both original checksums.
@@ -24,4 +31,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the private verification list before importing catalogue records. When the owner authorizes Phase 03, confirm the data model and catalogue access rules before implementing the schema and owner sign-in.
+Review the private verification list before importing catalogue records. When the owner authorizes Phase 04, confirm the data model and catalogue access rules before implementing the schema and owner sign-in.

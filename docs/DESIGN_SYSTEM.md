@@ -4,6 +4,10 @@
 
 Use a warm cream background, dark green text and a muted rust accent. The shop name uses a system serif stack and supporting text uses the system sans-serif stack. Allow the title and location to wrap at narrow widths. Keep the shop name as the page's main heading.
 
+## Phase 03 catalogue
+
+Use forest green for the hero and primary controls, gold for emphasis and a cream surface for reading. The header pairs the supplied Hindi logo with the English shop name. Category cards use a visible English label and Hindi translation. Pack cards name each price tier and show text for unavailable details and unverified records.
+
 ## Mobile first
 
 - Put search and category browsing near the top of the catalogue. Keep an easy return path from results and product details.

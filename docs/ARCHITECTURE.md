@@ -15,7 +15,11 @@ Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner
 
 The App Router lives in `app/`. The root layout provides document metadata and global styles, and the `/` route renders the static shop homepage as a Server Component. Tailwind CSS is built through PostCSS. The homepage can render without runtime configuration or external services.
 
-## Request and data flow
+## Phase 03 catalogue
+
+The home page, category and product routes use Server Components and the replaceable `CatalogueSource` interface. The demo provider is an in-memory collection of fictional products. Next.js prerenders category and product pages and evaluates search per request from the URL. See the [catalogue UI guide](CATALOGUE_UI.md) for the route and data flow.
+
+## Production request and data flow
 
 1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.
 2. Owner writes validate the session, permissions and fields before updating the catalogue. The database enforces relationships and constraints.

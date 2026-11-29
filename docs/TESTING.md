@@ -15,6 +15,10 @@ Run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run bui
 
 Validate the [example and private CSV files](../catalogue/README.md#review-and-validation). Reconcile each input observation to its product and variant where applicable. Verify raw file checksums, private Git exclusions, category totals and price provenance.
 
+## Phase 03 checks
+
+Run format, lint, type checking and production build. Follow the [catalogue walkthrough](CATALOGUE_UI.md#try-it-locally) in a browser. Check that all eight categories open, search matches each supported field and respects the selected category, missing and unverified states are readable, invalid category and product URLs return 404, and mobile widths do not overflow.
+
 ## Application acceptance checks
 
 | Area | Checks |

@@ -17,7 +17,7 @@ The App Router lives in `app/`. The root layout provides document metadata and g
 
 ## Phase 03 catalogue
 
-The home page, category and product routes use Server Components and the replaceable `CatalogueSource` interface. The demo provider is an in-memory collection of fictional products. Next.js prerenders category and product pages and evaluates search per request from the URL. See the [catalogue UI guide](CATALOGUE_UI.md) for the route and data flow.
+The home page, category and product routes use Server Components and the replaceable `CatalogueSource` interface. The demo provider is an in-memory collection of fictional products. Pages render per request so the server can read the saved language cookie. Search reads the query and category from the URL. The provider indexes both languages regardless of the selected language. See the [catalogue UI guide](CATALOGUE_UI.md) for the route and data flow.
 
 ## Production request and data flow
 

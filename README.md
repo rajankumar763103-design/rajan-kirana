@@ -11,7 +11,7 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 - Sign in securely and import or export records in Excel or CSV format.
 - Use a mobile-first website and PWA designed for thousands of products.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 

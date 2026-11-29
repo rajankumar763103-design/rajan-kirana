@@ -19,6 +19,10 @@ Validate the [example and private CSV files](../catalogue/README.md#review-and-v
 
 Run format, lint, type checking and production build. Follow the [catalogue walkthrough](CATALOGUE_UI.md#try-it-locally) in a browser. Check that all eight categories open, search matches each supported field and respects the selected category, missing and unverified states are readable, invalid category and product URLs return 404, and mobile widths do not overflow.
 
+## Phase 03.1 checks
+
+Run formatting, lint, type checking and a production build. In a browser, switch languages on browse, search, and detail pages. Refresh to check persistence and verify that the query and category survive a switch on search results. Try English, Hindi, brand and alias queries in both display languages. At phone widths, check all category links, product rows, pack values, and translated missing-data states. Verify that a direct private CSV URL returns 404.
+
 ## Application acceptance checks
 
 | Area | Checks |

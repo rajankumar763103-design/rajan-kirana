@@ -1,24 +1,33 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SiteFooter, SiteHeader } from "./_catalogue/components";
+import { SiteHeader } from "./_catalogue/components";
+import { getLanguage, messages } from "./_catalogue/language";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Rajan Kirana", template: "%s | Rajan Kirana" },
-  description:
-    "Wholesale and retail kirana catalogue in Bhupatti Chowk, Madhubani, Bihar.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = messages[await getLanguage()];
+  return {
+    title: { default: text.shopName, template: `%s | ${text.shopName}` },
+    description: text.description,
+  };
+}
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const language = await getLanguage();
+  const text = messages[language];
   return (
-    <html lang="en-IN">
+    <html lang={language}>
       <body>
         <a className="skip-link" href="#main">
-          Skip to content
+          {text.skipToContent}
         </a>
-        <SiteHeader />
+        <SiteHeader language={language} />
         {children}
-        <SiteFooter />
+        <footer className="site-width site-footer">{text.location}</footer>
       </body>
     </html>
   );

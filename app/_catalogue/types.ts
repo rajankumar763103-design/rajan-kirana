@@ -1,14 +1,16 @@
+export type Language = "en" | "hi";
+
+export type LocalizedText = Record<Language, string>;
+
 export type Category = {
   slug: string;
-  name: string;
-  hindiName: string;
-  icon: string;
+  name: LocalizedText;
 };
 
 export type Variant = {
   id: string;
-  label: string;
-  size: string | null;
+  label: LocalizedText;
+  size: LocalizedText | null;
   mrp: number | null;
   retail: number | null;
   wholesale: number | null;
@@ -18,9 +20,8 @@ export type Variant = {
 export type Product = {
   slug: string;
   category: string;
-  name: string;
-  hindiName: string;
-  brand: string;
+  name: LocalizedText;
+  brand: LocalizedText;
   aliases: string[];
   unverified?: boolean;
   variants: Variant[];

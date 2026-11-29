@@ -1,8 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Category, Product, Variant } from "./types";
+import { messages, setLanguage } from "./language";
+import type { Category, Language, Product, Variant } from "./types";
 
-export function SiteHeader() {
+export function SiteHeader({ language }: { language: Language }) {
+  const text = messages[language];
+  const switchLanguage = setLanguage.bind(
+    null,
+    language === "en" ? "hi" : "en",
+  );
   return (
     <header className="site-header">
       <div className="site-width header-inner">
@@ -10,80 +16,70 @@ export function SiteHeader() {
           <Image
             src="/rajan-kirana-logo.webp"
             alt=""
-            width={70}
-            height={39}
+            width={68}
+            height={38}
             unoptimized
           />
-          <span>Rajan Kirana</span>
+          <span>{text.shopName}</span>
         </Link>
-        <nav aria-label="Main navigation">
-          <Link href="/#categories">Categories</Link>
-          <Link href="/#products">Products</Link>
-        </nav>
+        <form action={switchLanguage}>
+          <button
+            className="language-button"
+            type="submit"
+            aria-label={text.switchLabel}
+          >
+            {text.switchTo}
+          </button>
+        </form>
       </div>
     </header>
   );
 }
 
-export function SiteFooter() {
-  return (
-    <footer className="site-footer">
-      <div className="site-width footer-inner">
-        <strong>Rajan Kirana</strong>
-        <span>Bhupatti Chowk, Madhubani, Bihar</span>
-      </div>
-    </footer>
-  );
-}
-
 export function SearchForm({
+  language,
   query = "",
   category,
 }: {
+  language: Language;
   query?: string;
   category?: Category;
 }) {
+  const text = messages[language];
   return (
     <form className="search-form" role="search" action="/search" method="get">
       {category && (
         <input type="hidden" name="category" value={category.slug} />
       )}
       <label className="sr-only" htmlFor="catalogue-query">
-        {category
-          ? `Search products in ${category.name}`
-          : "Search by English or Hindi name, brand, or alias"}
+        {text.searchLabel}
       </label>
-      <span className="search-icon" aria-hidden="true" />
       <input
         id="catalogue-query"
         type="search"
         name="q"
         defaultValue={query}
         maxLength={120}
-        placeholder={category ? `Search ${category.name}` : "Name or brand"}
+        placeholder={text.searchPlaceholder}
       />
-      <button type="submit">Search</button>
+      <button type="submit">{text.search}</button>
     </form>
   );
 }
 
 export function CategoryGrid({
   categories,
+  language,
 }: {
   categories: readonly Category[];
+  language: Language;
 }) {
   return (
     <ul className="category-grid">
       {categories.map((category) => (
         <li key={category.slug}>
-          <Link className="category-card" href={`/catalogue/${category.slug}`}>
-            <span className="category-icon" aria-hidden="true">
-              {category.icon}
-            </span>
-            <span className="category-names">
-              <strong>{category.name}</strong>
-              <span lang="hi">{category.hindiName}</span>
-            </span>
+          <Link className="category-link" href={`/catalogue/${category.slug}`}>
+            {category.name[language]}
             <span className="chevron" aria-hidden="true" />
           </Link>
         </li>
@@ -92,89 +88,93 @@ export function CategoryGrid({
   );
 }
 
-export function PreviewNotice() {
-  return (
-    <p className="preview-notice">
-      Demo catalogue. Product names, prices and availability are for
-      illustration only.
-    </p>
-  );
-}
-
-export function ProductList({
+export function ProductSection({
   products,
-  categories,
+  language,
+  heading,
+  empty,
 }: {
   products: readonly Product[];
-  categories: readonly Category[];
+  language: Language;
+  heading: string;
+  empty: string;
 }) {
+  const text = messages[language];
   return (
-    <ul className="product-grid">
-      {products.map((product) => {
-        const category = categories.find(
-          (item) => item.slug === product.category,
-        );
-        return (
-          <li key={product.slug}>
-            <Link className="product-card" href={`/product/${product.slug}`}>
-              <div className="product-card-top">
-                <span className="category-icon" aria-hidden="true">
-                  {category?.icon}
+    <section className="section" aria-labelledby="product-list-title">
+      <div className="section-heading">
+        <h2 id="product-list-title">{heading}</h2>
+        <span className="demo-label">{text.demo}</span>
+      </div>
+      {products.length > 0 ? (
+        <ul className="product-list">
+          {products.map((product) => (
+            <li key={product.slug}>
+              <Link className="product-row" href={`/product/${product.slug}`}>
+                <span className="product-info">
+                  <strong>{product.name[language]}</strong>
+                  <span>{product.brand[language]}</span>
                 </span>
                 {product.unverified && (
-                  <span className="status">Unverified</span>
+                  <span className="status">{text.unverified}</span>
                 )}
-              </div>
-              <h3>{product.name}</h3>
-              <p className="hindi-name" lang="hi">
-                {product.hindiName}
-              </p>
-              <p className="product-byline">{product.brand}</p>
-              <div className="product-card-bottom">
-                <span>
-                  {product.variants.length === 0
-                    ? "No pack details"
-                    : `${product.variants.length} ${product.variants.length === 1 ? "pack" : "packs"}`}
-                </span>
                 <span className="chevron" aria-hidden="true" />
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">{empty}</p>
+      )}
+    </section>
   );
 }
 
-const inr = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+const money = Object.fromEntries(
+  ["en", "hi"].map((language) => [
+    language,
+    new Intl.NumberFormat(`${language}-IN`, {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
+  ]),
+);
 
-export function VariantCard({ variant }: { variant: Variant }) {
+export function PackDetails({
+  variant,
+  language,
+}: {
+  variant: Variant;
+  language: Language;
+}) {
+  const text = messages[language];
   const prices = [
-    { label: "MRP", value: variant.mrp },
-    { label: "Retail", value: variant.retail },
-    { label: "Wholesale", value: variant.wholesale },
+    { label: text.mrp, value: variant.mrp },
+    { label: text.retail, value: variant.retail },
+    { label: text.wholesale, value: variant.wholesale },
   ];
 
   return (
-    <article className="variant-card">
-      <header>
+    <article className="pack">
+      <header className="pack-heading">
         <div>
-          <h3>{variant.label}</h3>
-          <p>{variant.size ?? "Size unavailable"}</p>
+          <h3>{variant.label[language]}</h3>
+          <p>{variant.size?.[language] ?? text.sizeUnavailable}</p>
         </div>
-        {variant.unverified && <span className="status">Unverified pack</span>}
+        {variant.unverified && (
+          <span className="status">{text.unverifiedPack}</span>
+        )}
       </header>
-      <dl>
+      <dl className="prices">
         {prices.map(({ label, value }) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd className={value === null ? "missing" : undefined}>
-              {value === null ? "Price unavailable" : inr.format(value)}
+              {value === null
+                ? text.priceUnavailable
+                : money[language].format(value)}
             </dd>
           </div>
         ))}

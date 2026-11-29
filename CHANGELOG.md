@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 | Phase 03.1
+
+- Simplified the catalogue with compact category links and product rows.
+- Added a saved English or Hindi display preference while retaining bilingual search.
+- Removed the decorative pantry image and kept the shop logo and palette.
+
 ## 2026-11-29 | Phase 03
 
 - Added Rajan Kirana branding and navigation for the eight approved categories.

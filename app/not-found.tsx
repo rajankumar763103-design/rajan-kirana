@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { getLanguage, messages } from "./_catalogue/language";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const text = messages[await getLanguage()];
   return (
-    <main id="main" className="site-width interior">
-      <h1>Page unavailable</h1>
-      <p className="results-count">
-        This product or category could not be found.
-      </p>
-      <Link className="return-link" href="/#categories">
-        Browse categories
+    <main id="main" className="site-width">
+      <h1>{text.unavailable}</h1>
+      <p className="empty not-found-message">{text.unavailableMessage}</p>
+      <Link className="back-link" href="/#categories">
+        <span aria-hidden="true">←</span>
+        {text.categories}
       </Link>
     </main>
   );

@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 03.1 | 2026-11-29
+
+- Simplified the homepage, category views, product lists and pack details for phone use.
+- Added translated interface text and a remembered English or Hindi preference. Both languages and aliases remain searchable.
+- Kept the mock provider and documented where future owner actions can fit.
+- Passed formatting, lint, type checking, production build and Chrome checks in both languages at 320, 390, 768 and 1440 pixels. Verified preference persistence, search scope and private CSV exclusion.
+
 ## Phase 03 | 2026-11-29
 
 - Added the supplied logo, a mobile-first homepage, category navigation and product details with pack variants.

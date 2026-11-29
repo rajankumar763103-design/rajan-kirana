@@ -6,7 +6,7 @@ Use a warm cream background, dark green text and a muted rust accent. The shop n
 
 ## Phase 03 catalogue
 
-Use forest green for the hero and primary controls, gold for emphasis and a cream surface for reading. The header pairs the supplied Hindi logo with the English shop name. Category cards use a visible English label and Hindi translation. Pack cards name each price tier and show text for unavailable details and unverified records.
+Use forest green for primary controls, gold for emphasis and a cream surface for reading. Keep the supplied logo in the header and display headings, category names, product names and pack details in the selected language. Use compact category links and one product per row. Pack details name each price tier and show text for unavailable details and unverified records.
 
 ## Mobile first
 

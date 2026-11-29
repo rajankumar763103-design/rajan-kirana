@@ -14,9 +14,11 @@ const searchIndex = new Map(
   products.map((product) => [
     product.slug,
     words(
-      [product.name, product.hindiName, product.brand, ...product.aliases].join(
-        " ",
-      ),
+      [
+        ...Object.values(product.name),
+        ...Object.values(product.brand),
+        ...product.aliases,
+      ].join(" "),
     ),
   ]),
 );

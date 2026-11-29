@@ -27,6 +27,10 @@ Run formatting, lint, type checking and a production build. In a browser, switch
 
 Apply the migrations and run the [fictional SQL test](../supabase/tests/catalogue.sql) on a disposable database, as described in [Database](DATABASE.md#apply-and-verify-locally). Cover initial categories, price and quantity constraints, blank values, independent sale-unit prices, price history, archive visibility, and allowed and denied role operations. Verify that only the category seed remains after the rollback. Test the full Supabase authentication and Data API separately before connecting the UI.
 
+## Phase 04.2 checks
+
+Run format, lint, type checking and a production build. Exercise sign-in, session renewal, sign-out, denial without an active membership, and anonymous redirects using an isolated test environment. Check both catalogue languages and the private CSV 404. Use read-only hosted endpoints before the checkpoint. After the owner completes the [hosted setup](SUPABASE_SETUP.md#owner-checkpoint), run the hosted grant checks and verify password sign-in and membership against Supabase.
+
 ## Application acceptance checks
 
 | Area | Checks |

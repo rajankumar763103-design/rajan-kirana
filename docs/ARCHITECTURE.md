@@ -21,7 +21,7 @@ The home page, category and product routes use Server Components and the replace
 
 ## Phase 04.1 database foundation
 
-The versioned migrations define catalogue tables, selling-unit prices, access policies and price history. The application continues using its mock provider while Auth and Data API integration await approval. See [Database](DATABASE.md) for relationships and tests.
+The versioned migrations define catalogue tables, selling-unit prices, access policies and price history. The catalogue continues using its mock provider. Phase 04.2 adds a separate staff sign-in route, read-only membership check and session-refresh proxy. Hosted activation follows the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint). See [Database](DATABASE.md) for relationships and tests.
 
 ## Production request and data flow
 

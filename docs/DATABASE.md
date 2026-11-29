@@ -64,4 +64,4 @@ psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/catalogue.sql
 ```
 
-Skip reapplying the migration files if the local Supabase CLI already applied them. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.
+For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Skip reapplying the migration files if the local Supabase CLI already applied them. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

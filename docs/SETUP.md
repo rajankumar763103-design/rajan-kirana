@@ -36,4 +36,4 @@ Run `npm run format` to format the application and root configuration. Run `npm 
 
 ## Environment variables
 
-The homepage runs without environment variables. When a feature needs one, document its name in `.env.example` and set local values in the Git-ignored `.env.local`. Next.js loads that file from the repository root. Keep secrets server-side and reserve `NEXT_PUBLIC_` for values intended for browser bundles.
+The fictional catalogue runs without environment variables. Staff sign-in uses the project URL and publishable key in `.env.local`. The [Supabase setup guide](SUPABASE_SETUP.md) explains the values and the hosted checkpoint. Next.js loads `.env.local` from the repository root. Keep the real values out of Git and list placeholders in `.env.example`.

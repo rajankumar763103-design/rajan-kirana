@@ -22,15 +22,20 @@ export function SiteHeader({ language }: { language: Language }) {
           />
           <span>{text.shopName}</span>
         </Link>
-        <form action={switchLanguage}>
-          <button
-            className="language-button"
-            type="submit"
-            aria-label={text.switchLabel}
-          >
-            {text.switchTo}
-          </button>
-        </form>
+        <div className="header-actions">
+          <Link className="staff-link" href="/sign-in">
+            {text.signIn}
+          </Link>
+          <form action={switchLanguage}>
+            <button
+              className="language-button"
+              type="submit"
+              aria-label={text.switchLabel}
+            >
+              {text.switchTo}
+            </button>
+          </form>
+        </div>
       </div>
     </header>
   );

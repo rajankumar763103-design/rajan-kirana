@@ -10,7 +10,7 @@ Each phase starts only after the owner requests it.
 | 03 | Branding, catalogue UI and search | Mobile browse, multilingual search and product pack details work against fictional data |
 | 03.1 | Simplified catalogue and language preference | Compact mobile catalogue works in English and Hindi with saved selection and bilingual search |
 | 04.1 | Database foundation and multi-unit pricing | Versioned schema and security policies pass local tests with fictional records |
-| 04.2 | Secure owner and staff access | Real Auth integration and role enforcement verified in an approved environment |
+| 04.2 | Supabase and authentication foundation | Sign-in and refresh work locally, then hosted sign-in and role enforcement are verified after the owner checkpoint |
 | 05 | Catalogue management | Category, product and variant management, selling-unit prices, price history and independent counts work |
 | 06 | Import and export | Verified records only, English/Hindi Excel and CSV round trips, and tested backup and restore |
 | 07 | PWA and rollout | Installability, access, mobile usability and performance verified with owner approval before production |

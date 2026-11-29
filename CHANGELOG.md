@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 | Phase 04.2
+
+- Added bilingual email/password sign-in, session refresh and an active-membership check for the staff area.
+- Added placeholder Supabase configuration and documented the hosted Auth and migration checkpoint.
+- Kept the catalogue on its fictional data provider.
+
 ## 2026-11-29 | Phase 04.1
 
 - Added Supabase migrations for catalogue records, configurable selling units, independent prices and price history.

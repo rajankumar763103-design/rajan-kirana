@@ -1,0 +1,52 @@
+import { getLanguage, messages } from "../_catalogue/language";
+import { signIn } from "../_supabase/actions";
+import { getSupabaseConfig } from "../_supabase/config";
+
+type Props = { searchParams: Promise<{ error?: string }> };
+
+export async function generateMetadata() {
+  return { title: messages[await getLanguage()].signIn };
+}
+
+export default async function SignInPage({ searchParams }: Props) {
+  const [language, params] = await Promise.all([getLanguage(), searchParams]);
+  const text = messages[language];
+
+  return (
+    <main id="main" className="site-width">
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <h1 id="auth-title">{text.staffSignIn}</h1>
+        {getSupabaseConfig() ? (
+          <form className="auth-form" action={signIn}>
+            <label htmlFor="email">{text.email}</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              maxLength={254}
+              required
+            />
+            <label htmlFor="password">{text.password}</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={1024}
+              required
+            />
+            {params.error === "credentials" && (
+              <p role="alert">{text.signInError}</p>
+            )}
+            <button className="auth-button" type="submit">
+              {text.signIn}
+            </button>
+          </form>
+        ) : (
+          <p className="auth-message">{text.authUnavailable}</p>
+        )}
+      </section>
+    </main>
+  );
+}

@@ -11,10 +11,12 @@
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
-    "format": "prettier --write app *.mjs package.json tsconfig.json .prettierrc.json",
-    "format:check": "prettier --check app *.mjs package.json tsconfig.json .prettierrc.json"
+    "format": "prettier --write app proxy.ts *.mjs package.json tsconfig.json .prettierrc.json",
+    "format:check": "prettier --check app proxy.ts *.mjs package.json tsconfig.json .prettierrc.json"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"

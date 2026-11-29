@@ -338,3 +338,66 @@ h2 {
     padding-top: 26px;
   }
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 2vw, 14px);
+}
+
+.staff-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 0.84rem;
+  font-weight: 690;
+  white-space: nowrap;
+}
+
+.staff-link:hover {
+  text-decoration: underline;
+}
+
+.auth-panel {
+  width: min(100%, 26rem);
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.auth-form {
+  display: grid;
+  margin-top: 16px;
+  gap: 7px;
+}
+
+.auth-form label {
+  font-weight: 650;
+}
+
+.auth-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 9px;
+  margin-bottom: 6px;
+  border: 1px solid #b7c3b7;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.auth-button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  background: var(--green);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-message {
+  margin-top: 14px;
+}

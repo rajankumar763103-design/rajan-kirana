@@ -22,7 +22,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The homepage runs without environment variables. See [Setup](docs/SETUP.md) for the folder structure, formatting and validation commands.
+Open [http://localhost:3000](http://localhost:3000). The fictional catalogue runs without Supabase settings. Staff sign-in requires the [Supabase setup](docs/SUPABASE_SETUP.md). See [Setup](docs/SETUP.md) for the folder structure, formatting and validation commands.
 
 ## Project documentation
 
@@ -32,6 +32,7 @@ Open [http://localhost:3000](http://localhost:3000). The homepage runs without e
 | [Architecture](docs/ARCHITECTURE.md) | Proposed stack, access and search |
 | [Catalogue UI guide](docs/CATALOGUE_UI.md) | How browsing, search and the code fit together |
 | [Database](docs/DATABASE.md) | Migrations, sale units, prices, permissions and validation |
+| [Supabase setup](docs/SUPABASE_SETUP.md) | Staff sign-in, hosted migration checkpoint and owner account setup |
 | [Catalogue CSV format](catalogue/README.md) | Import columns, examples, price rules and validation |
 | [Design system](docs/DESIGN_SYSTEM.md) | Mobile layouts, forms and accessibility |
 | [Roadmap](docs/ROADMAP.md) | Phases and completion criteria |

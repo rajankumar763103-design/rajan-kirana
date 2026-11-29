@@ -9,9 +9,10 @@ Each phase starts only after the owner requests it.
 | 02 | Product data preparation | Sources reconciled into private catalogue CSVs, with a reusable format, validation and owner review records |
 | 03 | Branding, catalogue UI and search | Mobile browse, multilingual search and product pack details work against fictional data |
 | 03.1 | Simplified catalogue and language preference | Compact mobile catalogue works in English and Hindi with saved selection and bilingual search |
-| 04 | Data model and owner access | Schema, access policies, sign-in and the eight initial categories are verified |
-| 05 | Catalogue management | Owner category, product, variant and price management and independent counts work |
-| 06 | Import and export | Excel and CSV validation, error handling and round trips preserve blanks and Hindi text |
+| 04.1 | Database foundation and multi-unit pricing | Versioned schema and security policies pass local tests with fictional records |
+| 04.2 | Secure owner and staff access | Real Auth integration and role enforcement verified in an approved environment |
+| 05 | Catalogue management | Category, product and variant management, selling-unit prices, price history and independent counts work |
+| 06 | Import and export | Verified records only, English/Hindi Excel and CSV round trips, and tested backup and restore |
 | 07 | PWA and rollout | Installability, access, mobile usability and performance verified with owner approval before production |
 
-The owner reviews the initial catalogue before it is used in the application. Plan to confirm access to retail and wholesale prices, archive behaviour and import update rules as part of the relevant phase.
+The owner reviews the initial catalogue before it is used in the application. Confirm import update rules when that work is authorised. Prefer zero-cost hosting and obtain approval before using a paid service.

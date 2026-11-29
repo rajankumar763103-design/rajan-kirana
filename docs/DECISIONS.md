@@ -5,7 +5,12 @@
 | Keep Phase 00 to documentation and Git setup. | Establish the scope and development rules before starting implementation. |
 | Use the proposed Next.js, TypeScript, Tailwind CSS, Supabase and Vercel stack for one mobile-first PWA. | Keep the catalogue and owner workflows in one codebase. |
 | Store categories and optional subcategories as editable data. | The owner can organise the catalogue without changing source code. |
-| Separate products from variants and store prices per variant. | A product can have multiple packs and each pack can have different prices. |
+| Separate products, variants and selling-unit prices. | A variant may be sold by packet and carton with independently entered prices. Store one direct conversion to the base unit when verified. |
+| Give the owner, admin and configurable staff roles different access. | Staff can look up current prices and receive catalogue edit, price edit or history access as needed. |
+| Archive catalogue rows and record price changes in a database trigger. | Keep stable references and a history of price edits. |
+| Keep ambiguous records out of production imports and leave conflicting values blank. | Staff need reliable prices and traceable source records. |
+| Keep product photography and image uploads outside Version 1. | Focus on fast lookup and maintain less data. |
+| Prefer zero-cost hosting and get approval before using a paid service. | Keep operating costs under owner control. |
 | Keep unknown sizes and prices empty. | A blank represents missing information and must survive file exchange. |
 | Publish source and project documentation on `main`. | Keep the history readable while protecting shop records, personal information and credentials. |
 | Use Node.js 24 and an npm lockfile for the foundation. | Keep local setup reproducible on a supported Node.js release line. |
@@ -14,5 +19,5 @@
 
 ## Open decisions
 
-- Confirm the browsing audience and who can see each price tier.
-- Confirm category archive behaviour for assigned products and the identifiers and blank-cell update rules for import.
+- Confirm how the first owner is provisioned in the authorised Auth environment.
+- Confirm identifiers and blank-cell update rules before building the production import workflow.

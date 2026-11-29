@@ -1,23 +1,67 @@
 # Database
 
-This is a proposed PostgreSQL model for later implementation. Confirm field names and import identifiers before writing migrations.
+Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. The working site still reads fictional data from its mock provider. The migrations are under [supabase/migrations](../supabase/migrations).
 
-| Record | Proposed fields and relationships |
+## What the tables hold
+
+| Table | Purpose |
 | --- | --- |
-| Categories | Stable ID, name, sort order and archive timestamp. |
-| Subcategories | Stable ID, parent category ID, name, sort order and archive timestamp. |
-| Products | Stable ID, category ID, optional subcategory ID, English name, Hindi name, brand and archive timestamp. Require at least one product name. |
-| Product aliases | Product ID and owner-supplied local name. A product may have multiple aliases. |
-| Variants | Stable ID, product ID, optional size and unit, optional pack description or quantity, nullable MRP, retail price and wholesale price, and archive timestamp. |
+| `categories`, `subcategories` | Editable English and Hindi category names, display order and archive dates. A subcategory belongs to one main category. |
+| `products` | One row for each product, with names, optional brands and category. Its optional subcategory must belong to the same main category. |
+| `product_aliases` | Alternate spellings and local names linked to a product. Duplicate aliases for one product are rejected regardless of case. |
+| `variants` | A distinct pack or size of a product. A known size has a value and a unit. Each variant has one known base selling unit. |
+| `selling_units` | The editable list of units and their English and Hindi labels. The future owner can define the units used in the shop. |
+| `variant_selling_units` | The units in which a specific variant is sold. Each optional conversion says how many base units one selling unit represents. |
+| `unit_prices` | The current MRP, retail price and wholesale price for one variant and selling unit. |
+| `price_history` | The old and new price values, timestamp, account ID and conversion at the time of each price change. |
+| `shop_members` | One link per approved Supabase Auth account, with a role, optional staff permissions and a disable date. |
 
-## Constraints and lifecycle
+## How selling units and prices fit together
 
-- A product's optional subcategory must belong to its selected category. Preserve stable IDs when names or display order change.
-- Store prices as exact decimal amounts in INR. Preserve `NULL` for unknown values and reject negative amounts. Store unknown size and pack fields as `NULL`.
-- Archive records with a timestamp so their relationships survive. Normal catalogue results exclude archived products and variants and suppress records under archived categories or subcategories. Confirm how the owner wants to move affected products before implementing category archive.
-- Define owner-facing active counts over active products and their active variants under active categories and subcategories. Include records under archived categories in administrative views where needed to move or restore them.
-- Use row-level security for catalogue access. Index foreign keys and common browse and search filters based on representative queries.
+A **product** can have several **variants**. Each variant gets a base sale option automatically. For a variant with packet as its base unit, one packet equals one base unit by definition. A separate carton option can record the verified number of packets in a carton. A bag can likewise be defined in kilograms, and a box in pieces. An unknown conversion stays `NULL`.
 
-## File exchange
+Each sale option automatically gets one row with three blank prices. Editing any price changes only that field for that option. The schema never multiplies a packet price to set a carton price. A product can have no variants until the owner confirms its packs. A variant may have an unknown net size even when its base selling unit is known.
 
-Use the stable product and variant IDs in the [catalogue CSV format](../catalogue/README.md) for round trips. Keep pack denominations and untyped reported prices distinct from MRP, retail and wholesale values. Resolve candidate inclusion and disputed prices before publication. Do not merge records by names alone. Validate relationships, identifiers, duplicate rows and price values before applying writes. Preserve Unicode and blank cells on export and re-import. Confirm with the owner whether a blank cell in an update clears an existing value or means to leave it as recorded.
+Amounts use exact decimals in INR. The database accepts zero and rejects negative amounts or amounts with more than two decimal places. Size and conversion quantities must be positive, with up to six decimal places. Where an amount is unknown or conflicting, keep it blank. Pack denominations and untyped amounts stay in the private source audit until verified.
+
+The database records a history entry when at least one price actually changes. Clearing a price is a change. The snapshot preserves the conversion in effect and the user ID, if the write has a signed-in user. This ID remains in history after an account is removed. Keep sale option identity stable. If a packaging change makes it a different product pack, use a new variant or sale option and archive the old record where applicable.
+
+## Access and archiving
+
+Row Level Security, or RLS, is a database check that runs even if a caller bypasses the future interface and uses the data API directly. Explicit SQL grants also restrict which operations and columns a request can use. [Supabase RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+| Access | Allowed operations |
+| --- | --- |
+| Signed out, signed in without membership, or disabled | No catalogue or price access. A signed-in disabled member can still read their own membership row. |
+| Active staff | Read active categories, products, variants and all three current prices. |
+| Staff with catalogue permission | Add or edit catalogue data and selling-unit conversions, archive or restore records, and view archived catalogue rows. |
+| Staff with price permission | Update the three price fields for sale options visible to them. |
+| Staff with history permission | Read price history, including changes to archived items. |
+| Admin | Manage catalogue data and prices and read history. |
+| Owner | Admin access plus managing staff and admin membership and permissions. |
+
+The first owner must be provisioned by a trusted database administrator after a real Auth account exists. Normal data API users cannot assign or change the owner role, hard-delete catalogue records, or write audit history. Helpers live in a private schema outside the Data API. A catalogue editor can see archived rows for restoration. The normal staff browse path suppresses archived categories, products, variants and sale options and their dependent prices. Archiving preserves the rows and their links. A base sale option follows its parent variant and cannot be archived independently.
+
+## Search and identifiers
+
+Stable IDs link records. Unique category and product slugs and a variant code within each product support lookup. Foreign-key indexes support catalogue joins. Trigram indexes support partial matches against the combined English and Hindi names and brands or the alias text. The future search implementation should use the indexed expressions and test multilingual matches and performance with approved data.
+
+## Imports and backups
+
+The existing [CSV format](../catalogue/README.md) remains a private review format. Before production import, require owner confirmation of each product and its variant identity. Exclude ambiguous products, uncertain variants and unconfirmed records. Import only verified sizes, conversion quantities and price amounts, leaving missing or conflicting values blank. Preserve both originals and their reconciliation privately. Confirm import identifiers, handling of a blank update and any mapped selling units when the import workflow is approved.
+
+A future protected export should retain links between products, variants, sale units, prices and history. Test backup and restore on a separate database before relying on it. Product photos, upload fields and image storage are outside this schema.
+
+## Apply and verify locally
+
+Apply the two migrations in order to a disposable Supabase database. The first creates tables, relationships, indexes, price triggers and policies. The second inserts the eight initial categories in the approved order. No products, sale units or user accounts are added by migration.
+
+On a disposable local Supabase database with `psql` installed, set `LOCAL_DATABASE_URL` explicitly to that database. Run from the repository root.
+
+```sh
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040100_catalogue_foundation.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040200_initial_categories.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/catalogue.sql
+```
+
+Skip reapplying the migration files if the local Supabase CLI already applied them. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

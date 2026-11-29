@@ -36,4 +36,4 @@ python3 scripts/validate_catalogue.py catalogue/examples
 python3 scripts/validate_catalogue.py private-data/cleaned
 ```
 
-The validator checks headers, keys, category labels, units, price syntax, duplicate packs and links. Owner review still determines product identity, confirmed packs and prices. A future importer needs an explicit policy for how blank cells affect existing records.
+The validator checks headers, keys, category labels, units, price syntax, duplicate packs and links. Owner review still determines product identity, confirmed packs and prices. The review CSVs are inputs to a future importer. Require confirmation of both the product and pack before production import. Skip ambiguous, uncertain or unconfirmed records, keep disputed prices blank, and map only verified selling units and conversions. A future importer needs an explicit policy for how blank cells affect existing records. See [Database](../docs/DATABASE.md#imports-and-backups).

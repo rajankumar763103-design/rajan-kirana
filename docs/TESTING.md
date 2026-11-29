@@ -23,6 +23,10 @@ Run format, lint, type checking and production build. Follow the [catalogue walk
 
 Run formatting, lint, type checking and a production build. In a browser, switch languages on browse, search, and detail pages. Refresh to check persistence and verify that the query and category survive a switch on search results. Try English, Hindi, brand and alias queries in both display languages. At phone widths, check all category links, product rows, pack values, and translated missing-data states. Verify that a direct private CSV URL returns 404.
 
+## Phase 04.1 checks
+
+Apply the migrations and run the [fictional SQL test](../supabase/tests/catalogue.sql) on a disposable database, as described in [Database](DATABASE.md#apply-and-verify-locally). Cover initial categories, price and quantity constraints, blank values, independent sale-unit prices, price history, archive visibility, and allowed and denied role operations. Verify that only the category seed remains after the rollback. Test the full Supabase authentication and Data API separately before connecting the UI.
+
 ## Application acceptance checks
 
 | Area | Checks |

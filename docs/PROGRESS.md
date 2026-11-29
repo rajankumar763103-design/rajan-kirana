@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 04.1 | 2026-11-29
+
+- Updated the business scope around owner and staff price lookup, editable selling units and verified imports.
+- Added the local database migrations, the eight category seeds and a rollback-only fictional SQL test.
+- Passed the SQL tests on PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase Auth roles and claims. Full Auth and Data API integration are pending.
+- The existing mock catalogue passed formatting, lint, type checks, the production build and Chrome checks in both languages from 320 to 1440 pixels.
+
 ## Phase 03.1 | 2026-11-29
 
 - Simplified the homepage, category views, product lists and pack details for phone use.
@@ -38,4 +45,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the private verification list before importing catalogue records. When the owner authorizes Phase 04, confirm the data model and catalogue access rules before implementing the schema and owner sign-in.
+Review the private verification list before importing catalogue records. When the owner authorizes Phase 04.2, verify the migrations in a full local Supabase stack and integrate owner and staff sign-in.

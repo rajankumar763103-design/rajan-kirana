@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 | Phase 04.1
+
+- Added Supabase migrations for catalogue records, configurable selling units, independent prices and price history.
+- Added configurable staff permissions, row-level security and an initial category seed.
+- Added a rollback-only fictional SQL test and documented confirmed-only production imports.
+
 ## 2026-11-29 | Phase 03.1
 
 - Simplified the catalogue with compact category links and product rows.

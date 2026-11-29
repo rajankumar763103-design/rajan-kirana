@@ -9,7 +9,7 @@
 | Installable experience | PWA manifest and a small service worker if needed |
 | Hosting | Vercel |
 
-Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Start with owner-only catalogue access until the audience and visible price tiers are confirmed.
+Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Keep catalogue and current price access limited to active shop members. The owner configures staff permissions.
 
 ## Phase 01 foundation
 
@@ -19,10 +19,14 @@ The App Router lives in `app/`. The root layout provides document metadata and g
 
 The home page, category and product routes use Server Components and the replaceable `CatalogueSource` interface. The demo provider is an in-memory collection of fictional products. Pages render per request so the server can read the saved language cookie. Search reads the query and category from the URL. The provider indexes both languages regardless of the selected language. See the [catalogue UI guide](CATALOGUE_UI.md) for the route and data flow.
 
+## Phase 04.1 database foundation
+
+The versioned migrations define catalogue tables, selling-unit prices, access policies and price history. The application continues using its mock provider while Auth and Data API integration await approval. See [Database](DATABASE.md) for relationships and tests.
+
 ## Production request and data flow
 
 1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.
-2. Owner writes validate the session, permissions and fields before updating the catalogue. The database enforces relationships and constraints.
+2. Authorised owner, admin and staff writes validate the session, permissions and fields before updating the catalogue. The database enforces relationships and constraints.
 3. Imports parse and validate the file, preview changes and report row errors before applying confirmed updates. Exports read only records and columns authorized for the owner.
 4. PWA installation uses the website as its entry point. Avoid caching signed-in pages, price responses and exports in the service worker. Treat offline data edits as outside the initial implementation.
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLanguage, messages } from "../_catalogue/language";
 import { signOut } from "../_supabase/actions";
@@ -45,9 +46,14 @@ export default async function StaffPage({ searchParams }: Props) {
       <section className="auth-panel" aria-labelledby="staff-title">
         <h1 id="staff-title">{text.staffArea}</h1>
         {signedIn ? (
-          <p className="auth-message">
-            {text.signedInAs} <strong>{roleLabel}</strong>
-          </p>
+          <div>
+            <p className="auth-message">
+              {text.signedInAs} <strong>{roleLabel}</strong>
+            </p>
+            <Link className="back-link" href="/">
+              {text.catalogue}
+            </Link>
+          </div>
         ) : (
           <p className="auth-message" role="alert">
             {memberError ? text.staffUnavailable : text.staffDenied}

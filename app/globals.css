@@ -401,3 +401,41 @@ h2 {
 .auth-message {
   margin-top: 14px;
 }
+
+.auth-form select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block: 4px 6px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.auth-form label input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.catalogue-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-block: 10px;
+}
+.catalogue-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+.sale-panel {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.pack summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 9px;
+  font-weight: 650;
+}

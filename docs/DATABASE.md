@@ -1,6 +1,6 @@
 # Database
 
-Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. The working site still reads fictional data from its mock provider. The migrations are under [supabase/migrations](../supabase/migrations).
+Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. Phase 05 uses this schema for the signed-in catalogue. The migrations are under [supabase/migrations](../supabase/migrations).
 
 ## What the tables hold
 
@@ -44,13 +44,19 @@ The first owner must be provisioned by a trusted database administrator after a 
 
 ## Search and identifiers
 
-Stable IDs link records. Unique category and product slugs and a variant code within each product support lookup. Foreign-key indexes support catalogue joins. Trigram indexes support partial matches against the combined English and Hindi names and brands or the alias text. The future search implementation should use the indexed expressions and test multilingual matches and performance with approved data.
+Stable IDs link records. Unique category and product slugs and a variant code within each product support lookup. Foreign-key indexes support catalogue joins. Trigram indexes support partial matches against the combined English and Hindi names and brands or the alias text. Phase 05 search uses literal Unicode terms across both languages, brands and aliases with a category filter and a bounded result page. Verify query plans if the catalogue grows substantially.
 
 ## Imports and backups
 
 The existing [CSV format](../catalogue/README.md) remains a private review format. Before production import, require owner confirmation of each product and its variant identity. Exclude ambiguous products, uncertain variants and unconfirmed records. Import only verified sizes, conversion quantities and price amounts, leaving missing or conflicting values blank. Preserve both originals and their reconciliation privately. Confirm import identifiers, handling of a blank update and any mapped selling units when the import workflow is approved.
 
 A future protected export should retain links between products, variants, sale units, prices and history. Test backup and restore on a separate database before relying on it. Product photos, upload fields and image storage are outside this schema.
+
+## Phase 05 original-source import
+
+The owner authorised the clear subset of the original list and supplied identity and price corrections. The private import plan records provenance, exclusions and merges. Structured prices and explicitly identified MRPs are loaded only to the relevant base unit. Retail, wholesale, unknown net sizes and unverified conversions stay blank. Additional-only suggestions are excluded. The import transaction uses stable IDs and writes initial MRPs only for newly inserted variants, so a rerun preserves staff edits and avoids duplicate history. Keep the plan and its reconciliation under the ignored private data directory.
+
+Compare source counts with the hosted counts after import. The initial empty-catalogue audit in the earlier setup guide is for the pre-import state.
 
 ## Apply and verify locally
 
@@ -61,7 +67,8 @@ On a disposable local Supabase database with `psql` installed, set `LOCAL_DATABA
 ```sh
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040100_catalogue_foundation.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040200_initial_categories.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261201050100_catalogue_search.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/catalogue.sql
 ```
 
-For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Skip reapplying the migration files if the local Supabase CLI already applied them. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.
+For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. After the two initial migrations, apply the Phase 05 search migration before running the local SQL suite. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

@@ -72,6 +72,10 @@ begin
                      where id = '96000000-0000-4000-8000-000000000003' and base_quantity is null) then
     raise exception 'Base sale, alternate conversions and blank prices must persist';
   end if;
+  if (select count(*) from public.search_catalogue(array['काल्पनिक','alias','brand'],'rasan',0)) <> 1
+     or (select count(*) from public.search_catalogue(array['alias'],'daily-use',0)) <> 0
+     or not exists (select 1 from public.catalogue_counts() c where c.products=1 and c.variants=1)
+  then raise exception 'Search or separate product/variant counts differ'; end if;
   if not exists (
     select 1 from public.products p join public.product_aliases a on a.product_id = p.id
     where lower(coalesce(p.name_en, '') || ' ' || coalesce(p.name_hi, '') || ' ' ||
@@ -162,7 +166,8 @@ set local role authenticated;
 set local request.jwt.claim.sub = '91000000-0000-4000-8000-000000000007';
 do $$
 begin
-  if exists (select 1 from public.categories) or exists (select 1 from public.unit_prices) then
+  if exists (select 1 from public.categories) or exists (select 1 from public.unit_prices)
+     or exists (select 1 from public.search_catalogue(array[]::text[],null,0)) then
     raise exception 'An authenticated non-member could browse';
   end if;
 end;
@@ -230,7 +235,8 @@ $$;
 set local request.jwt.claim.sub = '91000000-0000-4000-8000-000000000004';
 do $$
 begin
-  if exists (select 1 from public.products) or exists (select 1 from public.product_aliases)
+  if exists (select 1 from public.search_catalogue(array[]::text[],null,0))
+     or exists (select 1 from public.products) or exists (select 1 from public.product_aliases)
      or exists (select 1 from public.variants) or exists (select 1 from public.variant_selling_units)
      or exists (select 1 from public.unit_prices) then
     raise exception 'Archived parents leaked dependent rows to staff';

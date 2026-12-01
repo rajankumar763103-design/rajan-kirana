@@ -31,6 +31,12 @@ Apply the migrations and run the [fictional SQL test](../supabase/tests/catalogu
 
 Run format, lint, type checking and a production build. Exercise sign-in, session renewal, sign-out, denial without an active membership, and anonymous redirects using an isolated test environment. Check both catalogue languages and the private CSV 404. Use read-only hosted endpoints before the checkpoint. After the owner completes the [hosted setup](SUPABASE_SETUP.md#owner-checkpoint), run the hosted grant checks and verify password sign-in and membership against Supabase.
 
+## Phase 05 checks
+
+Run formatting, lint, type checking and a production build. With a disposable Supabase or PostgreSQL test environment, verify bilingual search and aliases, RLS for anonymous and non-member access, scoped writes, independent product and pack counts, and archive visibility. Validate the private import transaction and run it twice in isolation, including a price edit between runs. Compare hosted counts with the private plan after the approved import.
+
+In Chrome on a phone-sized viewport, sign in, search in both languages, open a pack, and confirm each selling unit shows its own three prices. In a disposable environment, add a product with a blank size, set one price to zero, add an alternate selling unit without a conversion, then archive and restore the product. Confirm the price history and keep a read-only staff account out of the edit forms.
+
 ## Application acceptance checks
 
 | Area | Checks |

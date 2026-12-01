@@ -23,6 +23,12 @@ The home page, category and product routes use Server Components and the replace
 
 The versioned migrations define catalogue tables, selling-unit prices, access policies and price history. The catalogue continues using its mock provider. Phase 04.2 adds a separate staff sign-in route, read-only membership check and session-refresh proxy. Hosted activation follows the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint). See [Database](DATABASE.md) for relationships and tests.
 
+## Phase 05 authenticated catalogue
+
+Phase 05 replaces the demo provider with per-request Supabase reads. A verified session and active shop membership are required on catalogue routes. RLS still determines what each user can read or change. Two read-only SQL functions provide paged bilingual search and separate active product and pack counts.
+
+Product management uses one server action per form and keeps archive and restore separate from price edits. Each price save changes only the fields edited in that form. PostgreSQL records price history through the existing trigger.
+
 ## Production request and data flow
 
 1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.

@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 05 | Complete 2026-12-01
+
+- Imported the approved original-source subset after an isolated, idempotent import test. The hosted receipt, record IDs and category totals match the private plan. The original files, receipts and exclusion decisions remain Git-ignored.
+- Connected the authenticated catalogue to Supabase and added product, pack, selling-unit and price forms, archive and restore, recent price history, and bilingual search. Kept unknown sizes, conversions and selling prices empty.
+- Passed formatting, lint, TypeScript and production build checks, PostgreSQL permission and repeat-import checks, and a 320 px Chrome workflow against an isolated API fixture. Hosted read-only checks confirmed catalogue totals, owner permissions and search. Anonymous product, price and search API calls were denied.
+- Owner browser verification of the new screens uses the existing session. Follow the [catalogue walkthrough](CATALOGUE_UI.md) and use a disposable database for write tests.
+
 ## Product review checkpoint | 2026-12-01
 
 - Prepared a private category summary, bulk confirmation groups for clear identities, and individual review rows for ambiguous products. Kept source-listed entries and additional candidates in separate groups.
@@ -68,4 +75,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the private category summary and approve eligible product identities by confirmation group. Resolve individual identity exceptions and verify the variant selling units, sizes and prices before considering an import. Start an import only after explicit approval.
+Review the live catalogue with the existing owner account and maintain retail and wholesale prices from verified shop information. Wait for explicit approval before starting the next phase.

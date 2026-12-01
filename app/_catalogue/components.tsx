@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { messages, setLanguage } from "./language";
-import type { Category, Language, Product, Variant } from "./types";
+import { localized } from "./data";
+import type { Category, Language, ProductItem, Variant } from "./types";
 
 export function SiteHeader({ language }: { language: Language }) {
   const text = messages[language];
@@ -23,8 +24,8 @@ export function SiteHeader({ language }: { language: Language }) {
           <span>{text.shopName}</span>
         </Link>
         <div className="header-actions">
-          <Link className="staff-link" href="/sign-in">
-            {text.signIn}
+          <Link className="staff-link" href="/staff">
+            {text.staffArea}
           </Link>
           <form action={switchLanguage}>
             <button
@@ -99,17 +100,15 @@ export function ProductSection({
   heading,
   empty,
 }: {
-  products: readonly Product[];
+  products: readonly ProductItem[];
   language: Language;
   heading: string;
   empty: string;
 }) {
-  const text = messages[language];
   return (
     <section className="section" aria-labelledby="product-list-title">
       <div className="section-heading">
         <h2 id="product-list-title">{heading}</h2>
-        <span className="demo-label">{text.demo}</span>
       </div>
       {products.length > 0 ? (
         <ul className="product-list">
@@ -120,9 +119,6 @@ export function ProductSection({
                   <strong>{product.name[language]}</strong>
                   <span>{product.brand[language]}</span>
                 </span>
-                {product.unverified && (
-                  <span className="status">{text.unverified}</span>
-                )}
                 <span className="chevron" aria-hidden="true" />
               </Link>
             </li>
@@ -155,35 +151,48 @@ export function PackDetails({
   language: Language;
 }) {
   const text = messages[language];
-  const prices = [
-    { label: text.mrp, value: variant.mrp },
-    { label: text.retail, value: variant.retail },
-    { label: text.wholesale, value: variant.wholesale },
-  ];
-
   return (
     <article className="pack">
       <header className="pack-heading">
         <div>
-          <h3>{variant.label[language]}</h3>
-          <p>{variant.size?.[language] ?? text.sizeUnavailable}</p>
+          <h3>
+            {localized(variant.label_en, variant.label_hi)[language] ||
+              text.pack}
+          </h3>
+          <p>
+            {variant.size_value !== null && variant.sizeUnit
+              ? `${variant.size_value} ${variant.sizeUnit.name[language]}`
+              : text.sizeUnavailable}
+          </p>
         </div>
-        {variant.unverified && (
-          <span className="status">{text.unverifiedPack}</span>
-        )}
       </header>
-      <dl className="prices">
-        {prices.map(({ label, value }) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={value === null ? "missing" : undefined}>
-              {value === null
-                ? text.priceUnavailable
-                : money[language].format(value)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {variant.sales.map((sale) => (
+        <section className="sale-panel" key={sale.id}>
+          <h4>
+            {sale.unit.name[language]}
+            {sale.unit_id !== variant.base_unit_id &&
+              (sale.base_quantity === null
+                ? ` · ${text.conversionUnknown}`
+                : ` · ${sale.base_quantity} ${variant.baseUnit.name[language]}`)}
+          </h4>
+          <dl className="prices">
+            {[
+              { label: text.mrp, value: sale.price?.mrp },
+              { label: text.retail, value: sale.price?.retail_price },
+              { label: text.wholesale, value: sale.price?.wholesale_price },
+            ].map(({ label, value }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd className={value == null ? "missing" : undefined}>
+                  {value == null
+                    ? text.priceUnavailable
+                    : money[language].format(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
     </article>
   );
 }

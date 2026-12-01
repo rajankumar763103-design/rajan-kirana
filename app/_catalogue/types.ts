@@ -1,37 +1,53 @@
 export type Language = "en" | "hi";
-
 export type LocalizedText = Record<Language, string>;
-
 export type Category = {
+  id: string;
   slug: string;
+  sortOrder: number;
   name: LocalizedText;
 };
-
+export type Unit = { id: string; code: string; name: LocalizedText };
+export type Price = {
+  mrp: number | null;
+  retail_price: number | null;
+  wholesale_price: number | null;
+};
+export type Sale = {
+  id: string;
+  unit_id: string;
+  unit: Unit;
+  base_quantity: number | null;
+  archived_at: string | null;
+  price: Price | null;
+};
 export type Variant = {
   id: string;
-  label: LocalizedText;
-  size: LocalizedText | null;
-  mrp: number | null;
-  retail: number | null;
-  wholesale: number | null;
-  unverified?: boolean;
+  label_en: string | null;
+  label_hi: string | null;
+  size_value: number | null;
+  size_unit_id: string | null;
+  sizeUnit: Unit | null;
+  base_unit_id: string;
+  baseUnit: Unit;
+  archived_at: string | null;
+  sales: Sale[];
 };
-
 export type Product = {
+  id: string;
   slug: string;
-  category: string;
-  name: LocalizedText;
-  brand: LocalizedText;
-  aliases: string[];
-  unverified?: boolean;
+  category_id: string;
+  subcategory_id: string | null;
+  category: Category;
+  name_en: string | null;
+  name_hi: string | null;
+  brand_en: string | null;
+  brand_hi: string | null;
+  archived_at: string | null;
+  aliases: { id: string; alias: string; archived_at: string | null }[];
   variants: Variant[];
 };
-
-export type ProductFilter = { category?: string; query?: string };
-
-export type CatalogueSource = {
-  listCategories(): Promise<readonly Category[]>;
-  getCategory(slug: string): Promise<Category | undefined>;
-  listProducts(filter?: ProductFilter): Promise<readonly Product[]>;
-  getProduct(slug: string): Promise<Product | undefined>;
+export type ProductItem = {
+  slug: string;
+  name: LocalizedText;
+  brand: LocalizedText;
 };

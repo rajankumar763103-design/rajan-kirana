@@ -1,6 +1,6 @@
 # Supabase connection and staff sign-in
 
-Phase 04.2 uses the existing Supabase project for staff authentication. The bilingual catalogue continues using fictional local data. Follow the owner checkpoint before enabling shop access with hosted accounts.
+Phase 04.2 uses the existing Supabase project for staff authentication. The bilingual catalogue uses hosted shop data for signed-in active members. Follow the owner checkpoint before enabling shop access with hosted accounts.
 
 ## How the app connects
 

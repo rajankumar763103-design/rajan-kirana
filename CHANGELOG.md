@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 | Phase 05
+
+- Added the signed-in catalogue, bilingual search and active product and pack counts.
+- Added product, pack, selling-unit and price editing, safe archive and restore, and recent price history.
+- Prepared the original-source catalogue import and private reconciliation.
+
 ## 2026-11-30 | Phase 04.2
 
 - Added bilingual email/password sign-in, session refresh and an active-membership check for the staff area.

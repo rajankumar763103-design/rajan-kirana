@@ -1,12 +1,22 @@
 # Progress
 
-## Phase 04.2 | 2026-11-30
+## Pre-import product data validation | 2026-12-01
+
+- Validated the cleaned private catalogue for category, name, identifier, pack, size, unit, price and source consistency. No duplicate cleaned identifiers or pack keys were found.
+- Saved record-level decisions in the ignored private validation directory. Production eligibility is pending owner confirmation and known base selling units for variants. Unknown figures remain blank.
+- The original data and the working application were preserved. No records were imported.
+
+## Phase 04.2 | Complete 2026-12-01
 
 - Added Supabase clients, bilingual staff sign-in, cookie refresh and an active-membership check. The catalogue continues using fictional data.
-- Hosted Auth responded to a read-only check. Without a session, the identity endpoint returned 401 and the initial catalogue endpoints were unavailable (404). Public signup is still enabled.
+- Hosted Auth returned 200 for settings and 401 for an identity request without a session. Email sign-in is enabled. Public signup and anonymous sign-ins are disabled. Anonymous requests for the initial catalogue endpoints returned 404.
+- Verified Supabase CLI 3.4.0 authentication and linked the workspace to the hosted Rajan Kirana project in Mumbai. The remote migration history was empty before application.
+- On 2026-12-01, reconfirmed the production target and the dry run, then applied the two approved migrations. Hosted migration history matches both local versions.
+- Read-only hosted checks confirmed all ten tables, RLS on each table, 27 authenticated policies, the expected grants, and the eight categories in order. Products, Auth accounts and shop memberships were empty immediately after migration.
+- Verified the manually created Auth user and granted active owner membership. A read-only hosted check under the authenticated role confirmed access to all eight categories and permission to manage the catalogue, prices and staff and view price history. The project has one Auth account and zero products.
 - Formatting, lint, type checks and production build passed. Chrome passed catalogue checks in both languages and sign-in, sign-out, membership and cookie renewal checks using an isolated Auth fixture.
 - The Phase 04.1 SQL suite and the new hosted grant audit passed locally on PGlite PostgreSQL 17.5 and 19.0.
-- The [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) records how to disable public signup, dry-run and verify migrations, and create the initial owner. Hosted database and authenticated flow verification are pending.
+- The [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) records how to disable public signup, dry-run and verify migrations, and create the initial owner. Hosted database verification and owner provisioning passed. The owner confirmed live login, persistent browser sessions and signed-out redirection.
 
 ## Phase 04.1 | 2026-11-29
 
@@ -53,4 +63,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Complete the Phase 04.2 [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) and verify hosted staff access. Review the private verification list before any future production import.
+Review the private validation report and confirm products, variants and base selling units. Resolve conflicting prices or keep them blank. Wait for explicit approval before any import. See the [Phase 04.2 owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint). Review the private verification list before any future production import.

@@ -8,7 +8,7 @@ Next.js reads the project URL and publishable key from the ignored `.env.local` 
 
 The [browser client](../app/_supabase/browser.ts) is reusable from Client Components. The [server client](../app/_supabase/server.ts) is created for each request and reads the request's cookies. The sign-in form uses a [Server Action](../app/_supabase/actions.ts) to check credentials with Supabase. The browser receives session cookies containing access and refresh tokens. The Next.js [proxy](../proxy.ts) refreshes those tokens on sign-in and staff routes and forwards cookie updates to the current request and browser. Responses for those routes are private and uncached. [Supabase SSR guidance](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 
-The [staff page](../app/staff/page.tsx) checks the verified session and reads the user's active membership through the Data API. An account can sign in and still lack shop access. The membership row determines whether the user is an owner, admin or staff member. Row Level Security enforces the same access model at the database, including for requests that do not use this website. The shop UI has a sign-in form and sign-out button. Provision accounts through the dashboard and keep public registration and anonymous Auth sign-ins disabled. [Supabase Auth configuration](https://supabase.com/docs/guides/auth/general-configuration)
+The [staff page](../app/staff/page.tsx) checks the verified session and reads the user's active membership through the Data API. An account can sign in and still lack shop access. The membership row determines whether the user is an owner, admin or staff member. Row Level Security enforces the same access model at the database, including for requests that do not use this website. The shop UI has a sign-in form and sign-out button. Use the existing roles for the owner’s phone, the dedicated shared shop phone and the maintainer’s phone. Give the shared shop account only the permissions it needs. Persist sessions on those devices and use the active session for routine catalogue and price edits. Provision accounts through the dashboard and keep public registration and anonymous Auth sign-ins disabled. [Supabase Auth configuration](https://supabase.com/docs/guides/auth/general-configuration)
 
 ## Owner checkpoint
 
@@ -34,7 +34,7 @@ Replace `YOUR_PROJECT_REF` with the reference confirmed in step 1. Complete CLI 
 
 Check the target and expected pending files in the dry run. The only pending migrations for this empty project should be `20261129040100_catalogue_foundation.sql` and `20261129040200_initial_categories.sql`. If the target differs, the migration history is unexpected, or the schema already has conflicting tables, stop and review the output before applying. The first file sets up tables and access policies. The second adds the eight categories. [Supabase CLI hosted-project workflow](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
 
-Once the dry run is correct and you are ready to change the cloud database, run these commands and check that both migration versions are listed as applied.
+Stop after the dry run and review the target and pending files with the owner. Apply only after the owner explicitly approves the hosted change. Then run these commands and check that both migration versions are listed as applied.
 
 ```sh
 npx --yes supabase@3 db push --remote

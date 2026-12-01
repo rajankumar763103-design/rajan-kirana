@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Help the owner and staff independently look up accurate selling prices and operate the shop through a simple, mobile-first English or Hindi catalogue. Replace paper-based lookup and price maintenance gradually using owner-confirmed records.
+Help the owner and staff independently look up accurate selling prices and operate the shop through a private, mobile-first English or Hindi catalogue. The primary devices are the owner’s phone, one dedicated shared shop phone and the maintainer’s phone. Replace paper-based lookup and price maintenance gradually using owner-confirmed records.
 
 ## Version 1 workflows
 
@@ -35,6 +35,6 @@ Create exactly these eight main categories in the listed order when category set
 
 - Never invent prices, sizes or packaging quantities. Keep missing and conflicting prices blank across forms, storage, display and file exchange. A recorded zero and an empty price have distinct meanings.
 - Exclude ambiguous products, uncertain variants and unconfirmed records from production imports. Preserve the original source files privately, with shop records, reconciliation files and exports outside the public repository.
-- Keep sign-in and database permissions behind the shop catalogue. Active staff can read current prices. The owner can grant catalogue editing, price editing and price history access independently.
+- Keep sign-in and database permissions behind the shop catalogue. Active staff can read current prices. The owner can grant catalogue editing, price editing and price history access independently. Keep sessions signed in on the designated devices when possible. An active session and the required permissions are sufficient for routine product, price and category changes.
 - Prioritise simplicity, phone usability and zero-cost hosting where possible. Paid services require owner approval.
 - Version 1 excludes product photos, image uploads and storage, billing, inventory tracking, GST, khata and e-commerce.

@@ -1,5 +1,10 @@
 # Progress
 
+## Product review checkpoint | 2026-12-01
+
+- Prepared a private category summary, bulk confirmation groups for clear identities, and individual review rows for ambiguous products. Kept source-listed entries and additional candidates in separate groups.
+- Flagged unmapped base selling units, uncertain or blank sizes, untyped prices, and possible conflicts in the private variant review. The report preserves unknown prices and does not approve records for import.
+
 ## Pre-import product data validation | 2026-12-01
 
 - Validated the cleaned private catalogue for category, name, identifier, pack, size, unit, price and source consistency. No duplicate cleaned identifiers or pack keys were found.
@@ -63,4 +68,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the private validation report and confirm products, variants and base selling units. Resolve conflicting prices or keep them blank. Wait for explicit approval before any import. See the [Phase 04.2 owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint). Review the private verification list before any future production import.
+Review the private category summary and approve eligible product identities by confirmation group. Resolve individual identity exceptions and verify the variant selling units, sizes and prices before considering an import. Start an import only after explicit approval.

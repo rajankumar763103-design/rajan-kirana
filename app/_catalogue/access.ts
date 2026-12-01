@@ -12,9 +12,7 @@ export const shopAccess = cache(async () => {
 
   const { data: member, error: membershipError } = await db
     .from("shop_members")
-    .select(
-      "role,can_manage_catalogue,can_manage_prices,can_view_price_history",
-    )
+    .select("role")
     .eq("user_id", userId)
     .is("disabled_at", null)
     .maybeSingle();
@@ -24,9 +22,7 @@ export const shopAccess = cache(async () => {
   return {
     status: "active" as const,
     db,
-    edit: manager || member.can_manage_catalogue === true,
-    prices: manager || member.can_manage_prices === true,
-    history: manager || member.can_view_price_history === true,
+    admin: manager,
   };
 });
 
@@ -37,7 +33,7 @@ export async function requireMember() {
   return member;
 }
 
-export async function requirePermission(permission: "edit" | "prices") {
+export async function requirePermission(permission: "admin") {
   const member = await requireMember();
   if (!member[permission]) notFound();
   return member.db;

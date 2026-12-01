@@ -7,23 +7,13 @@ export type Category = {
   name: LocalizedText;
 };
 export type Unit = { id: string; code: string; name: LocalizedText };
-export type Price = {
-  mrp: number | null;
-  retail_price: number | null;
-  wholesale_price: number | null;
-};
 export type Sale = {
   id: string;
   unit_id: string;
   unit: Unit;
   base_quantity: number | null;
   pack_slot: string | null;
-  packing_quantity: number | null;
-  packing_unit_id: string | null;
-  packing_explicit: boolean;
-  packingUnit: Unit | null;
   archived_at: string | null;
-  price: Price | null;
 };
 export type Variant = {
   id: string;
@@ -55,4 +45,59 @@ export type ProductItem = {
   slug: string;
   name: LocalizedText;
   brand: LocalizedText;
+  rates: PurchaseSummary[];
+};
+
+export type PurchaseSnapshot = {
+  amount: number;
+  quantity: number | null;
+  unit: string | null;
+  packing: string | null;
+  date: string;
+};
+
+export type PurchaseRow = {
+  variant_id: string;
+  product_slug: string;
+  name_en: string | null;
+  name_hi: string | null;
+  label_en: string | null;
+  label_hi: string | null;
+  size_value: number | null;
+  size_unit: string | null;
+  mode: "direct" | "discount" | null;
+  direct_amount: number | null;
+  mrp: number | null;
+  discount: number | null;
+  amount: number | null;
+  quantity: number | null;
+  quantity_unit_id: string | null;
+  unit: string | null;
+  packing_id: string | null;
+  packing: string | null;
+  mahajan: string | null;
+  updated_at: string | null;
+  verified_mrp: number | null;
+  verified_mrp_unit: string | null;
+  previous: PurchaseSnapshot | null;
+  unit_cost: number | null;
+  litre_cost: number | null;
+};
+
+export type PurchaseSummary = Pick<
+  PurchaseRow,
+  | "variant_id"
+  | "label_en"
+  | "label_hi"
+  | "size_value"
+  | "size_unit"
+  | "amount"
+  | "quantity"
+  | "unit"
+  | "packing"
+>;
+export type BrandDefault = {
+  brand: string;
+  brand_key: string;
+  discount: number | null;
 };

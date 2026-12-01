@@ -1,5 +1,13 @@
 # Progress
 
+## Phase 07 | Complete 2026-12-02
+
+- The owner's Phase 06 phone testing clarified the purpose. The mobile catalogue now works as a private purchase-rate diary with search summaries, direct and discount entry, unit and litre costs, previous rate and latest Mahajan.
+- Applied the additive purchase migration to the linked project. The catalogue, categories, membership records, verified MRPs and legacy price history kept their values and identities. Purchase rates and brand defaults started empty.
+- Active staff can add and edit products and rates. Owner and admin retain archive, restore and administrative settings. Persistent authentication and Hinglish/Hindi selection remain available.
+- Passed formatting, lint, type checks, the production build, the isolated PostgreSQL test suites and Chrome tests at 320, 360 and 390 px. Verified owner read access and anonymous denial on the hosted project.
+- The next checkpoint is a real-phone owner and staff walkthrough of the purchase diary. Phase 08 offline work and Phase 09 CSV and deployment await the owner’s direction.
+
 ## Phase 06 | Complete 2026-12-01
 
 - Finished the phone-first register with colourful categories, Hinglish and Hindi lookup, one compact product editor, quick price edit and category-wise price entry.
@@ -82,4 +90,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the Phase 06 register on the intended phones over a trusted Wi-Fi network. Confirm that the owner and staff can find a product and read its selling price without help. Wait for the owner's direction before rollout.
+Review the purchase diary on the intended phones over a trusted Wi-Fi network. Confirm that staff can find and update a verified purchase rate without help. Wait for the owner’s direction before Phase 08.

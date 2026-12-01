@@ -1,25 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireMember } from "./access";
-import type { PriceChange, PriceKind } from "./register";
-import type { Language, Product, Sale, Variant } from "./types";
+import { requireMember, requirePermission } from "./access";
+import type { Language, Product, PurchaseRow, Variant } from "./types";
 
-export type PriceSlot = {
-  key: string;
-  kind: PriceKind;
-  sale?: Pick<Sale, "id" | "unit_id"> & Partial<Sale>;
-  variantId?: string;
-  amount?: number | null;
-  editableUnit?: boolean;
+export type SaveState = {
+  status: "idle" | "saved" | "invalid" | "conflict" | "error";
+  slug?: string;
 };
-
 type Model = {
   language: Language;
   slug?: string;
   product?: Pick<
     Product,
-    "id" | "category_id" | "name_en" | "name_hi" | "slug"
+    "id" | "category_id" | "name_en" | "name_hi" | "brand_en" | "brand_hi"
   >;
   writeProduct?: boolean;
   variant?: Pick<
@@ -27,91 +21,208 @@ type Model = {
     "id" | "label_en" | "label_hi" | "size_value" | "size_unit_id"
   >;
   writeVariant?: boolean;
-  slots: PriceSlot[];
-  newWholesale?: boolean;
+  rate?: PurchaseRow;
+  variantId?: string;
+  bulk?: PurchaseRow[];
 };
+type Read = (name: string) => string | null;
 
-export type SaveState = {
-  status: "idle" | "saved" | "invalid" | "conflict" | "duplicatePack" | "error";
-  slug?: string;
-};
-
-function field(data: FormData, key: string) {
-  const value = data.get(key);
+function field(data: FormData, name: string) {
+  const value = data.get(name);
   return typeof value === "string"
-    ? value.normalize("NFC").trim() || null
+    ? value.trim().normalize("NFC") || null
     : null;
 }
 
-function decimal(value: string | null, places: number, positive = false) {
+function decimal(
+  value: string | null,
+  places = 2,
+  max = 9999999999.99,
+  positive = false,
+) {
   if (value === null) return null;
-  const upper = positive ? 999999999999 : 9999999999.99;
-  const valid = new RegExp(`^[0-9]+(?:\\.[0-9]{1,${places}})?$`).test(value);
-  if (!valid || Number(value) > upper || (positive && Number(value) <= 0))
-    throw new Error("invalid number");
+  if (
+    !new RegExp(`^[0-9]+(?:\\.[0-9]{1,${places}})?$`).test(value) ||
+    Number(value) > max ||
+    (positive && Number(value) <= 0)
+  )
+    throw new Error("Invalid number");
   return value;
 }
 
-function priceChange(
-  data: FormData,
-  slot: PriceSlot,
-  canPack: boolean,
-): PriceChange | null {
-  const { key, kind, sale, variantId, editableUnit } = slot;
-  const input = (name: string) => field(data, `${key}.${name}`);
-  const amount = decimal(input("amount"), 2);
-  const expected = slot.amount ?? sale?.price?.[kind] ?? null;
-  const unitId = editableUnit
-    ? (input("unit") ?? sale?.unit_id)
-    : sale?.unit_id;
-  const change: PriceChange = {
-    kind,
-    amount,
-    expected,
-    unitId,
-    saleId: sale?.id,
-    variantId,
+function catalogueChanges(model: Model, read: Read) {
+  const { product, variant, language } = model;
+  const catalogue: Record<string, unknown> = {
+    productId: product?.id,
+    variantId: variant?.id,
   };
-  const amountChanged = (amount === null ? null : Number(amount)) !== expected;
-  const unitChanged =
-    editableUnit && Boolean(unitId && unitId !== sale?.unit_id);
-  if (kind === "wholesale_price" && editableUnit && canPack) {
-    const quantity = decimal(input("qty"), 6, true);
-    const quantityUnitId = quantity === null ? null : input("qtyUnit");
+  if (model.writeProduct) {
+    const name = read("name");
+    const alternate = read("alternate");
+    const categoryId = read("category");
+    const original = language === "en" ? product?.name_en : product?.name_hi;
+    const fallback = language === "en" ? product?.name_hi : product?.name_en;
+    const entered = !original && name === fallback ? null : name;
+    const nameEn = language === "en" ? entered : alternate;
+    const nameHi = language === "hi" ? entered : alternate;
+    const brand = read("brand");
+    const brandLang = product?.brand_en
+      ? "en"
+      : product?.brand_hi
+        ? "hi"
+        : language;
+    const oldBrand =
+      (brandLang === "en" ? product?.brand_en : product?.brand_hi) ?? null;
     if (
-      (quantity && (!quantityUnitId || !unitId)) ||
-      (amount !== null && !unitId)
+      !categoryId ||
+      !name ||
+      (!nameEn && !nameHi) ||
+      Math.max(name.length, alternate?.length ?? 0) > 250 ||
+      (brand?.length ?? 0) > 120
     )
-      throw new Error("missing pack unit");
-    const originalQuantity = input("shownQty");
-    const originalUnit = input("shownQtyUnit");
-    const packingChanged =
-      (quantity === null ? null : Number(quantity)) !==
-        (originalQuantity === null ? null : Number(originalQuantity)) ||
-      (quantity !== null && quantityUnitId !== originalUnit) ||
-      Boolean(sale && unitChanged);
+      throw new Error("Invalid product");
     if (
-      (sale && packingChanged) ||
-      (!sale && (amount !== null || quantity !== null))
+      !product ||
+      nameEn !== product.name_en ||
+      nameHi !== product.name_hi ||
+      categoryId !== product.category_id ||
+      brand !== oldBrand
     ) {
-      return {
-        ...change,
-        packing: true,
-        quantity,
-        quantityUnitId,
-        expectedUnitId: sale?.unit_id,
-        expectedPacking: sale?.packing_explicit,
-        expectedQuantity: sale?.packing_quantity,
-        expectedQuantityUnitId: sale?.packing_unit_id,
-        expectedBaseQuantity: sale?.base_quantity,
+      catalogue.product = {
+        nameEn,
+        nameHi,
+        categoryId,
+        expectedNameEn: product?.name_en,
+        expectedNameHi: product?.name_hi,
+        expectedCategoryId: product?.category_id,
+        ...(brand !== oldBrand &&
+          (brandLang === "en"
+            ? { brandEn: brand, expectedBrandEn: oldBrand }
+            : { brandHi: brand, expectedBrandHi: oldBrand })),
       };
     }
   }
-  if (amount !== null && editableUnit && !unitId)
-    throw new Error("missing unit");
-  return amountChanged || (sale && unitChanged && amount !== null)
-    ? change
-    : null;
+  if (model.writeVariant) {
+    const size = decimal(read("size"), 6, 999999999999, true);
+    const sizeUnitId = size === null ? null : read("sizeUnit");
+    const baseUnitId = read("baseUnit");
+    const label = read("variantLabel");
+    if (
+      (size && !sizeUnitId) ||
+      (!variant && !baseUnitId) ||
+      (label?.length ?? 0) > 250
+    )
+      throw new Error("Invalid variant");
+    if (
+      !variant ||
+      (size === null ? null : Number(size)) !== variant.size_value ||
+      sizeUnitId !== variant.size_unit_id ||
+      label !== (language === "en" ? variant.label_en : variant.label_hi)
+    ) {
+      catalogue.variant = {
+        size,
+        sizeUnitId,
+        baseUnitId,
+        labelEn: language === "en" ? label : variant?.label_en,
+        labelHi: language === "hi" ? label : variant?.label_hi,
+        expectedLabelEn: variant?.label_en,
+        expectedLabelHi: variant?.label_hi,
+        expectedSize: variant?.size_value,
+        expectedSizeUnitId: variant?.size_unit_id,
+      };
+    }
+  }
+  return "product" in catalogue || "variant" in catalogue
+    ? catalogue
+    : undefined;
+}
+
+function purchaseChange(model: Model, read: Read) {
+  const current = model.rate;
+  const mode = read("mode");
+  if (!mode) return null;
+  const directAmount =
+    mode === "direct" ? decimal(read("purchaseAmount")) : null;
+  const mrp = mode === "discount" ? decimal(read("purchaseMrp")) : null;
+  const discount =
+    mode === "discount" ? decimal(read("discount"), 4, 100) : null;
+  const quantity = decimal(read("quantity"), 6, 999999999999, true);
+  const quantityUnitId = quantity ? read("quantityUnit") : null;
+  const packingId = read("packing");
+  const mahajan = read("mahajan");
+  if (
+    !current?.mode &&
+    [directAmount, mrp, discount, quantity, packingId, mahajan].every(
+      (value) => value === null,
+    )
+  )
+    return null;
+  if (
+    (quantity && !quantityUnitId) ||
+    (mahajan?.length ?? 0) > 150 ||
+    (mode === "direct"
+      ? directAmount === null
+      : mrp === null || discount === null)
+  )
+    throw new Error("Invalid purchase rate");
+  const values = {
+    mode,
+    directAmount,
+    mrp,
+    discount,
+    quantity,
+    quantityUnitId,
+    packingId,
+    mahajan,
+  };
+  const original = {
+    mode: current?.mode,
+    directAmount: current?.direct_amount,
+    mrp: current?.mrp,
+    discount: current?.discount,
+    quantity: current?.quantity,
+    quantityUnitId: current?.quantity_unit_id,
+    packingId: current?.packing_id,
+    mahajan: current?.mahajan,
+  };
+  const numeric = ["directAmount", "mrp", "discount", "quantity"];
+  const patch = Object.fromEntries(
+    Object.entries(values).filter(
+      ([key, value]) =>
+        (value !== null && numeric.includes(key) ? Number(value) : value) !==
+        original[key as keyof typeof original],
+    ),
+  );
+  if (current?.mode && !Object.keys(patch).length) return null;
+  return {
+    variantId: model.variantId ?? model.variant?.id,
+    expected: current?.updated_at,
+    ...(current?.mode ? patch : values),
+  };
+}
+
+function bulkChanges(rows: PurchaseRow[], read: Read) {
+  return rows.flatMap((row) => {
+    const isDiscount = row.mode === "discount";
+    const amount = decimal(
+      read(row.variant_id),
+      isDiscount ? 4 : 2,
+      isDiscount ? 100 : undefined,
+    );
+    if (
+      amount === null ||
+      Number(amount) === (isDiscount ? row.discount : row.direct_amount)
+    )
+      return [];
+    return [
+      {
+        variantId: row.variant_id,
+        expected: row.updated_at,
+        mode: row.mode ?? "direct",
+        ...(isDiscount ? { discount: amount } : { directAmount: amount }),
+      },
+    ];
+  });
 }
 
 export async function saveRegisterForm(
@@ -119,123 +230,26 @@ export async function saveRegisterForm(
   _previous: SaveState,
   data: FormData,
 ): Promise<SaveState> {
-  const member = await requireMember();
-  if ((model.writeProduct || model.writeVariant) && !member.edit)
-    return { status: "error" };
-  const input = (name: string) => field(data, name);
-  const product = model.product;
-  const variant = model.variant;
+  const { db } = await requireMember();
+  const read = (name: string) => field(data, name);
   let entry;
   try {
-    const name = input("name");
-    const alternate = input("alternate");
-    const categoryId = input("category");
-    const storedName =
-      model.language === "en" ? product?.name_en : product?.name_hi;
-    const fallback =
-      model.language === "en" ? product?.name_hi : product?.name_en;
-    const enteredName = !storedName && name === fallback ? null : name;
-    const nameEn = model.language === "en" ? enteredName : alternate;
-    const nameHi = model.language === "hi" ? enteredName : alternate;
-    const size = decimal(input("size"), 6, true);
-    const sizeUnitId = size === null ? null : input("sizeUnit");
-    const label = input("variantLabel");
-    if (
-      (model.writeProduct &&
-        (!name ||
-          (!nameEn && !nameHi) ||
-          !categoryId ||
-          Math.max(name.length, alternate?.length ?? 0) > 250)) ||
-      (model.writeVariant &&
-        ((size && !sizeUnitId) ||
-          (!variant && !input("baseUnit")) ||
-          (label?.length ?? 0) > 250))
-    )
-      return { status: "invalid" };
-
-    const slots = [...model.slots];
-    if (model.newWholesale && member.edit && member.prices) {
-      for (const key of data.keys()) {
-        if (/^pack[0-9]\.(?:amount)$/.test(key))
-          slots.push({
-            key: key.split(".")[0],
-            kind: "wholesale_price",
-            editableUnit: true,
-          });
-      }
-    }
-    const prices = member.prices
-      ? slots
-          .filter((slot) => data.has(`${slot.key}.amount`))
-          .map((slot) => priceChange(data, slot, member.edit))
-          .filter((change) => change !== null)
-      : [];
-
-    const productChanged =
-      model.writeProduct &&
-      (!product ||
-        nameEn !== product.name_en ||
-        nameHi !== product.name_hi ||
-        categoryId !== product.category_id);
-    const oldLabel =
-      model.language === "en" ? variant?.label_en : variant?.label_hi;
-    const variantChanged =
-      model.writeVariant &&
-      (!variant ||
-        label !== (oldLabel ?? null) ||
-        (size === null ? null : Number(size)) !== variant.size_value ||
-        sizeUnitId !== variant.size_unit_id);
-    entry = {
-      productId: product?.id,
-      variantId: variant?.id,
-      ...(productChanged
-        ? {
-            product: {
-              nameEn,
-              nameHi,
-              categoryId,
-              expectedNameEn: product?.name_en,
-              expectedNameHi: product?.name_hi,
-              expectedCategoryId: product?.category_id,
-            },
-          }
-        : {}),
-      ...(variantChanged
-        ? {
-            variant: {
-              size,
-              sizeUnitId,
-              baseUnitId: input("baseUnit"),
-              labelEn: model.language === "en" ? label : variant?.label_en,
-              labelHi: model.language === "hi" ? label : variant?.label_hi,
-              expectedSize: variant?.size_value,
-              expectedSizeUnitId: variant?.size_unit_id,
-              expectedLabelEn: variant?.label_en,
-              expectedLabelHi: variant?.label_hi,
-            },
-          }
-        : {}),
-      prices,
-    };
+    const catalogue = catalogueChanges(model, read);
+    const purchase = model.bulk ? null : purchaseChange(model, read);
+    const rates = model.bulk
+      ? bulkChanges(model.bulk, read)
+      : purchase
+        ? [purchase]
+        : [];
+    if (!catalogue && !rates.length)
+      return { status: "saved", slug: model.slug };
+    entry = { ...(catalogue && { catalogue }), rates };
   } catch {
     return { status: "invalid" };
   }
-  if (!("product" in entry) && !("variant" in entry) && !entry.prices.length)
-    return { status: "saved", slug: model.slug };
-  const { data: slug, error } = await member.db.rpc("save_shop_register", {
-    entry,
-  });
+  const { data: slug, error } = await db.rpc("save_purchase_diary", { entry });
   if (error) {
-    if (
-      error.code === "23505" &&
-      error.message.includes("sale_active_pack_unique")
-    )
-      return { status: "duplicatePack" };
-    if (
-      error.code === "40001" ||
-      error.code === "40P01" ||
-      error.code === "23505"
-    )
+    if (["40001", "40P01", "23505"].includes(error.code))
       return { status: "conflict" };
     return {
       status:
@@ -249,4 +263,25 @@ export async function saveRegisterForm(
     status: "saved",
     slug: typeof slug === "string" && slug !== "saved" ? slug : model.slug,
   };
+}
+
+export async function saveBrandDefault(
+  _previous: SaveState,
+  data: FormData,
+): Promise<SaveState> {
+  const db = await requirePermission("admin");
+  const brand = field(data, "brand");
+  if (!brand || brand.length > 120) return { status: "invalid" };
+  let discount;
+  try {
+    discount = decimal(field(data, "discount"), 4, 100);
+  } catch {
+    return { status: "invalid" };
+  }
+  const { error } = await db
+    .from("brand_purchase_defaults")
+    .upsert({ brand, discount }, { onConflict: "brand_key" });
+  if (error) return { status: "error" };
+  revalidatePath("/", "layout");
+  return { status: "saved" };
 }

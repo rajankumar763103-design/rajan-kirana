@@ -5,7 +5,7 @@ import { getLanguage, messages } from "./_catalogue/language";
 import { requireMember } from "./_catalogue/access";
 
 export default async function Home() {
-  const [language, categories, member] = await Promise.all([
+  const [language, categories] = await Promise.all([
     getLanguage(),
     listCategories(),
     requireMember(),
@@ -13,22 +13,16 @@ export default async function Home() {
   const t = messages[language];
   return (
     <main id="main" className="site-width home">
-      <h1>{t.catalogue}</h1>
+      <h1>{t.diary}</h1>
       <SearchForm language={language} />
-      {(member.edit || member.prices) && (
-        <div className="home-actions">
-          {member.edit && (
-            <Link className="primary-button" href="/edit">
-              ＋ {t.addProduct}
-            </Link>
-          )}
-          {member.prices && (
-            <Link className="secondary-button" href="/prices">
-              {t.updatePrices}
-            </Link>
-          )}
-        </div>
-      )}
+      <div className="home-actions">
+        <Link className="primary-button" href="/edit">
+          ＋ {t.addProduct}
+        </Link>
+        <Link className="secondary-button" href="/prices">
+          {t.updatePrices}
+        </Link>
+      </div>
       <section
         id="categories"
         className="section"

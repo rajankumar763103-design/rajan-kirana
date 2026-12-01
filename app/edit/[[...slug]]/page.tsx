@@ -1,27 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requirePermission } from "../../_catalogue/access";
+import { requireMember } from "../../_catalogue/access";
 import { setProductArchived } from "../../_catalogue/actions";
 import {
+  brandDefaults,
   getProduct,
   listCategories,
   listUnits,
   localized,
+  productRates,
 } from "../../_catalogue/data";
 import { getLanguage, messages } from "../../_catalogue/language";
 import { displayName } from "../../_catalogue/names";
-import {
-  canonicalSales,
-  variantName,
-  wholesaleSales,
-} from "../../_catalogue/register";
+import { variantName } from "../../_catalogue/register";
 import { saveRegisterForm } from "../../_catalogue/register-action";
-import type { PriceSlot } from "../../_catalogue/register-action";
 import {
   PriceProductLink,
   ProductEditor,
 } from "../../_catalogue/register-form";
-import { requireMember } from "../../_catalogue/access";
 
 export default async function EditPage({
   params,
@@ -30,18 +26,21 @@ export default async function EditPage({
   params: Promise<{ slug?: string[] }>;
   searchParams: Promise<{ variant?: string; category?: string }>;
 }) {
-  await requirePermission("edit");
-  const [{ slug }, query, lang, categories, units, member] = await Promise.all([
-    params,
-    searchParams,
-    getLanguage(),
-    listCategories(),
-    listUnits(),
-    requireMember(),
-  ]);
+  const [{ slug }, query, lang, categories, units, member, defaults] =
+    await Promise.all([
+      params,
+      searchParams,
+      getLanguage(),
+      listCategories(),
+      listUnits(),
+      requireMember(),
+      brandDefaults(),
+    ]);
   if ((slug?.length ?? 0) > 1) notFound();
   const key = slug?.[0];
-  const product = key ? ((await getProduct(key)) ?? undefined) : undefined;
+  const [product, rates] = key
+    ? await Promise.all([getProduct(key), productRates(key)])
+    : [null, []];
   if (key && !product) notFound();
   const adding = Boolean(product && query.variant === "new");
   const variant =
@@ -51,46 +50,15 @@ export default async function EditPage({
         ? product.variants.find((item) => item.id === query.variant)
         : product.variants[0];
   if (!adding && product && query.variant && !variant) notFound();
-  const sorted = variant
-    ? canonicalSales(variant.sales, variant.base_unit_id)
-    : [];
-  const slots: PriceSlot[] = [
-    ...(["mrp", "retail_price"] as const).map((kind) => ({
-      key: kind,
-      kind,
-      sale: sorted.find((sale) => sale.price?.[kind] != null),
-      editableUnit: true,
-    })),
-    ...(variant
-      ? wholesaleSales(variant, false).map((sale) => ({
-          key: sale.id,
-          kind: "wholesale_price" as const,
-          sale,
-          editableUnit: true,
-        }))
-      : []),
-  ];
+  const rate = rates.find((item) => item.variant_id === variant?.id);
   const action = saveRegisterForm.bind(null, {
     language: lang,
     slug: key,
-    product: product && {
-      id: product.id,
-      slug: product.slug,
-      category_id: product.category_id,
-      name_en: product.name_en,
-      name_hi: product.name_hi,
-    },
-    variant: variant && {
-      id: variant.id,
-      size_value: variant.size_value,
-      size_unit_id: variant.size_unit_id,
-      label_en: variant.label_en,
-      label_hi: variant.label_hi,
-    },
+    product: product ?? undefined,
+    variant,
+    rate,
     writeProduct: !adding,
     writeVariant: true,
-    slots,
-    newWholesale: true,
   });
   const t = messages[lang];
   return (
@@ -124,19 +92,19 @@ export default async function EditPage({
           key={`${key}-${variant?.id}-${adding}-${lang}`}
           action={action}
           language={lang}
-          product={product}
+          product={product ?? undefined}
           variant={variant}
           categories={categories}
           units={units}
-          slots={slots}
-          canPrice={member.prices}
+          rate={rate}
+          defaults={defaults}
           addVariant={adding}
           defaultCategory={
             categories.find((item) => item.slug === query.category)?.id
           }
         />
       )}
-      {key && !adding && (
+      {key && !adding && member.admin && (
         <details className="section archive-control">
           <summary>{t.archiveProduct}</summary>
           <p>{t.archiveHelp}</p>

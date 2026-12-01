@@ -1,63 +1,60 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requirePermission } from "../../_catalogue/access";
-import { getProduct, localized } from "../../_catalogue/data";
+import {
+  brandDefaults,
+  getProduct,
+  listUnits,
+  localized,
+  productRates,
+} from "../../_catalogue/data";
 import { getLanguage, messages } from "../../_catalogue/language";
 import { displayName } from "../../_catalogue/names";
-import {
-  canonicalSales,
-  kindClass,
-  priceKinds,
-  priceLabel,
-  saleLabel,
-  variantName,
-  wholesaleSales,
-} from "../../_catalogue/register";
+import { variantName } from "../../_catalogue/register";
 import { saveRegisterForm } from "../../_catalogue/register-action";
-import type { PriceSlot } from "../../_catalogue/register-action";
 import {
-  AmountInput,
   PriceForm,
   PriceProductLink,
+  PurchaseFields,
 } from "../../_catalogue/register-form";
 
-export default async function QuickPrices({
+export default async function QuickRates({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variant?: string }>;
 }) {
-  await requirePermission("prices");
-  const [{ slug }, language] = await Promise.all([params, getLanguage()]);
-  const product = await getProduct(slug);
+  const [{ slug }, { variant: id }, language, units, defaults] =
+    await Promise.all([
+      params,
+      searchParams,
+      getLanguage(),
+      listUnits(),
+      brandDefaults(),
+    ]);
+  const [product, rates] = await Promise.all([
+    getProduct(slug),
+    productRates(slug),
+  ]);
   if (!product) notFound();
-  const t = messages[language];
-  const groups = product.variants.map((variant) => {
-    const sales = canonicalSales(variant.sales, variant.base_unit_id);
-    const groups = priceKinds.map((kind) => ({
-      kind,
-      sales:
-        kind === "wholesale_price"
-          ? wholesaleSales(variant, true)
-          : [
-              sales.find((sale) => sale.price?.[kind] != null) ??
-                sales.find(
-                  (sale) =>
-                    sale.unit_id === variant.base_unit_id && !sale.pack_slot,
-                ),
-            ].filter((sale) => sale !== undefined),
-    }));
-    return { variant, groups };
-  });
-  const slots: PriceSlot[] = groups.flatMap(({ variant, groups }) =>
-    groups.flatMap(({ kind, sales }) =>
-      sales.map((sale) => ({
-        key: `${sale.id}-${kind}`,
-        kind,
-        sale,
-        variantId: variant.id,
-      })),
-    ),
+  const variant = id
+    ? product.variants.find((item) => item.id === id)
+    : product.variants[0];
+  if (id && !variant) notFound();
+  const rate = rates.find((item) => item.variant_id === variant?.id);
+  const brands = [product.brand_en, product.brand_hi].map((value) =>
+    value?.trim().normalize("NFC").toLowerCase(),
   );
-  const action = saveRegisterForm.bind(null, { language, slug, slots });
+  const discount = defaults.find((item) =>
+    brands.includes(item.brand_key),
+  )?.discount;
+  const t = messages[language];
+  const action = saveRegisterForm.bind(null, {
+    language,
+    slug,
+    variantId: variant?.id,
+    rate,
+  });
   return (
     <main id="main" className="site-width">
       <PriceProductLink slug={slug} language={language} />
@@ -68,34 +65,28 @@ export default async function QuickPrices({
           language,
         )}
       </p>
-      {slots.length ? (
-        <PriceForm action={action} language={language}>
-          <p className="muted">{t.missingHelp}</p>
-          {groups.map(({ variant, groups }) => (
-            <section className="pack edit-prices" key={variant.id}>
-              <h2>{variantName(variant, language)}</h2>
-              {groups
-                .filter(({ sales }) => sales.length)
-                .map(({ kind, sales }) => (
-                  <section
-                    className={`price-card ${kindClass[kind]}`}
-                    key={kind}
-                  >
-                    <h3>{priceLabel(kind, language)}</h3>
-                    <div className="price-form-grid">
-                      {sales.map((sale) => (
-                        <AmountInput
-                          key={sale.id}
-                          name={`${sale.id}-${kind}.amount`}
-                          amount={sale.price?.[kind]}
-                          label={saleLabel(sale, variant, kind)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-            </section>
+      {product.variants.length > 1 && (
+        <nav className="variant-tabs" aria-label={t.packs}>
+          {product.variants.map((item) => (
+            <Link
+              href={`/prices/${slug}?variant=${item.id}`}
+              key={item.id}
+              aria-current={variant?.id === item.id ? "page" : undefined}
+            >
+              {variantName(item, language)}
+            </Link>
           ))}
+        </nav>
+      )}
+      {variant ? (
+        <PriceForm key={variant.id} action={action} language={language}>
+          <PurchaseFields
+            rate={rate}
+            units={units}
+            language={language}
+            defaultDiscount={discount}
+            compact
+          />
         </PriceForm>
       ) : (
         <p className="empty">{t.noPacks}</p>

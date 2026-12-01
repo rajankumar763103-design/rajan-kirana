@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { displayName } from "./names";
+import { RateSummary } from "./purchase-summary";
 import { dictionary } from "./register";
 import type { Category, Language, ProductItem } from "./types";
 
@@ -119,6 +120,7 @@ export function SearchForm({
                     {item.brand[language] && (
                       <span>{item.brand[language]}</span>
                     )}
+                    <RateSummary rates={item.rates} language={language} />
                   </Link>
                 </li>
               ))}

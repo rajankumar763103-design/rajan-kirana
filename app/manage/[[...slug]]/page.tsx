@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { readResult, requireMember } from "../../_catalogue/access";
 import {
   addAlias,
@@ -134,13 +134,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   ]);
   if ((slug?.length ?? 0) > 1) notFound();
   const key = slug?.[0];
-  if (
-    !key || ["units", "categories", "archived"].includes(key)
-      ? !member.edit
-      : !member.edit && !member.prices
-  )
-    notFound();
-  if (!member.edit && key) redirect(`/prices/${key}`);
+  if (!member.admin) notFound();
   const t = messages[language];
   const feedback =
     query.result === "saved" ? (
@@ -234,9 +228,9 @@ export default async function ManagePage({ params, searchParams }: Props) {
   }
 
   const [product, categories, units] = await Promise.all([
-    key ? getProduct(key, member.edit) : null,
-    member.edit ? listCategories() : [],
-    member.edit ? listUnits() : [],
+    key ? getProduct(key, member.admin) : null,
+    member.admin ? listCategories() : [],
+    member.admin ? listUnits() : [],
   ]);
   if (key && !product) notFound();
   return (
@@ -255,7 +249,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
           : t.addProduct}
       </h1>
       {feedback}
-      {member.edit && (
+      {member.admin && (
         <form
           className="auth-form pack"
           action={saveProduct.bind(null, product?.slug ?? null)}
@@ -282,7 +276,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
           {save}
         </form>
       )}
-      {member.edit && (
+      {member.admin && (
         <nav className="catalogue-links" aria-label={t.editProduct}>
           <Link href="/manage/units">{t.manageUnits}</Link>
           <Link href="/manage/archived">{t.archivedProducts}</Link>
@@ -290,7 +284,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
       )}
       {product && (
         <>
-          {member.edit && (
+          {member.admin && (
             <>
               <details className="pack section">
                 <summary>{t.alias}</summary>
@@ -348,7 +342,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                     {variant.size_value ?? ""} {variant.sizeUnit?.name.en ?? ""}{" "}
                     {variant.archived_at && t.archived}
                   </summary>
-                  {member.edit && (
+                  {member.admin && (
                     <>
                       <form
                         className="auth-form"
@@ -386,7 +380,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                       <h3>
                         {sale.unit.name.en} {sale.archived_at && t.archived}
                       </h3>
-                      {member.edit &&
+                      {member.admin &&
                         (sale.pack_slot ||
                           sale.unit_id !== variant.base_unit_id) && (
                           <>
@@ -427,7 +421,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                         )}
                     </div>
                   ))}
-                  {member.edit && (
+                  {member.admin && (
                     <details className="section">
                       <summary>{t.addSale}</summary>
                       <form
@@ -462,7 +456,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                   )}
                 </details>
               ))}
-              {member.edit && (
+              {member.admin && (
                 <details className="pack">
                   <summary>{t.addPack}</summary>
                   <form

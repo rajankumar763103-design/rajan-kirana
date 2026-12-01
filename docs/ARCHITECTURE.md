@@ -9,7 +9,7 @@
 | Installable experience | PWA manifest and a small service worker if needed |
 | Hosting | Vercel |
 
-Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Keep catalogue and current price access limited to active shop members. The owner configures staff permissions.
+Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Keep catalogue and current price access limited to active shop members. Active members share catalogue and purchase editing. Owner and admin manage settings and archiving.
 
 ## Phase 01 foundation
 
@@ -28,6 +28,10 @@ The versioned migrations define catalogue tables, selling-unit prices, access po
 Phase 05 replaces the demo provider with per-request Supabase reads. A verified session and active shop membership are required on catalogue routes. RLS still determines what each user can read or change. Two read-only SQL functions provide paged bilingual search and separate active product and pack counts.
 
 Product management uses one server action per form and keeps archive and restore separate from price edits. Each price save changes only the fields edited in that form. PostgreSQL records price history through the existing trigger.
+
+## Phase 07 purchase-rate diary
+
+Search uses the existing ranked catalogue query and attaches purchase summaries in one bounded database read. The purchase view exposes current and previous rates to active members. Forms send changes through one transaction. PostgreSQL calculates the discount amount and unit costs and records genuine changes in the existing history table. Brand defaults are used at entry time.
 
 ## Production request and data flow
 

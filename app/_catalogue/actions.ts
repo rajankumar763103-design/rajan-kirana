@@ -47,7 +47,7 @@ function complete(
 }
 
 export async function saveProduct(slug: string | null, data: FormData) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = management(slug);
   const category_id = identifier(data, "category_id", path);
   const name_en = text(data, "name_en"),
@@ -100,7 +100,7 @@ export async function saveProduct(slug: string | null, data: FormData) {
 }
 
 export async function setProductArchived(slug: string, archived: boolean) {
-  const db = await requirePermission("edit");
+  const db = await requirePermission("admin");
   complete(
     await db
       .from("products")
@@ -118,7 +118,7 @@ export async function saveVariant(
   variantId: string | null,
   data: FormData,
 ) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = management(slug);
   const size_value = number(
     data,
@@ -169,7 +169,7 @@ export async function setVariantArchived(
   variantId: string,
   archived: boolean,
 ) {
-  const db = await requirePermission("edit");
+  const db = await requirePermission("admin");
   complete(
     await db
       .from("variants")
@@ -188,7 +188,7 @@ export async function saveSale(
   saleId: string | null,
   data: FormData,
 ) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = management(slug);
   const base_quantity = number(
     data,
@@ -232,7 +232,7 @@ export async function setSaleArchived(
   saleId: string,
   archived: boolean,
 ) {
-  const db = await requirePermission("edit");
+  const db = await requirePermission("admin");
   complete(
     await db
       .from("variant_selling_units")
@@ -249,7 +249,7 @@ export async function addAlias(
   productId: string,
   data: FormData,
 ) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = management(slug);
   const alias = text(data, "alias");
   if (!alias) fail(path);
@@ -264,7 +264,7 @@ export async function addAlias(
 }
 
 export async function archiveAlias(slug: string, id: string) {
-  const db = await requirePermission("edit");
+  const db = await requirePermission("admin");
   complete(
     await db
       .from("product_aliases")
@@ -277,7 +277,7 @@ export async function archiveAlias(slug: string, id: string) {
 }
 
 export async function saveUnit(data: FormData) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = "/manage/units";
   const code = text(data, "code"),
     name_en = text(data, "name_en"),
@@ -295,7 +295,7 @@ export async function saveUnit(data: FormData) {
 }
 
 export async function saveCategory(id: string, data: FormData) {
-  const db = await requirePermission("edit"),
+  const db = await requirePermission("admin"),
     path = "/manage/categories";
   const name_en = text(data, "name_en"),
     name_hi = text(data, "name_hi");

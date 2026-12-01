@@ -2,6 +2,14 @@
 
 Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. Phase 05 uses this schema for the signed-in catalogue. The migrations are under [supabase/migrations](../supabase/migrations).
 
+## Phase 07 purchase diary
+
+The migration adds `purchase_rates` with one current rate per variant and `brand_purchase_defaults` with an optional discount per brand. A direct entry stores its exact INR amount. A discount entry stores the MRP and percentage actually used. PostgreSQL calculates `MRP × (100 − discount) ÷ 100` with decimal arithmetic. Brand settings prefill new entries and saved entries keep their original inputs.
+
+The existing `price_history` table also records previous and new purchase snapshots on amount or purchase-basis changes. Supplier edits stay on the current rate and never move the date of a prior price. The purchase view exposes the most recent prior snapshot. It calculates unit costs only for a known positive quantity and derives a litre cost only from a known count and known volume per variant. A verified MRP can be selected by the user in the discount editor. Enter the MRP for the full purchase quantity.
+
+The purchase view and transaction run with the signed-in user's database role. Active members can view and edit current products and rates. Changing archive state or administering defaults, categories and units requires owner or admin permission. Existing MRP, retail and wholesale rows are untouched by purchase edits. The Phase 07 migration seeds only the Tin unit vocabulary and leaves purchase rates and discounts empty.
+
 ## What the tables hold
 
 | Table | Purpose |
@@ -26,7 +34,7 @@ Amounts use exact decimals in INR. The database accepts zero and rejects negativ
 
 The database records a history entry when at least one price actually changes. Clearing a price is a change. The snapshot preserves the conversion in effect and the user ID, if the write has a signed-in user. This ID remains in history after an account is removed. Keep sale option identity stable. If a packaging change makes it a different product pack, use a new variant or sale option and archive the old record where applicable.
 
-## Phase 06 mobile price register
+## Phase 06 selling price register (historical)
 
 The original products, variants, options, prices and history keep their IDs. Phase 06 adds optional packing quantity fields to existing selling options and permits multiple dedicated wholesale options with the same packaging type and different quantities. Regular sale options remain unique per variant and unit. An explicit blank packing quantity stays blank. Existing known base conversions can still be displayed for older wholesale options.
 
@@ -79,6 +87,8 @@ psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261201050
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261201060100_mobile_price_register.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/catalogue.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/mobile_register.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261202070100_purchase_rate_diary.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/purchase_diary.sql
 ```
 
-For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Apply both later migrations before running the local SQL suites. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.
+For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Run the baseline suites before Phase 07, then run the purchase suite against the current schema. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

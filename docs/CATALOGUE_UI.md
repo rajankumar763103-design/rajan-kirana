@@ -1,19 +1,18 @@
 # Catalogue UI
 
-## Find a price
+## Find a purchase rate
 
-1. Sign in on the shop phone and open **Home**. Choose one of the eight categories or type in the search box.
-2. Try a familiar name or brand. For example, **Chini**, **Cheeni**, **Sugar** and **चीनी** can find the same matches. Hindi and Hinglish searches work in either menu language.
-3. Open a product and choose the correct size or pack. Only recorded prices appear. An amount of ₹0 is a recorded price. The **Wholesale** card groups independently priced packs with their packaging and known quantities.
-4. Switch the display language from the header. The app remembers the choice. Shared numbers and common units are the same in both languages.
+1. Sign in and open **Home**. Pick one of the eight categories or search by local name, Hindi or brand.
+2. Read a saved rate and its packing directly in the search results. Open a product for unit costs, the previous rate and date, and the latest optional Mahajan.
+3. Switch Hinglish or Hindi in the header. The app remembers the choice and keeps common unit labels the same.
 
-## Add and update
+## Enter a rate
 
-- Open **Add product**, enter its name and choose a category. Add a weight or size only when known. Review the editable default selling unit. An optional name suggestion can be corrected or left alone.
-- Open **Edit product** to adjust a name, change a pack size, add a price type or add a wholesale pack. For an existing product, select **Add variant** to create another pack under the same product. Enter a packing quantity and its unit only when verified.
-- Use **Quick price edit** to change amounts for an existing product. **Prices** lets you pick a category and price type, filter to blanks, and edit multiple amounts with one **Save**. Press Enter to move to the next amount. Open the product editor to change packaging or add an option that the price screen does not list.
-- Read the save message. If another device saved first, reopen the latest version before retrying. Blank fields stay optional.
-- Use **Settings** for categories, units, archived products and sign-out. **Archive product** hides a product and retains its history. Restore it from **Archived products**. Existing advanced pack and alias fields remain at `/manage/<product-slug>`.
+- Use **Add product** for a new product. Use **Add variant** when the same product comes in another size or pack.
+- In **Direct rate**, enter the total amount paid. Add the actual received quantity and its unit when known, including any free pieces received. Add packing such as Tin or Peti when known.
+- In **MRP + discount**, use the MRP for the entire quantity covered by the entry and enter its purchase discount. Choose the verified MRP suggestion only when its unit matches the purchase. The amount appears before saving. A brand discount prefills a new entry and can be changed for that entry.
+- Open **Edit rate** for a variant to update quickly. Existing packing stays in place. **Rates** opens the category list for bulk amounts and discounts. Open the variant editor to fill in its packing. Use **Show missing rates** to find gaps.
+- Owner and admin can manage brand discounts, categories, units and archived products in **Settings**. All active staff can add and edit products and purchase rates.
 
 ## Try it locally
 

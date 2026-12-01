@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 | Phase 07
+
+- Added the private purchase-rate diary with direct amounts, MRP discounts, optional packing and calculated unit costs.
+- Added purchase rates to search, quick and category entry, one previous rate and the latest optional Mahajan.
+- Enabled product and purchase editing for active staff and limited archive and settings actions to owner and admin. Kept historic selling prices and verified MRPs intact.
+
 ## 2026-12-01 | Phase 06
 
 - Added colourful categories, compact mobile navigation and search suggestions across Hinglish, Hindi, brand names and aliases.

@@ -1,17 +1,17 @@
 # Rajan Kirana
 
-Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk, Madhubani, Bihar, India. The shop currently works on pen and paper. This project will gradually digitise its product catalogue and price management.
+Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk, Madhubani, Bihar, India. The shop currently works on pen and paper. This project will gradually digitise its product catalogue and purchase-rate diary.
 
 ## Version 1
 
 - Browse colourful categories and search as you type using Hinglish, Hindi, brand names and local spellings.
-- Manage variants with optional MRP and retail pricing and independent prices for multiple wholesale packs.
+- Record what the shop paid for each variant using a direct amount or MRP and discount. See per-unit cost and the previous rate.
 - Add, edit and archive products. Count products and variants separately.
 - Manage categories and optional subcategories directly in the app.
-- Sign in securely with configurable staff access, review price changes and support future Excel or CSV import, export and backup.
+- Use persistent private sign-in. Active staff can enter rates, while owner and admin manage settings and archive records.
 - Use a mobile-first website and PWA designed for thousands of products.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Phase 07 repurposes the mobile register for purchase rates. Unknown sizes, quantities and rates stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 

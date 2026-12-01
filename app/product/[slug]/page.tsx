@@ -1,125 +1,122 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PackDetails } from "../../_catalogue/components";
-import { getProduct, localized, priceHistory } from "../../_catalogue/data";
+import { getProduct, localized, productRates } from "../../_catalogue/data";
 import { getLanguage, messages } from "../../_catalogue/language";
-import { priceKinds } from "../../_catalogue/register";
 import { displayName } from "../../_catalogue/names";
-import { requireMember } from "../../_catalogue/access";
+import {
+  formatMoney,
+  purchaseBasis,
+  registerDate,
+  variantName,
+} from "../../_catalogue/register";
 
 export default async function ProductPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const [{ slug }, language, member] = await Promise.all([
-    params,
-    getLanguage(),
-    requireMember(),
+  const [{ slug }, language] = await Promise.all([params, getLanguage()]);
+  const [product, rates] = await Promise.all([
+    getProduct(slug),
+    productRates(slug),
   ]);
-  const product = await getProduct(slug);
   if (!product) notFound();
-  const text = messages[language];
-  const hasPrices = product.variants.some((variant) =>
-    variant.sales.some((sale) =>
-      priceKinds.some((kind) => sale.price?.[kind] != null),
-    ),
-  );
-  const edits = member.history ? await priceHistory(slug) : [];
-  const showPrice = (value: number | null) =>
-    value === null ? text.priceUnavailable : `₹${value}`;
+  const t = messages[language];
+  const brand = localized(product.brand_en, product.brand_hi)[language];
   return (
     <main id="main" className="site-width">
       <Link className="back-link" href={`/catalogue/${product.category.slug}`}>
         ← {product.category.name[language]}
       </Link>
-      <div className="section-heading">
-        <h1>
-          {displayName(
-            localized(product.name_en, product.name_hi)[language],
-            language,
-          )}
-        </h1>
-      </div>
-      <p className="product-meta">
-        {localized(product.brand_en, product.brand_hi)[language]}
-      </p>
+      <h1>
+        {displayName(
+          localized(product.name_en, product.name_hi)[language],
+          language,
+        )}
+      </h1>
+      {brand && <p className="product-meta">{brand}</p>}
       <div className="home-actions">
-        {member.prices && hasPrices && (
-          <Link className="primary-button" href={`/prices/${slug}`}>
-            {text.quickPrice}
-          </Link>
-        )}
-        {member.edit && (
-          <Link className="secondary-button" href={`/edit/${slug}`}>
-            {text.editProduct}
-          </Link>
-        )}
+        <Link className="secondary-button" href={`/edit/${slug}`}>
+          {t.editProduct}
+        </Link>
       </div>
-      <section className="section" aria-labelledby="packs-title">
-        <h2 id="packs-title">{text.packs}</h2>
-        {product.variants.length > 0 ? (
-          <div className="pack-list">
-            {product.variants.map((variant) => (
-              <PackDetails
-                key={variant.id}
-                variant={variant}
-                language={language}
-                priceLink={member.prices ? `/prices/${slug}` : undefined}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className="empty">{text.noPacks}</p>
-        )}
-      </section>
-      {edits.length > 0 && (
-        <details className="section">
-          <summary>{text.priceHistory}</summary>
-          <ul className="pack-list">
-            {edits.map((edit) => {
-              const sale = product.variants
-                .flatMap((v) => v.sales)
-                .find((s) => s.id === edit.variant_selling_unit_id);
-              return (
-                <li key={edit.id} className="pack">
-                  <p>
-                    {new Intl.DateTimeFormat(
-                      language === "hi" ? "hi-IN" : "en-IN",
-                      {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                        timeZone: "Asia/Kolkata",
-                      },
-                    ).format(new Date(edit.changed_at))}{" "}
-                    {sale?.unit.name.en}
-                  </p>
-                  {[
-                    [text.mrp, edit.previous_mrp, edit.new_mrp],
-                    [
-                      text.retail,
-                      edit.previous_retail_price,
-                      edit.new_retail_price,
-                    ],
-                    [
-                      text.wholesale,
-                      edit.previous_wholesale_price,
-                      edit.new_wholesale_price,
-                    ],
-                  ]
-                    .filter(([, old, next]) => old !== next)
-                    .map(([label, old, next]) => (
-                      <p key={String(label)}>
-                        {label} {showPrice(old as number | null)} →{" "}
-                        {showPrice(next as number | null)}
+      <section className="section pack-list" aria-label={t.purchaseRate}>
+        {product.variants.map((variant) => {
+          const rate = rates.find((item) => item.variant_id === variant.id);
+          const previous = rate?.previous;
+          return (
+            <article className="pack" key={variant.id}>
+              <header className="pack-heading">
+                <h2>{variantName(variant, language)}</h2>
+              </header>
+              {rate?.amount != null && (
+                <section className="price-card purchase">
+                  <h3>{t.purchaseRate}</h3>
+                  <div className="price-line">
+                    <strong>{formatMoney(rate.amount)}</strong>
+                    {purchaseBasis(rate) && (
+                      <span>/ {purchaseBasis(rate)}</span>
+                    )}
+                  </div>
+                  {rate.unit_cost != null && rate.unit && (
+                    <p className="muted">
+                      {formatMoney(rate.unit_cost)} / {rate.unit}
+                    </p>
+                  )}
+                  {rate.litre_cost != null && rate.unit !== "L" && (
+                    <p className="muted">{formatMoney(rate.litre_cost)} / L</p>
+                  )}
+                  {rate.mode === "discount" &&
+                    rate.mrp != null &&
+                    rate.discount != null && (
+                      <p className="muted">
+                        {t.mrp} {formatMoney(rate.mrp)} · {rate.discount}%{" "}
+                        {t.discountShort}
                       </p>
-                    ))}
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
+                    )}
+                </section>
+              )}
+              {rate?.amount != null && (
+                <dl className="rate-details">
+                  {previous && (
+                    <div>
+                      <dt>{t.previousRate}</dt>
+                      <dd>
+                        {formatMoney(previous.amount)}
+                        {purchaseBasis(previous) &&
+                          ` / ${purchaseBasis(previous)}`}
+                        <span className="muted">
+                          {" "}
+                          · {registerDate(previous.date, language)}
+                        </span>
+                      </dd>
+                    </div>
+                  )}
+                  {rate.updated_at && (
+                    <div>
+                      <dt>{t.lastUpdated}</dt>
+                      <dd>{registerDate(rate.updated_at, language)}</dd>
+                    </div>
+                  )}
+                  {rate.mahajan && (
+                    <div>
+                      <dt>{t.supplier}</dt>
+                      <dd>{rate.mahajan}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+              <Link
+                className="small-action"
+                href={`/prices/${slug}?variant=${variant.id}`}
+              >
+                {rate?.amount != null ? t.editRate : t.noRate}
+              </Link>
+            </article>
+          );
+        })}
+        {!product.variants.length && <p className="empty">{t.noPacks}</p>}
+      </section>
     </main>
   );
 }

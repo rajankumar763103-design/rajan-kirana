@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   useActionState,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -11,16 +10,23 @@ import {
 } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { displayName, suggestName } from "./names";
-import { dictionary, kindClass, packingDetails, priceLabel } from "./register";
-import type { PriceSlot, SaveState, saveRegisterForm } from "./register-action";
-import type { Category, Language, Product, Sale, Unit, Variant } from "./types";
+import { dictionary, formatMoney, purchaseBasis } from "./register";
+import type { SaveState, saveRegisterForm } from "./register-action";
+import type {
+  BrandDefault,
+  Category,
+  Language,
+  Product,
+  PurchaseRow,
+  Unit,
+  Variant,
+} from "./types";
 
 export function PriceForm({
   action,
   language,
   children,
   returnToProduct = false,
-  onSaved,
   canSave = true,
   moveOnEnter = false,
 }: {
@@ -31,7 +37,6 @@ export function PriceForm({
   language: Language;
   children: ReactNode;
   returnToProduct?: boolean;
-  onSaved?: () => void;
   canSave?: boolean;
   moveOnEnter?: boolean;
 }) {
@@ -82,10 +87,9 @@ export function PriceForm({
   useEffect(() => {
     if (state.status !== "saved") return;
     dirty.current = false;
-    onSaved?.();
     if (returnToProduct && state.slug)
       window.location.assign(`/product/${state.slug}`);
-  }, [state, returnToProduct, onSaved]);
+  }, [state, returnToProduct]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,7 +101,6 @@ export function PriceForm({
     saved: text.saved,
     invalid: text.saveInvalid,
     conflict: text.saveConflict,
-    duplicatePack: text.duplicatePack,
     error: text.saveError,
   }[state.status];
   return (
@@ -168,12 +171,14 @@ function UnitSelect({
   label,
   units,
   initial,
+  previousName,
   onChange,
 }: {
   name: string;
   label: string;
   units: Unit[];
   initial?: string | null;
+  previousName?: string | null;
   onChange?: (value: string) => void;
 }) {
   return (
@@ -187,6 +192,9 @@ function UnitSelect({
         }
       >
         <option value="">—</option>
+        {initial && previousName && !units.some(({ id }) => id === initial) && (
+          <option value={initial}>{previousName}</option>
+        )}
         {units.map(({ id, name }) => (
           <option key={id} value={id}>
             {name.en}
@@ -201,10 +209,12 @@ export function AmountInput({
   name,
   amount,
   label,
+  places = 2,
 }: {
   name: string;
   amount?: number | null;
   label: string;
+  places?: number;
 }) {
   return (
     <label>
@@ -215,7 +225,7 @@ export function AmountInput({
         autoComplete="off"
         maxLength={13}
         defaultValue={amount ?? ""}
-        pattern="[0-9]+([.][0-9]{1,2})?"
+        pattern={`[0-9]+([.][0-9]{1,${places}})?`}
       />
     </label>
   );
@@ -244,69 +254,6 @@ function QuantityInput({
   );
 }
 
-function PriceFields({
-  slot,
-  sale,
-  variant,
-  language,
-  units,
-  baseId,
-  packingId,
-}: {
-  slot: PriceSlot;
-  sale?: Sale;
-  variant?: Variant;
-  language: Language;
-  units: Unit[];
-  baseId?: string;
-  packingId?: string;
-}) {
-  const t = dictionary[language];
-  const wholesale = slot.kind === "wholesale_price";
-  const packing = sale && variant ? packingDetails(sale, variant) : undefined;
-  return (
-    <div className="price-form-grid">
-      <AmountInput
-        name={`${slot.key}.amount`}
-        amount={sale?.price?.[slot.kind]}
-        label={t.priceAmount}
-      />
-      <UnitSelect
-        key={sale ? "existing" : wholesale ? packingId : baseId}
-        name={`${slot.key}.unit`}
-        label={wholesale ? t.packingType : t.saleUnit}
-        units={units}
-        initial={sale?.unit_id ?? (wholesale ? packingId : baseId)}
-      />
-      {wholesale && (
-        <>
-          <input
-            type="hidden"
-            name={`${slot.key}.shownQty`}
-            value={packing?.quantity ?? ""}
-          />
-          <input
-            type="hidden"
-            name={`${slot.key}.shownQtyUnit`}
-            value={packing?.unit?.id ?? ""}
-          />
-          <QuantityInput
-            name={`${slot.key}.qty`}
-            label={t.packingQty}
-            quantity={packing?.quantity}
-          />
-          <UnitSelect
-            name={`${slot.key}.qtyUnit`}
-            label={t.packingQtyUnit}
-            units={units}
-            initial={packing?.unit?.id ?? variant?.base_unit_id ?? baseId}
-          />
-        </>
-      )}
-    </div>
-  );
-}
-
 export function ProductEditor({
   action,
   language,
@@ -314,8 +261,8 @@ export function ProductEditor({
   variant,
   categories,
   units,
-  slots,
-  canPrice,
+  rate,
+  defaults,
   addVariant,
   defaultCategory,
 }: {
@@ -325,8 +272,8 @@ export function ProductEditor({
   variant?: Variant;
   categories: Category[];
   units: Unit[];
-  slots: PriceSlot[];
-  canPrice: boolean;
+  rate?: PurchaseRow;
+  defaults: BrandDefault[];
   addVariant: boolean;
   defaultCategory?: string;
 }) {
@@ -335,14 +282,12 @@ export function ProductEditor({
     product?.category_id ?? defaultCategory ?? categories[0]?.id,
   );
   const [baseChoice, setBaseChoice] = useState("");
-  const [extra, setExtra] = useState(0);
   const selectUnit = (code: string) =>
     units.find((unit) => unit.code === code)?.id;
   const ration = categories.find(({ id }) => id === category)?.slug === "rasan";
   const baseId =
     variant?.base_unit_id ??
     (baseChoice || selectUnit(ration ? "kg" : "packet") || units[0]?.id);
-  const packingId = selectUnit(ration ? "bori" : "peti");
   const mainName =
     (language === "en" ? product?.name_en : product?.name_hi) ??
     product?.name_en ??
@@ -352,16 +297,25 @@ export function ProductEditor({
   const alternate = useRef<HTMLInputElement>(null);
   const alt = language === "en" ? product?.name_hi : product?.name_en;
   const suggestion = suggestName(name, language === "en" ? "hi" : "en");
-  const save = useCallback(() => setExtra(0), []);
-  const fixed = slots.filter((slot) => slot.kind !== "wholesale_price");
-  const wholesale = slots.filter((slot) => slot.kind === "wholesale_price");
+  const [brand, setBrand] = useState(
+    product?.brand_en ?? product?.brand_hi ?? "",
+  );
+  const brands =
+    brand === (product?.brand_en ?? product?.brand_hi)
+      ? [brand, product?.brand_hi]
+      : [brand];
+  const brandDiscount = defaults.find((entry) =>
+    brands.some(
+      (value) =>
+        value?.trim().normalize("NFC").toLowerCase() === entry.brand_key,
+    ),
+  )?.discount;
 
   return (
     <PriceForm
       action={action}
       language={language}
       returnToProduct={!product || addVariant}
-      onSaved={save}
     >
       {!addVariant && (
         <>
@@ -431,6 +385,17 @@ export function ProductEditor({
           </details>
         </>
       )}
+      {!addVariant && (
+        <label>
+          {text.brand}
+          <input
+            name="brand"
+            maxLength={120}
+            value={brand}
+            onChange={(event) => setBrand(event.target.value)}
+          />
+        </label>
+      )}
       {(addVariant || product) && (
         <label>
           {text.variantName}
@@ -453,6 +418,7 @@ export function ProductEditor({
           name="sizeUnit"
           label={text.sizeUnit}
           initial={variant?.size_unit_id}
+          previousName={variant?.sizeUnit?.name.en}
           units={units}
         />
       </div>
@@ -466,86 +432,12 @@ export function ProductEditor({
           onChange={setBaseChoice}
         />
       )}
-      {canPrice && (
-        <div className="edit-prices">
-          {fixed.map((slot) => {
-            const sale = variant?.sales.find(
-              (option) => option.id === slot.sale?.id,
-            );
-            const field = (
-              <PriceFields
-                slot={slot}
-                sale={sale}
-                variant={variant}
-                language={language}
-                units={units}
-                baseId={baseId}
-                packingId={packingId}
-              />
-            );
-            if (sale)
-              return (
-                <section
-                  className={`price-card ${kindClass[slot.kind]}`}
-                  key={slot.key}
-                >
-                  <h2>{priceLabel(slot.kind, language)}</h2>
-                  {field}
-                </section>
-              );
-            return (
-              <details
-                className={`price-card ${kindClass[slot.kind]}`}
-                key={slot.key}
-              >
-                <summary>
-                  {slot.kind === "mrp" ? text.addMrp : text.addRetail}
-                </summary>
-                {field}
-              </details>
-            );
-          })}
-          {(wholesale.length > 0 || extra > 0) && (
-            <section className="price-card wholesale">
-              <h2>{text.wholesale}</h2>
-              {wholesale.map((slot) => (
-                <PriceFields
-                  slot={slot}
-                  key={slot.key}
-                  sale={variant?.sales.find(
-                    (option) => option.id === slot.sale?.id,
-                  )}
-                  variant={variant}
-                  language={language}
-                  units={units}
-                  baseId={baseId}
-                  packingId={packingId}
-                />
-              ))}
-              {Array.from({ length: extra }, (_, index) => (
-                <PriceFields
-                  key={index}
-                  slot={{ key: `pack${index}`, kind: "wholesale_price" }}
-                  variant={variant}
-                  language={language}
-                  units={units}
-                  baseId={baseId}
-                  packingId={packingId}
-                />
-              ))}
-            </section>
-          )}
-          {extra < 10 && (
-            <button
-              className="small-action wholesale"
-              type="button"
-              onClick={() => setExtra(extra + 1)}
-            >
-              ＋ {text.addWholesale}
-            </button>
-          )}
-        </div>
-      )}
+      <PurchaseFields
+        rate={rate}
+        units={units}
+        language={language}
+        defaultDiscount={brandDiscount}
+      />
     </PriceForm>
   );
 }
@@ -561,5 +453,154 @@ export function PriceProductLink({
     <Link className="back-link" href={`/product/${slug}`}>
       ← {dictionary[language].viewProduct}
     </Link>
+  );
+}
+
+export function PurchaseFields({
+  rate,
+  units,
+  language,
+  defaultDiscount,
+  compact = false,
+}: {
+  rate?: PurchaseRow;
+  units: Unit[];
+  language: Language;
+  defaultDiscount?: number | null;
+  compact?: boolean;
+}) {
+  const t = dictionary[language];
+  const [mode, setMode] = useState(rate?.mode ?? "direct");
+  const [directAmount, setDirectAmount] = useState(
+    rate?.direct_amount?.toString() ?? "",
+  );
+  const [mrp, setMrp] = useState(rate?.mrp?.toString() ?? "");
+  const [enteredDiscount, setDiscount] = useState<string | null>(
+    rate?.discount?.toString() ?? null,
+  );
+  const discount =
+    enteredDiscount ??
+    rate?.discount?.toString() ??
+    (!rate?.mode ? (defaultDiscount?.toString() ?? "") : "");
+  const calculated =
+    mrp.trim() &&
+    discount.trim() &&
+    Number(mrp) >= 0 &&
+    Number(discount) >= 0 &&
+    Number(discount) <= 100
+      ? (Number(mrp) * (100 - Number(discount))) / 100
+      : null;
+  const packing = (
+    <>
+      <QuantityInput
+        name="quantity"
+        quantity={rate?.quantity}
+        label={t.quantityReceived}
+      />
+      <UnitSelect
+        name="quantityUnit"
+        label={t.quantityUnit}
+        units={units}
+        initial={rate?.quantity_unit_id}
+        previousName={rate?.unit}
+      />
+      <UnitSelect
+        name="packing"
+        label={t.purchasePacking}
+        units={units}
+        initial={rate?.packing_id}
+        previousName={rate?.packing}
+      />
+    </>
+  );
+
+  return (
+    <section className="price-card purchase edit-prices">
+      <label>
+        {t.mode}
+        <select
+          name="mode"
+          value={mode}
+          onChange={(event) =>
+            setMode(event.target.value === "discount" ? "discount" : "direct")
+          }
+        >
+          <option value="direct">{t.direct}</option>
+          <option value="discount">{t.discountMode}</option>
+        </select>
+      </label>
+      {mode === "direct" ? (
+        <label>
+          {t.directAmount}
+          <input
+            name="purchaseAmount"
+            inputMode="decimal"
+            pattern="[0-9]+([.][0-9]{1,2})?"
+            value={directAmount}
+            onChange={(event) => setDirectAmount(event.target.value)}
+          />
+        </label>
+      ) : (
+        <>
+          <div className="price-form-grid">
+            <label>
+              {t.purchaseMrp}
+              <input
+                name="purchaseMrp"
+                inputMode="decimal"
+                pattern="[0-9]+([.][0-9]{1,2})?"
+                value={mrp}
+                onChange={(e) => setMrp(e.target.value)}
+              />
+            </label>
+            <label>
+              {t.discount}
+              <input
+                name="discount"
+                inputMode="decimal"
+                pattern="[0-9]+([.][0-9]{1,4})?"
+                value={discount}
+                onChange={(e) => setDiscount(e.target.value)}
+              />
+            </label>
+          </div>
+          <p className="muted">{t.rateHelp}</p>
+          {!mrp && rate?.verified_mrp != null && (
+            <button
+              type="button"
+              className="small-action"
+              onClick={() => setMrp(String(rate.verified_mrp))}
+            >
+              {t.verifiedMrp} · {formatMoney(rate.verified_mrp)}
+              {rate.verified_mrp_unit && ` / ${rate.verified_mrp_unit}`}
+            </button>
+          )}
+          {calculated !== null && Number.isFinite(calculated) && (
+            <output className="purchase-preview">
+              {t.purchaseRate} <strong>{formatMoney(calculated)}</strong>
+            </output>
+          )}
+        </>
+      )}
+      {compact && rate?.mode ? (
+        <details>
+          <summary>
+            {t.editPacking}
+            {purchaseBasis(rate) && ` · ${purchaseBasis(rate)}`}
+          </summary>
+          <div className="price-form-grid">{packing}</div>
+        </details>
+      ) : (
+        <div className="price-form-grid">{packing}</div>
+      )}
+      <label>
+        {t.mahajan}
+        <input
+          name="mahajan"
+          maxLength={150}
+          defaultValue={rate?.mahajan ?? ""}
+        />
+      </label>
+    </section>
   );
 }

@@ -24,7 +24,7 @@ export default async function StaffPage({ searchParams }: Props) {
       searchParams,
       supabase
         .from("shop_members")
-        .select("role,can_manage_catalogue")
+        .select("role")
         .eq("user_id", userId)
         .is("disabled_at", null)
         .maybeSingle(),
@@ -50,12 +50,11 @@ export default async function StaffPage({ searchParams }: Props) {
             <p className="auth-message">
               {text.signedInAs} <strong>{roleLabel}</strong>
             </p>
-            {(role === "owner" ||
-              role === "admin" ||
-              member?.can_manage_catalogue) && (
+            {(role === "owner" || role === "admin") && (
               <nav className="settings-links" aria-label={text.settings}>
                 <Link href="/manage/categories">{text.manageCategories}</Link>
                 <Link href="/manage/units">{text.manageUnits}</Link>
+                <Link href="/manage/brand-defaults">{text.brandDefaults}</Link>
                 <Link href="/manage/archived">{text.archivedProducts}</Link>
               </nav>
             )}

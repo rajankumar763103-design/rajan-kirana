@@ -43,6 +43,10 @@ Run formatting, lint, type checks and a production build. Run both SQL suites on
 
 Use Chrome at 320 and 390 px to browse colourful categories, search as you type and switch languages. Open wholesale-only, loose retail and multi-variant products. Save regular and wholesale prices, refill a filtered bulk page with the Enter key, refresh and verify the values and packing quantities. Exercise adding a variant, archiving and restoring a fictional item, and leaving a dirty form. Verify that a read-only staff account cannot reach editors and a signed-out or unapproved account cannot get private search results. See [the phone walkthrough](CATALOGUE_UI.md#try-it-locally).
 
+## Phase 07 checks
+
+Run the original catalogue suites against the Phase 06 schema and the purchase suite after the Phase 07 migration. Verify precise discounts, unit and litre costs, unknown quantities, zero rates, one previous rate, supplier-only edits, stale batch rollback, brand defaults and owner-only settings. On a phone or a narrow browser, check live search summaries, both rate modes, quick packing preservation, bulk edits and persistent sign-in. Use fictional records for write tests.
+
 ## Application acceptance checks
 
 | Area | Checks |

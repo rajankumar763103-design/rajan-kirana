@@ -13,7 +13,9 @@ Each phase starts only after the owner requests it.
 | 04.2 | Supabase and authentication foundation | Sign-in and refresh work locally, then hosted sign-in and role enforcement are verified after the owner checkpoint |
 | 05 | Catalogue management | Authenticated catalogue, verified original-source import, and category, product, variant, selling-unit, pricing and history workflows work |
 | 06 | Mobile register and price entry | Comfortable mobile lookup and editing, bilingual search, multiple wholesale packs, and existing data and permissions verified |
-| 07 | PWA and rollout | Installability, access, mobile usability and performance verified with owner approval before production |
+| 07 | Purchase-rate diary | Direct and discount purchase rates, exact unit costs, prior rate, staff editing and preserved legacy data |
+| 08 | Offline | Owner-approved offline behaviour and synchronization tested independently |
+| 09 | CSV and rollout | Protected CSV import and export, verification and owner-approved deployment |
 
 Protected Excel/CSV export, backup and restore remain future work subject to owner approval.
 

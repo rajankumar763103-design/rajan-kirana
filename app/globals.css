@@ -446,8 +446,7 @@ h2 {
   --surface: #fff;
   --green: #174d35;
   --mrp: #edf0f3;
-  --retail: #ddf3e4;
-  --wholesale: #fff0ce;
+  --purchase: #ddf3e4;
 }
 
 .site-header {
@@ -530,14 +529,14 @@ button:disabled {
   gap: 10px;
   border: 1px solid transparent;
   border-radius: 16px;
-  background: var(--tile, var(--retail));
+  background: var(--tile, var(--purchase));
   font-size: 1rem;
   font-weight: 750;
   overflow-wrap: anywhere;
 }
 
 .category-link:hover {
-  background: var(--tile, var(--retail));
+  background: var(--tile, var(--purchase));
   border-color: #839589;
 }
 
@@ -614,19 +613,6 @@ button:disabled {
   color: var(--price-text, var(--ink));
   padding: 11px;
   border-radius: 11px;
-}
-
-.mrp {
-  --price-bg: var(--mrp);
-  --price-text: #2b3742;
-}
-.retail {
-  --price-bg: var(--retail);
-  --price-text: #174d35;
-}
-.wholesale {
-  --price-bg: var(--wholesale);
-  --price-text: #65420c;
 }
 
 .price-card h2,
@@ -881,11 +867,42 @@ button:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .price-display .wholesale {
-    grid-column: 1 / -1;
-  }
-
   .price-filters {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
   }
+}
+
+.purchase {
+  --price-bg: var(--purchase);
+  --price-text: #174d35;
+}
+.pack .purchase,
+.rate-details {
+  margin-block: 10px;
+}
+.product-info > .rate-summary,
+.search-suggestions a .rate-summary {
+  display: block;
+  color: #174d35;
+  overflow-wrap: anywhere;
+}
+.rate-summary strong {
+  font-size: 1rem;
+  color: #174d35;
+}
+.rate-details {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.rate-details dt {
+  font-weight: 700;
+}
+.purchase-preview strong {
+  font-size: 1.25rem;
+}
+.search-suggestions {
+  max-height: min(64svh, 530px);
+  overflow: auto;
 }

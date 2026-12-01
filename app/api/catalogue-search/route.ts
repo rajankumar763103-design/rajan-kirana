@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     params.get("category"),
     1,
     member.db,
+    6,
   );
-  return Response.json({ items: items.slice(0, 6) }, { headers });
+  return Response.json({ items }, { headers });
 }

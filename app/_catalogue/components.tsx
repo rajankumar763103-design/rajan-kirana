@@ -2,15 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { messages, setLanguage } from "./language";
 import { displayName } from "./names";
-import {
-  canonicalSales,
-  kindClass,
-  priceKinds,
-  priceLabel,
-  saleLabel,
-  variantName,
-} from "./register";
-import type { Category, Language, ProductItem, Variant } from "./types";
+import { RateSummary } from "./purchase-summary";
+import type { Category, Language, ProductItem } from "./types";
 
 export function SiteHeader({ language }: { language: Language }) {
   const text = messages[language];
@@ -117,7 +110,10 @@ export function ProductSection({
                   <strong>
                     {displayName(product.name[language], language)}
                   </strong>
-                  <span>{product.brand[language]}</span>
+                  {product.brand[language] && (
+                    <span>{product.brand[language]}</span>
+                  )}
+                  <RateSummary rates={product.rates} language={language} />
                 </span>
                 <span className="chevron" aria-hidden="true" />
               </Link>
@@ -128,64 +124,5 @@ export function ProductSection({
         <p className="empty">{empty}</p>
       )}
     </section>
-  );
-}
-
-const money = Object.fromEntries(
-  ["en", "hi"].map((language) => [
-    language,
-    new Intl.NumberFormat(`${language}-IN`, {
-      style: "currency",
-      currency: "INR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }),
-  ]),
-);
-
-export function PackDetails({
-  variant,
-  language,
-  priceLink,
-}: {
-  variant: Variant;
-  language: Language;
-  priceLink?: string;
-}) {
-  const text = messages[language];
-  const sales = canonicalSales(variant.sales, variant.base_unit_id);
-  const groups = priceKinds
-    .map((kind) => ({
-      kind,
-      sales: sales.filter((sale) => sale.price?.[kind] != null),
-    }))
-    .filter(({ sales }) => sales.length > 0);
-  return (
-    <article className="pack">
-      <header className="pack-heading">
-        <h3>{variantName(variant, language)}</h3>
-      </header>
-      {groups.length > 0 ? (
-        <div className="price-display">
-          {groups.map(({ kind, sales }) => (
-            <section key={kind} className={`price-card ${kindClass[kind]}`}>
-              <h4>{priceLabel(kind, language)}</h4>
-              {sales.map((sale) => (
-                <div className="price-line" key={sale.id}>
-                  <strong>{money[language].format(sale.price![kind]!)}</strong>
-                  <span>{saleLabel(sale, variant, kind)}</span>
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
-      ) : (
-        priceLink && (
-          <Link className="small-action" href={priceLink}>
-            ＋ {text.addPrice}
-          </Link>
-        )
-      )}
-    </article>
   );
 }

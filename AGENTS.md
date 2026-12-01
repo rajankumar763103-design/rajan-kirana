@@ -23,10 +23,10 @@
 ## Shop register rules
 
 - Keep a product’s variants, approved prices and history intact when changing the register or its schema.
-- Keep MRP and retail prices separate from wholesale pack prices. Preserve blanks and explicit zeroes. Update pack quantities only when the owner supplies them.
-- Test product lookup, price entry and saved feedback at narrow phone widths. Use fictional records in an isolated database for write tests.
+- Keep purchase rates separate from verified MRPs and legacy selling rates. Preserve unknown quantities as blanks and distinguish a blank rate from zero. Use the actual quantity received.
+- Test rate lookup, exact calculations, genuine rate history and saved feedback at narrow phone widths. Use fictional records in an isolated database for write tests.
 - Verify the linked database and migration list before a hosted schema change. Compare the existing catalogue and history before and after it.
 
 ## Scope
 
-Version 1 covers the catalogue and price management. Billing, inventory tracking, GST, khata and e-commerce are outside this scope. Phase 00 covers documentation and Git setup. Application dependencies, application code, database provisioning, licensing and deployment are deferred.
+Version 1 covers the private catalogue and purchase-rate diary. Active shop staff can add and edit. Archive and settings require owner or admin access. Billing, inventory tracking, GST, khata and e-commerce are outside this scope. Phase 00 covers documentation and Git setup. Application dependencies, application code, database provisioning, licensing and deployment are deferred.

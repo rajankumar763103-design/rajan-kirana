@@ -2,13 +2,13 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "../_supabase/server";
 
-export const requireMember = cache(async () => {
+export const shopAccess = cache(async () => {
   const db = await createClient();
-  if (!db) redirect("/sign-in");
+  if (!db) return { status: "signed-out" as const };
 
   const { data, error } = await db.auth.getClaims();
   const userId = data?.claims.sub;
-  if (error || !userId) redirect("/sign-in");
+  if (error || !userId) return { status: "signed-out" as const };
 
   const { data: member, error: membershipError } = await db
     .from("shop_members")
@@ -18,16 +18,24 @@ export const requireMember = cache(async () => {
     .eq("user_id", userId)
     .is("disabled_at", null)
     .maybeSingle();
-  if (membershipError || !member) redirect("/staff");
+  if (membershipError || !member) return { status: "no-membership" as const };
 
   const manager = member.role === "owner" || member.role === "admin";
   return {
+    status: "active" as const,
     db,
     edit: manager || member.can_manage_catalogue === true,
     prices: manager || member.can_manage_prices === true,
     history: manager || member.can_view_price_history === true,
   };
 });
+
+export async function requireMember() {
+  const member = await shopAccess();
+  if (member.status === "signed-out") redirect("/sign-in");
+  if (member.status === "no-membership") redirect("/staff");
+  return member;
+}
 
 export async function requirePermission(permission: "edit" | "prices") {
   const member = await requireMember();

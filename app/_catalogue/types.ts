@@ -17,6 +17,11 @@ export type Sale = {
   unit_id: string;
   unit: Unit;
   base_quantity: number | null;
+  pack_slot: string | null;
+  packing_quantity: number | null;
+  packing_unit_id: string | null;
+  packing_explicit: boolean;
+  packingUnit: Unit | null;
   archived_at: string | null;
   price: Price | null;
 };

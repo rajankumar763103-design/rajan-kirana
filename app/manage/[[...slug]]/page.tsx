@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { readResult, requireMember } from "../../_catalogue/access";
 import {
   addAlias,
   archiveAlias,
   saveCategory,
-  savePrices,
   saveProduct,
   saveSale,
   saveUnit,
@@ -56,14 +55,12 @@ function UnitField({
   units,
   label,
   name,
-  language,
   value,
   required = false,
 }: {
   units: Unit[];
   label: string;
   name: string;
-  language: Language;
   value?: string | null;
   required?: boolean;
 }) {
@@ -74,7 +71,7 @@ function UnitField({
         <option value="">—</option>
         {units.map((unit) => (
           <option key={unit.id} value={unit.id}>
-            {unit.name[language]}
+            {unit.name.en}
           </option>
         ))}
       </select>
@@ -106,19 +103,17 @@ function PackFields({
         name="size_unit_id"
         label={t.sizeUnit}
         units={units}
-        language={language}
         value={variant?.size_unit_id}
       />
       {variant ? (
         <p>
-          {t.baseUnit} · {variant.baseUnit.name[language]}
+          {t.baseUnit} · {variant.baseUnit.name.en}
         </p>
       ) : (
         <UnitField
           name="base_unit_id"
           label={t.baseUnit}
           units={units}
-          language={language}
           required
         />
       )}
@@ -145,6 +140,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
       : !member.edit && !member.prices
   )
     notFound();
+  if (!member.edit && key) redirect(`/prices/${key}`);
   const t = messages[language];
   const feedback =
     query.result === "saved" ? (
@@ -348,9 +344,8 @@ export default async function ManagePage({ params, searchParams }: Props) {
                 <details className="pack" key={variant.id}>
                   <summary>
                     {localized(variant.label_en, variant.label_hi)[language] ||
-                      variant.baseUnit.name[language]}{" "}
-                    {variant.size_value ?? ""}{" "}
-                    {variant.sizeUnit?.name[language] ?? ""}{" "}
+                      variant.baseUnit.name.en}{" "}
+                    {variant.size_value ?? ""} {variant.sizeUnit?.name.en ?? ""}{" "}
                     {variant.archived_at && t.archived}
                   </summary>
                   {member.edit && (
@@ -365,9 +360,9 @@ export default async function ManagePage({ params, searchParams }: Props) {
                         )}
                       >
                         <PackFields
-                          language={language}
                           units={units}
                           variant={variant}
+                          language={language}
                         />
                         {save}
                       </form>
@@ -389,75 +384,47 @@ export default async function ManagePage({ params, searchParams }: Props) {
                   {variant.sales.map((sale) => (
                     <div className="sale-panel" key={sale.id}>
                       <h3>
-                        {sale.unit.name[language]}{" "}
-                        {sale.archived_at && t.archived}
+                        {sale.unit.name.en} {sale.archived_at && t.archived}
                       </h3>
-                      {member.prices && sale.price && (
-                        <form
-                          className="auth-form"
-                          action={savePrices.bind(
-                            null,
-                            product.slug,
-                            sale.id,
-                            sale.price,
-                          )}
-                        >
-                          <Field
-                            name="mrp"
-                            label={t.mrp}
-                            step="0.01"
-                            value={sale.price.mrp}
-                          />
-                          <Field
-                            name="retail_price"
-                            label={t.retail}
-                            step="0.01"
-                            value={sale.price.retail_price}
-                          />
-                          <Field
-                            name="wholesale_price"
-                            label={t.wholesale}
-                            step="0.01"
-                            value={sale.price.wholesale_price}
-                          />
-                          {save}
-                        </form>
-                      )}
-                      {member.edit && sale.unit_id !== variant.base_unit_id && (
-                        <>
-                          <form
-                            className="auth-form"
-                            action={saveSale.bind(
-                              null,
-                              product.slug,
-                              variant.id,
-                              variant.base_unit_id,
-                              sale.id,
+                      {member.edit &&
+                        (sale.pack_slot ||
+                          sale.unit_id !== variant.base_unit_id) && (
+                          <>
+                            {!sale.pack_slot && (
+                              <form
+                                className="auth-form"
+                                action={saveSale.bind(
+                                  null,
+                                  product.slug,
+                                  variant.id,
+                                  variant.base_unit_id,
+                                  sale.id,
+                                )}
+                              >
+                                <Field
+                                  name="base_quantity"
+                                  label={t.conversion}
+                                  step="0.000001"
+                                  value={sale.base_quantity}
+                                />
+                                {save}
+                              </form>
                             )}
-                          >
-                            <Field
-                              name="base_quantity"
-                              label={t.conversion}
-                              step="0.000001"
-                              value={sale.base_quantity}
-                            />
-                            {save}
-                          </form>
-                          <form
-                            className="section"
-                            action={setSaleArchived.bind(
-                              null,
-                              product.slug,
-                              sale.id,
-                              !sale.archived_at,
-                            )}
-                          >
-                            <button className="language-button">
-                              {sale.archived_at ? t.restore : t.archiveUnit}
-                            </button>
-                          </form>
-                        </>
-                      )}
+                            <form
+                              className="section"
+                              action={setSaleArchived.bind(
+                                null,
+                                product.slug,
+                                sale.id,
+                                !sale.archived_at,
+                              )}
+                            >
+                              <button className="language-button">
+                                {sale.archived_at ? t.restore : t.archiveUnit}
+                              </button>
+                            </form>
+                          </>
+                        )}
                     </div>
                   ))}
                   {member.edit && (
@@ -478,9 +445,10 @@ export default async function ManagePage({ params, searchParams }: Props) {
                           label={t.saleUnit}
                           units={units.filter(
                             (unit) =>
-                              !variant.sales.some((s) => s.unit_id === unit.id),
+                              !variant.sales.some(
+                                (s) => !s.pack_slot && s.unit_id === unit.id,
+                              ),
                           )}
-                          language={language}
                           required
                         />
                         <Field

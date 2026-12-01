@@ -37,6 +37,12 @@ Run formatting, lint, type checking and a production build. With a disposable Su
 
 In Chrome on a phone-sized viewport, sign in, search in both languages, open a pack, and confirm each selling unit shows its own three prices. In a disposable environment, add a product with a blank size, set one price to zero, add an alternate selling unit without a conversion, then archive and restore the product. Confirm the price history and keep a read-only staff account out of the edit forms.
 
+## Phase 06 checks
+
+Run formatting, lint, type checks and a production build. Run both SQL suites on a disposable database. The register suite covers two packs of the same type, optional packing, zero, separate price units, bilingual search, conflicting batch saves and permission boundaries.
+
+Use Chrome at 320 and 390 px to browse colourful categories, search as you type and switch languages. Open wholesale-only, loose retail and multi-variant products. Save regular and wholesale prices, refill a filtered bulk page with the Enter key, refresh and verify the values and packing quantities. Exercise adding a variant, archiving and restoring a fictional item, and leaving a dirty form. Verify that a read-only staff account cannot reach editors and a signed-out or unapproved account cannot get private search results. See [the phone walkthrough](CATALOGUE_UI.md#try-it-locally).
+
 ## Application acceptance checks
 
 | Area | Checks |

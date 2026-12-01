@@ -4,14 +4,14 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 
 ## Version 1
 
-- Browse by category and search by English, Hindi, brand and local names.
-- Manage products, pack variants, selling-unit conversions and separate MRP, retail and wholesale prices for each selling unit.
+- Browse colourful categories and search as you type using Hinglish, Hindi, brand names and local spellings.
+- Manage variants with optional MRP and retail pricing and independent prices for multiple wholesale packs.
 - Add, edit and archive products. Count products and variants separately.
 - Manage categories and optional subcategories directly in the app.
 - Sign in securely with configurable staff access, review price changes and support future Excel or CSV import, export and backup.
 - Use a mobile-first website and PWA designed for thousands of products.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Unknown sizes and prices stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Catalogue browsing and management require an active shop membership and the [Supabase setup](docs/SUPABASE_SETUP.md). See [Setup](docs/SETUP.md) for the folder structure, formatting and validation commands.
+Open [http://localhost:3000](http://localhost:3000). Catalogue browsing and management require an active shop membership and the [Supabase setup](docs/SUPABASE_SETUP.md). See [the mobile walkthrough](docs/CATALOGUE_UI.md#try-it-locally) for phone access over a trusted Wi-Fi network and [Setup](docs/SETUP.md) for validation commands.
 
 ## Project documentation
 

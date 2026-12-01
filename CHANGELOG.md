@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 | Phase 06
+
+- Added colourful categories, compact mobile navigation and search suggestions across Hinglish, Hindi, brand names and aliases.
+- Added a single product and variant editor, quick price editing and category price updates with a blank-price filter.
+- Grouped wholesale prices by packaging configuration. Kept blank prices hidden on product details and retained price history and access controls.
+
 ## 2026-12-01 | Phase 05
 
 - Added the signed-in catalogue, bilingual search and active product and pack counts.

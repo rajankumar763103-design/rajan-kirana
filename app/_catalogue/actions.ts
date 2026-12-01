@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { requirePermission } from "./access";
-import type { Price } from "./types";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const management = (slug: string | null) =>
@@ -243,33 +242,6 @@ export async function setSaleArchived(
       .maybeSingle(),
     management(slug),
   );
-}
-
-export async function savePrices(
-  slug: string,
-  saleId: string,
-  expected: Price,
-  data: FormData,
-) {
-  const db = await requirePermission("prices");
-  const path = management(slug);
-  const patch: Partial<Price> = {};
-  for (const key of ["mrp", "retail_price", "wholesale_price"] as const) {
-    const input = number(data, key, 9999999999.99, 2, 0, path);
-    const value = input === null ? null : Number(input);
-    if (value !== expected[key]) patch[key] = value;
-  }
-  const fields = Object.keys(patch) as (keyof Price)[];
-  if (!fields.length) redirect(`${path}?result=saved`);
-  let update = db
-    .from("unit_prices")
-    .update(patch)
-    .eq("variant_selling_unit_id", saleId);
-  for (const key of fields) {
-    const prior = expected[key];
-    update = prior === null ? update.is(key, null) : update.eq(key, prior);
-  }
-  complete(await update.select("variant_selling_unit_id").maybeSingle(), path);
 }
 
 export async function addAlias(

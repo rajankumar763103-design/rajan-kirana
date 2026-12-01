@@ -7,6 +7,8 @@
 | Store categories and optional subcategories as editable data. | The owner can organise the catalogue without changing source code. |
 | Separate products, variants and selling-unit prices. | A variant may be sold by packet and carton with independently entered prices. Store one direct conversion to the base unit when verified. |
 | Give the owner, admin and configurable staff roles different access. | Staff can look up current prices and receive catalogue edit, price edit or history access as needed. |
+| Keep one primary MRP and retail amount per variant and price each wholesale packing separately. | Staff can read the correct amount without scanning repeated empty fields. Existing selling options and history stay intact. |
+| Save quick and category price edits in a transaction with stale-value checks. | Staff can update amounts without changing packaging or overwriting changes from another device. |
 | Archive catalogue rows and record price changes in a database trigger. | Keep stable references and a history of price edits. |
 | Keep ambiguous records out of production imports and leave conflicting values blank. | Staff need reliable prices and traceable source records. |
 | Keep product photography and image uploads outside Version 1. | Focus on fast lookup and maintain less data. |

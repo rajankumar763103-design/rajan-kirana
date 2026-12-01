@@ -20,6 +20,13 @@
 - Deliver meaningful milestones with focused tests, a progress update and clear commits.
 - Use tokens efficiently. Read what matters, reuse evidence and avoid redundant work.
 
+## Shop register rules
+
+- Keep a product’s variants, approved prices and history intact when changing the register or its schema.
+- Keep MRP and retail prices separate from wholesale pack prices. Preserve blanks and explicit zeroes. Update pack quantities only when the owner supplies them.
+- Test product lookup, price entry and saved feedback at narrow phone widths. Use fictional records in an isolated database for write tests.
+- Verify the linked database and migration list before a hosted schema change. Compare the existing catalogue and history before and after it.
+
 ## Scope
 
 Version 1 covers the catalogue and price management. Billing, inventory tracking, GST, khata and e-commerce are outside this scope. Phase 00 covers documentation and Git setup. Application dependencies, application code, database provisioning, licensing and deployment are deferred.

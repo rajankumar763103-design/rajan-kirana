@@ -58,8 +58,9 @@ export async function listProducts(
   query = "",
   categorySlug: string | null = null,
   page = 1,
+  authorisedClient?: Awaited<ReturnType<typeof requireMember>>["db"],
 ) {
-  const { db } = await requireMember();
+  const db = authorisedClient ?? (await requireMember()).db;
   const terms =
     query.normalize("NFC").match(/[\p{Letter}\p{Mark}\p{Number}]+/gu) ?? [];
   if (query && !terms.length) return { items: [], more: false };
@@ -101,6 +102,8 @@ export const getProduct = cache(
       sizeUnit:selling_units!variants_size_unit_id_fkey(id,code,name_en,name_hi),
       baseUnit:selling_units!variants_base_unit_id_fkey!inner(id,code,name_en,name_hi,archived_at),
       sales:variant_selling_units(id,unit_id,base_quantity,archived_at,
+        pack_slot,packing_quantity,packing_unit_id,packing_explicit,
+        packingUnit:selling_units!variant_selling_units_packing_unit_id_fkey(id,code,name_en,name_hi),
         unit:selling_units!variant_selling_units_unit_id_fkey!inner(id,code,name_en,name_hi,archived_at),
         price:unit_prices(mrp,retail_price,wholesale_price)))
   `,
@@ -136,8 +139,12 @@ export const getProduct = cache(
       > & {
         baseUnit: UnitRow;
         sizeUnit: UnitRow | null;
-        sales: (Omit<Product["variants"][number]["sales"][number], "unit"> & {
+        sales: (Omit<
+          Product["variants"][number]["sales"][number],
+          "unit" | "packingUnit"
+        > & {
           unit: UnitRow;
+          packingUnit: UnitRow | null;
         })[];
       })[];
     };
@@ -149,7 +156,11 @@ export const getProduct = cache(
         ...v,
         baseUnit: unit(v.baseUnit),
         sizeUnit: v.sizeUnit ? unit(v.sizeUnit) : null,
-        sales: v.sales.map((s) => ({ ...s, unit: unit(s.unit) })),
+        sales: v.sales.map((s) => ({
+          ...s,
+          unit: unit(s.unit),
+          packingUnit: s.packingUnit ? unit(s.packingUnit) : null,
+        })),
       })),
     };
   },

@@ -11,9 +11,9 @@ Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. Phase 05 u
 | `product_aliases` | Alternate spellings and local names linked to a product. Duplicate aliases for one product are rejected regardless of case. |
 | `variants` | A distinct pack or size of a product. A known size has a value and a unit. Each variant has one known base selling unit. |
 | `selling_units` | The editable list of units and their English and Hindi labels. The future owner can define the units used in the shop. |
-| `variant_selling_units` | The units in which a specific variant is sold. Each optional conversion says how many base units one selling unit represents. |
+| `variant_selling_units` | The selling options for one variant. A regular option can store a base-unit conversion. A dedicated wholesale option can store its own optional quantity and quantity unit. |
 | `unit_prices` | The current MRP, retail price and wholesale price for one variant and selling unit. |
-| `price_history` | The old and new price values, timestamp, account ID and conversion at the time of each price change. |
+| `price_history` | Old and new prices, timestamp, account ID, base conversion and any wholesale quantity and unit at the time of a price change. |
 | `shop_members` | One link per approved Supabase Auth account, with a role, optional staff permissions and a disable date. |
 
 ## How selling units and prices fit together
@@ -25,6 +25,14 @@ Each sale option automatically gets one row with three blank prices. Editing any
 Amounts use exact decimals in INR. The database accepts zero and rejects negative amounts or amounts with more than two decimal places. Size and conversion quantities must be positive, with up to six decimal places. Where an amount is unknown or conflicting, keep it blank. Pack denominations and untyped amounts stay in the private source audit until verified.
 
 The database records a history entry when at least one price actually changes. Clearing a price is a change. The snapshot preserves the conversion in effect and the user ID, if the write has a signed-in user. This ID remains in history after an account is removed. Keep sale option identity stable. If a packaging change makes it a different product pack, use a new variant or sale option and archive the old record where applicable.
+
+## Phase 06 mobile price register
+
+The original products, variants, options, prices and history keep their IDs. Phase 06 adds optional packing quantity fields to existing selling options and permits multiple dedicated wholesale options with the same packaging type and different quantities. Regular sale options remain unique per variant and unit. An explicit blank packing quantity stays blank. Existing known base conversions can still be displayed for older wholesale options.
+
+The editor uses one MRP and one retail price per variant. Each price points to its original unit or an intentionally selected replacement unit. Legacy rates on other options remain available. Wholesale has one independently priced row per pack configuration. The write function saves the product, variant and changed prices in one transaction. It compares the previously shown values to the current database values before applying edits. A stale bulk price cancels the entire submitted page. Quick and bulk actions write price amounts only.
+
+The price RPCs use the signed-in account’s existing permissions and RLS policies. Creating a new selling option or changing the packaging requires catalogue permission as well as price permission. Direct database grants keep the same separation. The schema includes a shared unit vocabulary and contains no sample product records.
 
 ## Access and archiving
 
@@ -44,7 +52,7 @@ The first owner must be provisioned by a trusted database administrator after a 
 
 ## Search and identifiers
 
-Stable IDs link records. Unique category and product slugs and a variant code within each product support lookup. Foreign-key indexes support catalogue joins. Trigram indexes support partial matches against the combined English and Hindi names and brands or the alias text. Phase 05 search uses literal Unicode terms across both languages, brands and aliases with a category filter and a bounded result page. Verify query plans if the catalogue grows substantially.
+Stable IDs link records. Unique category and product slugs and a variant code within each product support lookup. Foreign-key indexes support catalogue joins. Trigram indexes support partial matches against the combined English and Hindi names and brands or the alias text. Search ranks exact and partial matches ahead of typo matches across Unicode names, brands and aliases. Common spellings use a small local vocabulary and all queries keep the existing category filter and page limit. Verify query plans if the catalogue grows substantially.
 
 ## Imports and backups
 
@@ -60,7 +68,7 @@ Compare source counts with the hosted counts after import. The initial empty-cat
 
 ## Apply and verify locally
 
-Apply the two migrations in order to a disposable Supabase database. The first creates tables, relationships, indexes, price triggers and policies. The second inserts the eight initial categories in the approved order. No products, sale units or user accounts are added by migration.
+Apply the migrations in order to a disposable Supabase database. The first defines the catalogue and its policies, the second seeds the eight approved categories, and the later migrations add search and the mobile price register. Product data and user accounts are provisioned separately.
 
 On a disposable local Supabase database with `psql` installed, set `LOCAL_DATABASE_URL` explicitly to that database. Run from the repository root.
 
@@ -68,7 +76,9 @@ On a disposable local Supabase database with `psql` installed, set `LOCAL_DATABA
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040100_catalogue_foundation.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261129040200_initial_categories.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261201050100_catalogue_search.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261201060100_mobile_price_register.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/catalogue.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/mobile_register.sql
 ```
 
-For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. After the two initial migrations, apply the Phase 05 search migration before running the local SQL suite. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.
+For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Apply both later migrations before running the local SQL suites. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

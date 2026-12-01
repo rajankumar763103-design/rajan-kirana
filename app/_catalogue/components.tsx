@@ -1,7 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { messages, setLanguage } from "./language";
-import { localized } from "./data";
+import { displayName } from "./names";
+import {
+  canonicalSales,
+  kindClass,
+  priceKinds,
+  priceLabel,
+  saleLabel,
+  variantName,
+} from "./register";
 import type { Category, Language, ProductItem, Variant } from "./types";
 
 export function SiteHeader({ language }: { language: Language }) {
@@ -24,9 +32,6 @@ export function SiteHeader({ language }: { language: Language }) {
           <span>{text.shopName}</span>
         </Link>
         <div className="header-actions">
-          <Link className="staff-link" href="/staff">
-            {text.staffArea}
-          </Link>
           <form action={switchLanguage}>
             <button
               className="language-button"
@@ -42,36 +47,18 @@ export function SiteHeader({ language }: { language: Language }) {
   );
 }
 
-export function SearchForm({
-  language,
-  query = "",
-  category,
-}: {
-  language: Language;
-  query?: string;
-  category?: Category;
-}) {
-  const text = messages[language];
-  return (
-    <form className="search-form" role="search" action="/search" method="get">
-      {category && (
-        <input type="hidden" name="category" value={category.slug} />
-      )}
-      <label className="sr-only" htmlFor="catalogue-query">
-        {text.searchLabel}
-      </label>
-      <input
-        id="catalogue-query"
-        type="search"
-        name="q"
-        defaultValue={query}
-        maxLength={120}
-        placeholder={text.searchPlaceholder}
-      />
-      <button type="submit">{text.search}</button>
-    </form>
-  );
-}
+export { SearchForm } from "./search-form";
+
+const categoryDesign: Record<string, { icon: string; tone: string }> = {
+  rasan: { icon: "🌾", tone: "wheat" },
+  "daily-use": { icon: "🧺", tone: "mint" },
+  tobacco: { icon: "🍃", tone: "sand" },
+  "snacks-toffee": { icon: "🍬", tone: "peach" },
+  cosmetics: { icon: "🧴", tone: "rose" },
+  "pooja-samagri": { icon: "🪔", tone: "gold" },
+  "general-items": { icon: "📦", tone: "blue" },
+  "rakesh-masala": { icon: "🌶️", tone: "lavender" },
+};
 
 export function CategoryGrid({
   categories,
@@ -82,14 +69,25 @@ export function CategoryGrid({
 }) {
   return (
     <ul className="category-grid">
-      {categories.map((category) => (
-        <li key={category.slug}>
-          <Link className="category-link" href={`/catalogue/${category.slug}`}>
-            {category.name[language]}
-            <span className="chevron" aria-hidden="true" />
-          </Link>
-        </li>
-      ))}
+      {categories.map((category) => {
+        const design = categoryDesign[category.slug] ?? {
+          icon: "📦",
+          tone: "mint",
+        };
+        return (
+          <li key={category.slug}>
+            <Link
+              className={`category-link tone-${design.tone}`}
+              href={`/catalogue/${category.slug}`}
+            >
+              <span className="category-icon" aria-hidden="true">
+                {design.icon}
+              </span>
+              <span>{category.name[language]}</span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -116,7 +114,9 @@ export function ProductSection({
             <li key={product.slug}>
               <Link className="product-row" href={`/product/${product.slug}`}>
                 <span className="product-info">
-                  <strong>{product.name[language]}</strong>
+                  <strong>
+                    {displayName(product.name[language], language)}
+                  </strong>
                   <span>{product.brand[language]}</span>
                 </span>
                 <span className="chevron" aria-hidden="true" />
@@ -146,53 +146,46 @@ const money = Object.fromEntries(
 export function PackDetails({
   variant,
   language,
+  priceLink,
 }: {
   variant: Variant;
   language: Language;
+  priceLink?: string;
 }) {
   const text = messages[language];
+  const sales = canonicalSales(variant.sales, variant.base_unit_id);
+  const groups = priceKinds
+    .map((kind) => ({
+      kind,
+      sales: sales.filter((sale) => sale.price?.[kind] != null),
+    }))
+    .filter(({ sales }) => sales.length > 0);
   return (
     <article className="pack">
       <header className="pack-heading">
-        <div>
-          <h3>
-            {localized(variant.label_en, variant.label_hi)[language] ||
-              text.pack}
-          </h3>
-          <p>
-            {variant.size_value !== null && variant.sizeUnit
-              ? `${variant.size_value} ${variant.sizeUnit.name[language]}`
-              : text.sizeUnavailable}
-          </p>
-        </div>
+        <h3>{variantName(variant, language)}</h3>
       </header>
-      {variant.sales.map((sale) => (
-        <section className="sale-panel" key={sale.id}>
-          <h4>
-            {sale.unit.name[language]}
-            {sale.unit_id !== variant.base_unit_id &&
-              (sale.base_quantity === null
-                ? ` · ${text.conversionUnknown}`
-                : ` · ${sale.base_quantity} ${variant.baseUnit.name[language]}`)}
-          </h4>
-          <dl className="prices">
-            {[
-              { label: text.mrp, value: sale.price?.mrp },
-              { label: text.retail, value: sale.price?.retail_price },
-              { label: text.wholesale, value: sale.price?.wholesale_price },
-            ].map(({ label, value }) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd className={value == null ? "missing" : undefined}>
-                  {value == null
-                    ? text.priceUnavailable
-                    : money[language].format(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+      {groups.length > 0 ? (
+        <div className="price-display">
+          {groups.map(({ kind, sales }) => (
+            <section key={kind} className={`price-card ${kindClass[kind]}`}>
+              <h4>{priceLabel(kind, language)}</h4>
+              {sales.map((sale) => (
+                <div className="price-line" key={sale.id}>
+                  <strong>{money[language].format(sale.price![kind]!)}</strong>
+                  <span>{saleLabel(sale, variant, kind)}</span>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+      ) : (
+        priceLink && (
+          <Link className="small-action" href={priceLink}>
+            ＋ {text.addPrice}
+          </Link>
+        )
+      )}
     </article>
   );
 }

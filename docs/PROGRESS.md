@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 06 | Complete 2026-12-01
+
+- Finished the phone-first register with colourful categories, Hinglish and Hindi lookup, one compact product editor, quick price edit and category-wise price entry.
+- Applied the Phase 06 migration to the linked hosted database after its dry run. The eight categories stayed in order. Before-and-after snapshots confirmed that existing products, variants, selling options, prices and history kept their values and identities.
+- Passed formatting, lint, TypeScript, production build, rollback-only PostgreSQL checks, and isolated Chrome workflows at 320, 360 and 390 px. Covered persistent language and sign-in, grouped pricing, saves after refresh, archiving and role restrictions. Hosted read-only checks confirmed owner access and row-level security. The hosted public API denied anonymous catalogue, search and price access.
+- The feature build is ready for the owner's real-phone check. Use the [local phone walkthrough](CATALOGUE_UI.md#try-it-locally). Hosted authentication is unchanged. Experimental writes used fictional data. Recent products are deferred, and name suggestions use a small local vocabulary.
+
 ## Phase 05 | Complete 2026-12-01
 
 - Imported the approved original-source subset after an isolated, idempotent import test. The hosted receipt, record IDs and category totals match the private plan. The original files, receipts and exclusion decisions remain Git-ignored.
@@ -75,4 +82,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the live catalogue with the existing owner account and maintain retail and wholesale prices from verified shop information. Wait for explicit approval before starting the next phase.
+Review the Phase 06 register on the intended phones over a trusted Wi-Fi network. Confirm that the owner and staff can find a product and read its selling price without help. Wait for the owner's direction before rollout.

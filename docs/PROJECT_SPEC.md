@@ -9,12 +9,12 @@ Help the owner and staff independently look up accurate selling prices and opera
 | Workflow | Expected behaviour |
 | --- | --- |
 | Browse | Open a main category and optionally filter by subcategory. Show active catalogue records and prices to authorised shop members. |
-| Search | Find products by English name, Hindi name, brand and owner-supplied local names. Preserve Devanagari text. |
-| Manage products | Add, edit and archive products. Manage sizes and pack variants under each product. For every selling unit of a variant, display three independently editable fields for MRP, Retail Price and Wholesale Price. |
-| Selling units | Configure units such as packet/carton, kg/bori and piece/box. Each unit has its own prices and may have a verified conversion to the variant’s base unit. |
+| Search | Find products while typing in Hinglish, Hindi, brand names and local spellings. Preserve Devanagari text and verified names. |
+| Manage products | Add, edit and archive products. Manage sizes and pack variants under each product. Each variant can have optional MRP and retail prices, each with its own unit, plus one or more wholesale configurations. Quick editing and category price entry preserve pack information. |
+| Selling units | Configure units such as packet/carton, kg/bori and piece/box. Each wholesale configuration can record its own packaging type, price, optional quantity and quantity unit. Existing verified conversions remain available. |
 | Manage categories | Owner and admin can add, rename, reorder and archive main categories and optional subcategories manually in the app. |
 | Access and history | Owner and admin manage catalogue data. The owner configures staff access. Keep a record of each change to a selling unit’s prices. |
-| Count records | Show separate counts for unique active products and their active variants within the active catalogue. Multiple packs of one product increase the variant count only. |
+| Count records | Keep separate counts for unique active products and their active variants within the active catalogue. Multiple packs of one product increase the variant count only. |
 | Import and export | Future protected import and export supports Excel and CSV, reviewed records, blank values and backups. |
 | Mobile and scale | Support phone-sized screens, PWA installation and a catalogue with thousands of products. |
 

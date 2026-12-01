@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { PackDetails } from "../../_catalogue/components";
 import { getProduct, localized, priceHistory } from "../../_catalogue/data";
 import { getLanguage, messages } from "../../_catalogue/language";
+import { priceKinds } from "../../_catalogue/register";
+import { displayName } from "../../_catalogue/names";
 import { requireMember } from "../../_catalogue/access";
 
 export default async function ProductPage({
@@ -18,6 +20,11 @@ export default async function ProductPage({
   const product = await getProduct(slug);
   if (!product) notFound();
   const text = messages[language];
+  const hasPrices = product.variants.some((variant) =>
+    variant.sales.some((sale) =>
+      priceKinds.some((kind) => sale.price?.[kind] != null),
+    ),
+  );
   const edits = member.history ? await priceHistory(slug) : [];
   const showPrice = (value: number | null) =>
     value === null ? text.priceUnavailable : `₹${value}`;
@@ -27,16 +34,28 @@ export default async function ProductPage({
         ← {product.category.name[language]}
       </Link>
       <div className="section-heading">
-        <h1>{localized(product.name_en, product.name_hi)[language]}</h1>
-        {(member.edit || member.prices) && (
-          <Link className="back-link" href={`/manage/${slug}`}>
-            {text.editProduct}
-          </Link>
-        )}
+        <h1>
+          {displayName(
+            localized(product.name_en, product.name_hi)[language],
+            language,
+          )}
+        </h1>
       </div>
       <p className="product-meta">
         {localized(product.brand_en, product.brand_hi)[language]}
       </p>
+      <div className="home-actions">
+        {member.prices && hasPrices && (
+          <Link className="primary-button" href={`/prices/${slug}`}>
+            {text.quickPrice}
+          </Link>
+        )}
+        {member.edit && (
+          <Link className="secondary-button" href={`/edit/${slug}`}>
+            {text.editProduct}
+          </Link>
+        )}
+      </div>
       <section className="section" aria-labelledby="packs-title">
         <h2 id="packs-title">{text.packs}</h2>
         {product.variants.length > 0 ? (
@@ -46,6 +65,7 @@ export default async function ProductPage({
                 key={variant.id}
                 variant={variant}
                 language={language}
+                priceLink={member.prices ? `/prices/${slug}` : undefined}
               />
             ))}
           </div>
@@ -72,7 +92,7 @@ export default async function ProductPage({
                         timeZone: "Asia/Kolkata",
                       },
                     ).format(new Date(edit.changed_at))}{" "}
-                    {sale?.unit.name[language]}
+                    {sale?.unit.name.en}
                   </p>
                   {[
                     [text.mrp, edit.previous_mrp, edit.new_mrp],

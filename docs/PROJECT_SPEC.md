@@ -16,9 +16,9 @@ Rajan Kirana is a private purchase-rate diary for the owner, father and staff. I
 | History | Show current rate and packing, the immediately previous rate and its date, latest update, and an optional latest Mahajan. Preserve the audit trail for genuine rate changes. |
 | Quick and bulk entry | Edit an amount or discount without re-entering the product or packing. Filter a category to variants without a recorded rate. |
 
-## Initial categories
+## Categories
 
-Create exactly these eight main categories in the listed order when category setup is implemented. Keep optional subcategories empty until the owner defines them.
+Use these nine main categories. Preserve the original Rakesh category identity and existing assignments. Use MRP-based entry by default in MRP & Discount and direct entry elsewhere. Allow an override per entry. Move edible oils and discount purchases only when the source or purchase mode confirms their classification.
 
 1. Rasan
 2. Daily Use
@@ -27,7 +27,14 @@ Create exactly these eight main categories in the listed order when category set
 5. Cosmetics
 6. Pooja Samagri
 7. General Items
-8. Rakesh Masala
+8. MRP & Discount
+9. Oil & Refine
+
+## Offline access and sync
+
+Active members can use local search, category browsing and product details from a complete authenticated snapshot. Save supplier, packaging, alias and previous-rate information along with the catalogue. Support at least 1,500 products and show the last successful sync. Sync at sign-in, app opening, reconnection, after online edits and periodically while active. Preserve a valid snapshot through transport and partial-response failures. All writes require internet.
+
+Use an account and shop scoped snapshot for up to 72 hours after authenticated sync. Clear it on sign-out, account switch and online permission denial. Use a secure context for offline launch. See [the offline access policy and testing walkthrough](OFFLINE_DIARY.md).
 
 ## Data and access
 
@@ -35,4 +42,4 @@ Create exactly these eight main categories in the listed order when category set
 - Exclude ambiguous products, uncertain variants and unconfirmed records from production imports. Preserve the original source files privately, with shop records, reconciliation files and exports outside the public repository.
 - Use active membership for browsing and routine edits, with owner or admin permission for archiving and settings. Preserve existing verified MRPs and historical rates as recorded. Existing selling prices stay in the database. Purchase rates are recorded separately and start blank.
 - Prioritise simplicity, phone usability and zero-cost hosting where possible. Paid services require owner approval.
-- Version 1 excludes product photos, billing, inventory tracking, profit management, accounting, GST, khata, e-commerce and supplier or scheme management. Enter free pieces through the actual received quantity. Phase 08 covers offline work. Phase 09 covers CSV exchange and deployment.
+- Version 1 excludes product photos, billing, inventory tracking, profit management, accounting, GST, khata, e-commerce and supplier or scheme management. Enter free pieces through the actual received quantity. Phase 09 covers CSV exchange and deployment.

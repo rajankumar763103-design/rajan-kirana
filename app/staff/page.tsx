@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLanguage, messages } from "../_catalogue/language";
 import { signOut } from "../_supabase/actions";
+import { SessionForm } from "../_offline/bridge";
 import { createClient } from "../_supabase/server";
 
 type Props = { searchParams: Promise<{ error?: string }> };
@@ -69,11 +70,11 @@ export default async function StaffPage({ searchParams }: Props) {
             {text.signOutError}
           </p>
         )}
-        <form className="auth-message" action={signOut}>
+        <SessionForm className="auth-message" action={signOut} reason="logout">
           <button className="auth-button" type="submit">
             {text.signOut}
           </button>
-        </form>
+        </SessionForm>
       </section>
     </main>
   );

@@ -12,10 +12,16 @@ import {
 
 export default async function ProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ saved?: string }>;
 }) {
-  const [{ slug }, language] = await Promise.all([params, getLanguage()]);
+  const [{ slug }, language, { saved }] = await Promise.all([
+    params,
+    getLanguage(),
+    searchParams,
+  ]);
   const [product, rates] = await Promise.all([
     getProduct(slug),
     productRates(slug),
@@ -25,7 +31,15 @@ export default async function ProductPage({
   const brand = localized(product.brand_en, product.brand_hi)[language];
   return (
     <main id="main" className="site-width">
-      <Link className="back-link" href={`/catalogue/${product.category.slug}`}>
+      {saved === "1" && (
+        <p role="status" className="saved-feedback">
+          {t.saved}
+        </p>
+      )}
+      <Link
+        className="back-link"
+        href={`/diary.html?category=${product.category.slug}`}
+      >
         ← {product.category.name[language]}
       </Link>
       <h1>

@@ -9,9 +9,9 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 - Add, edit and archive products. Count products and variants separately.
 - Manage categories and optional subcategories directly in the app.
 - Use persistent private sign-in. Active staff can enter rates, while owner and admin manage settings and archive records.
-- Use a mobile-first website and PWA designed for thousands of products.
+- Reopen the installable diary offline after an authenticated sync and look up saved rates locally. Use an internet connection for edits.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Phase 07 repurposes the mobile register for purchase rates. Unknown sizes, quantities and rates stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Phase 07 repurposes the mobile register for purchase rates. Phase 08 adds local search, offline viewing and automatic sync. Unknown sizes, quantities and rates stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 
@@ -29,6 +29,7 @@ Open [http://localhost:3000](http://localhost:3000). Catalogue browsing and mana
 | Document | Contents |
 | --- | --- |
 | [Project specification](docs/PROJECT_SPEC.md) | Scope, workflows and initial categories |
+| [Offline diary](docs/OFFLINE_DIARY.md) | Local access policy, sync and secure phone testing |
 | [Architecture](docs/ARCHITECTURE.md) | Proposed stack, access and search |
 | [Catalogue UI guide](docs/CATALOGUE_UI.md) | How browsing, search and the code fit together |
 | [Database](docs/DATABASE.md) | Migrations, sale units, prices, permissions and validation |

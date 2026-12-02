@@ -16,7 +16,7 @@ export async function setLanguage(language: Language) {
   if (language !== "en" && language !== "hi") return;
 
   (await cookies()).set(cookieName, language, {
-    httpOnly: true,
+    httpOnly: false,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 365,

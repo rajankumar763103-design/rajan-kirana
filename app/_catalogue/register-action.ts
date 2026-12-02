@@ -150,9 +150,10 @@ function purchaseChange(model: Model, read: Read) {
   const quantityUnitId = quantity ? read("quantityUnit") : null;
   const packingId = read("packing");
   const mahajan = read("mahajan");
+  // A brand default alone is a suggestion. A product can be saved while its MRP is unknown.
   if (
     !current?.mode &&
-    [directAmount, mrp, discount, quantity, packingId, mahajan].every(
+    [directAmount, mrp, quantity, packingId, mahajan].every(
       (value) => value === null,
     )
   )

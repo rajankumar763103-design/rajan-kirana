@@ -47,6 +47,10 @@ Use Chrome at 320 and 390 px to browse colourful categories, search as you type 
 
 Run the original catalogue suites against the Phase 06 schema and the purchase suite after the Phase 07 migration. Verify precise discounts, unit and litre costs, unknown quantities, zero rates, one previous rate, supplier-only edits, stale batch rollback, brand defaults and owner-only settings. On a phone or a narrow browser, check live search summaries, both rate modes, quick packing preservation, bulk edits and persistent sign-in. Use fictional records for write tests.
 
+## Phase 08 checks
+
+Run formatting, lint, type checks, a production build and the rollback-only snapshot SQL suite. In a secure browser with fictional records, verify a slow first sync, disconnected reopen, zero requests per search keystroke, separate sessions, reconnect, partial and failed refreshes, revocation and account switching. Verify the cache contains only public assets and mobile edits require a connection. Exercise at least 1,500 products and repeat the [secure phone walkthrough](OFFLINE_DIARY.md#real-phone-testing-without-public-hosting) before rollout.
+
 ## Application acceptance checks
 
 | Area | Checks |

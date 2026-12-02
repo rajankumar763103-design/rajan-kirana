@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#174d35" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Rajan Kirana</title>
+    <link rel="manifest" href="/diary.webmanifest" />
+    <link rel="apple-touch-icon" href="/diary-icon-192.png" />
+    <link rel="stylesheet" href="/diary.css" />
+    <script type="module" src="/diary.mjs"></script>
+  </head>
+  <body>
+    <header class="shop-header">
+      <div class="width">
+        <a href="/diary.html" class="brand"
+          ><img src="/rajan-kirana-logo.webp" width="60" height="34" alt="" />
+          Rajan Kirana</a
+        >
+        <button id="language" type="button" hidden>Hindi</button>
+      </div>
+    </header>
+    <div class="width app-status">
+      <p id="status" role="status">Opening purchase register…</p>
+      <button id="sync" hidden type="button"></button>
+    </div>
+    <main class="width" id="diary" aria-busy="true"></main>
+    <nav id="nav" class="bottom" hidden aria-label="Rajan Kirana"></nav>
+    <noscript><p>Enable JavaScript to open the purchase register.</p></noscript>
+  </body>
+</html>

@@ -14,7 +14,7 @@ Each phase starts only after the owner requests it.
 | 05 | Catalogue management | Authenticated catalogue, verified original-source import, and category, product, variant, selling-unit, pricing and history workflows work |
 | 06 | Mobile register and price entry | Comfortable mobile lookup and editing, bilingual search, multiple wholesale packs, and existing data and permissions verified |
 | 07 | Purchase-rate diary | Direct and discount purchase rates, exact unit costs, prior rate, staff editing and preserved legacy data |
-| 08 | Offline | Owner-approved offline behaviour and synchronization tested independently |
+| 08 | Offline | Secure offline reopen, local search, online edits and reliable cross-device sync tested |
 | 09 | CSV and rollout | Protected CSV import and export, verification and owner-approved deployment |
 
 Protected Excel/CSV export, backup and restore remain future work subject to owner approval.

@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { markDiaryEdited } from "../_offline/bridge";
 import type { FormEvent, ReactNode } from "react";
 import { displayName, suggestName } from "./names";
 import { dictionary, formatMoney, purchaseBasis } from "./register";
@@ -43,7 +44,16 @@ export function PriceForm({
   const text = dictionary[language];
   const ref = useRef<HTMLFormElement>(null);
   const dirty = useRef(false);
-  const [state, dispatch, waiting] = useActionState(action, { status: "idle" });
+  const [state, dispatch, waiting] = useActionState(
+    async (previous: SaveState, data: FormData): Promise<SaveState> => {
+      try {
+        return await action(previous, data);
+      } catch {
+        return { status: "error" };
+      }
+    },
+    { status: "idle" },
+  );
   const [, startTransition] = useTransition();
   useEffect(() => {
     function guard(event: Event) {
@@ -87,8 +97,9 @@ export function PriceForm({
   useEffect(() => {
     if (state.status !== "saved") return;
     dirty.current = false;
+    markDiaryEdited();
     if (returnToProduct && state.slug)
-      window.location.assign(`/product/${state.slug}`);
+      window.location.assign(`/product/${state.slug}?saved=1`);
   }, [state, returnToProduct]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -312,11 +323,7 @@ export function ProductEditor({
   )?.discount;
 
   return (
-    <PriceForm
-      action={action}
-      language={language}
-      returnToProduct={!product || addVariant}
-    >
+    <PriceForm action={action} language={language} returnToProduct>
       {!addVariant && (
         <>
           <div className="basic-fields">
@@ -437,6 +444,9 @@ export function ProductEditor({
         units={units}
         language={language}
         defaultDiscount={brandDiscount}
+        defaultMode={
+          categories.find((entry) => entry.id === category)?.purchaseMode
+        }
       />
     </PriceForm>
   );
@@ -462,15 +472,18 @@ export function PurchaseFields({
   language,
   defaultDiscount,
   compact = false,
+  defaultMode = "direct",
 }: {
   rate?: PurchaseRow;
   units: Unit[];
   language: Language;
   defaultDiscount?: number | null;
   compact?: boolean;
+  defaultMode?: "direct" | "discount";
 }) {
   const t = dictionary[language];
-  const [mode, setMode] = useState(rate?.mode ?? "direct");
+  const [modeChoice, setMode] = useState<"direct" | "discount" | null>(null);
+  const mode = modeChoice ?? rate?.mode ?? defaultMode;
   const [directAmount, setDirectAmount] = useState(
     rate?.direct_amount?.toString() ?? "",
   );

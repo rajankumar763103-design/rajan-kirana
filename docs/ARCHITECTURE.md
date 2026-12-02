@@ -33,12 +33,16 @@ Product management uses one server action per form and keeps archive and restore
 
 Search uses the existing ranked catalogue query and attaches purchase summaries in one bounded database read. The purchase view exposes current and previous rates to active members. Forms send changes through one transaction. PostgreSQL calculates the discount amount and unit costs and records genuine changes in the existing history table. Brand defaults are used at entry time.
 
+## Phase 08 local-first catalogue
+
+The public diary shell owns browse, search and details. It downloads one authenticated PostgreSQL snapshot and uses IndexedDB for the authorized catalogue. Online Next.js editors and Supabase remain authoritative for writes. A service worker provides cached public app assets for offline launches. See [offline access and sync](OFFLINE_DIARY.md).
+
 ## Production request and data flow
 
-1. Browse and search requests query PostgreSQL with category filters, stable ordering and bounded page sizes.
+1. Browse and search use the saved snapshot, with the existing protected online routes available as a fallback.
 2. Authorised owner, admin and staff writes validate the session, permissions and fields before updating the catalogue. The database enforces relationships and constraints.
 3. Imports parse and validate the file, preview changes and report row errors before applying confirmed updates. Exports read only records and columns authorized for the owner.
-4. PWA installation uses the website as its entry point. Avoid caching signed-in pages, price responses and exports in the service worker. Treat offline data edits as outside the initial implementation.
+4. PWA installation uses the website as its entry point. Avoid caching signed-in pages, price responses and exports in the service worker. Edits always require the server.
 
 ## Search and scale
 

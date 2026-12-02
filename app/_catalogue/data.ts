@@ -20,12 +20,14 @@ type CategoryRow = {
   name_en: string;
   name_hi: string;
   sort_order: number;
+  purchase_mode: "direct" | "discount";
 };
 function category(row: CategoryRow): Category {
   return {
     id: row.id,
     slug: row.slug,
     sortOrder: row.sort_order,
+    purchaseMode: row.purchase_mode,
     name: localized(row.name_en, row.name_hi),
   };
 }
@@ -44,7 +46,7 @@ export const listCategories = cache(async () => {
   return readResult(
     await db
       .from("categories")
-      .select("id,slug,name_en,name_hi,sort_order")
+      .select("id,slug,name_en,name_hi,sort_order,purchase_mode")
       .is("archived_at", null)
       .order("sort_order")
       .order("id"),
@@ -129,7 +131,7 @@ export const getProduct = cache(
       .select(
         `
     id,slug,category_id,subcategory_id,name_en,name_hi,brand_en,brand_hi,archived_at,
-    category:categories!inner(id,slug,name_en,name_hi,sort_order,archived_at),
+    category:categories!inner(id,slug,name_en,name_hi,sort_order,purchase_mode,archived_at),
     ${includeArchived ? "aliases:product_aliases(id,alias,archived_at)," : ""}
     variants(id,label_en,label_hi,size_value,size_unit_id,base_unit_id,archived_at,
       sizeUnit:selling_units!variants_size_unit_id_fkey(id,code,name_en,name_hi),

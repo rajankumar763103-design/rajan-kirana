@@ -25,6 +25,7 @@
 - Keep a product’s variants, approved prices and history intact when changing the register or its schema.
 - Keep purchase rates separate from verified MRPs and legacy selling rates. Preserve unknown quantities as blanks and distinguish a blank rate from zero. Use the actual quantity received.
 - Test rate lookup, exact calculations, genuine rate history and saved feedback at narrow phone widths. Use fictional records in an isolated database for write tests.
+- Store private snapshots only in account-scoped IndexedDB. Cache only the public app shell and require online authorization for writes.
 - Verify the linked database and migration list before a hosted schema change. Compare the existing catalogue and history before and after it.
 
 ## Scope

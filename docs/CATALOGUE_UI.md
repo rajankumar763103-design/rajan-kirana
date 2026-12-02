@@ -2,7 +2,7 @@
 
 ## Find a purchase rate
 
-1. Sign in and open **Home**. Pick one of the eight categories or search by local name, Hindi or brand.
+1. Sign in and open **Home**. Pick one of the nine categories or search by local name, Hindi or brand.
 2. Read a saved rate and its packing directly in the search results. Open a product for unit costs, the previous rate and date, and the latest optional Mahajan.
 3. Switch Hinglish or Hindi in the header. The app remembers the choice and keeps common unit labels the same.
 
@@ -15,6 +15,8 @@
 - Owner and admin can manage brand discounts, categories, units and archived products in **Settings**. All active staff can add and edit products and purchase rates.
 
 ## Try it locally
+
+For installation and airplane-mode testing, follow the [secure offline testing walkthrough](OFFLINE_DIARY.md). The steps below cover online use.
 
 Use Node.js 24 and the existing ignored Supabase environment settings. Start from the repository root.
 

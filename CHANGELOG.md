@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 | Phase 08
+
+- Added private offline browsing and local search, automatic snapshot sync, and installable PWA assets.
+- Added Oil & Refine and renamed the existing Rakesh category to MRP & Discount.
+- Added category-aware product entry, visible Save, and return to current product details after a successful edit.
+
 ## 2026-12-02 | Phase 07
 
 - Added the private purchase-rate diary with direct amounts, MRP discounts, optional packing and calculated unit costs.

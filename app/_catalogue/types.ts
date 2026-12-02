@@ -4,6 +4,7 @@ export type Category = {
   id: string;
   slug: string;
   sortOrder: number;
+  purchaseMode: "direct" | "discount";
   name: LocalizedText;
 };
 export type Unit = { id: string; code: string; name: LocalizedText };

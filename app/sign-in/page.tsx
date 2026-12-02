@@ -1,5 +1,6 @@
 import { getLanguage, messages } from "../_catalogue/language";
 import { signIn } from "../_supabase/actions";
+import { SessionForm } from "../_offline/bridge";
 import { getSupabaseConfig } from "../_supabase/config";
 
 type Props = { searchParams: Promise<{ error?: string }> };
@@ -17,7 +18,7 @@ export default async function SignInPage({ searchParams }: Props) {
       <section className="auth-panel" aria-labelledby="auth-title">
         <h1 id="auth-title">{text.staffSignIn}</h1>
         {getSupabaseConfig() ? (
-          <form className="auth-form" action={signIn}>
+          <SessionForm className="auth-form" action={signIn} reason="login">
             <label htmlFor="email">{text.email}</label>
             <input
               id="email"
@@ -42,7 +43,7 @@ export default async function SignInPage({ searchParams }: Props) {
             <button className="auth-button" type="submit">
               {text.signIn}
             </button>
-          </form>
+          </SessionForm>
         ) : (
           <p className="auth-message">{text.authUnavailable}</p>
         )}

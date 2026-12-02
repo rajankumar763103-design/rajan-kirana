@@ -11,7 +11,7 @@ export function MainNav({ language }: { language: Language }) {
   const items = [
     { href: "/", label: text.home, icon: "home", active: path === "/" },
     {
-      href: "/products",
+      href: "/diary.html?all=1",
       label: text.products,
       icon: "products",
       active: /^\/(products|product|catalogue|search|edit)(\/|$)/.test(path),

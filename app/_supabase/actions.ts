@@ -25,7 +25,7 @@ export async function signIn(formData: FormData) {
     password,
   });
   if (error) redirect("/sign-in?error=credentials");
-  redirect("/staff");
+  redirect("/diary.html?session=ready");
 }
 
 export async function signOut() {

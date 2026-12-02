@@ -25,7 +25,15 @@ export default async function CategoryPage({
       <Link className="back-link" href="/#categories">
         ← {messages[language].categories}
       </Link>
-      <h1>{category.name[language]}</h1>
+      <div className="section-heading">
+        <h1>{category.name[language]}</h1>
+        <Link
+          className="primary-button"
+          href={`/edit?category=${category.slug}`}
+        >
+          {messages[language].addProduct}
+        </Link>
+      </div>
       <SearchForm language={language} category={category} />
       <Listing
         path={`/catalogue/${slug}`}

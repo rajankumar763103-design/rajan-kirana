@@ -1,5 +1,13 @@
 # Progress
 
+## Phase 08 | Complete 2026-12-02
+
+- Added an installable diary with instant IndexedDB-backed search, category browsing and product details. Automatic sync verifies active membership and commits a single complete snapshot. The service worker caches public assets only. Offline access lasts up to 72 hours after an authorized sync, and edits require a connection.
+- Applied the additive offline snapshot migration, renamed the existing Rakesh category in place, and added Oil & Refine. Original source evidence supported moving eight cooking oils. Hair oils and unconfirmed discount classifications kept their assignments. Hosted reconciliation matched existing catalogue, rate, MRP, history and account data.
+- Passed formatting, lint, TypeScript, production build, Node and PostgreSQL tests. Secure Chrome checks at 320, 360 and 390 px verified offline browser restart, slow and failed sync, two-session updates, stale and incomplete responses, expired and revoked access, logout and account switching, and saved product form behaviour. Hosted owner snapshot and anonymous denial checks passed.
+- The 1,504-product browser fixture measured 2.8 ms at the 95th percentile for local search with zero search requests. The previous network search request took 164 ms with 150 ms emulated latency.
+- The next checkpoint is the owner's real-phone review using [trusted HTTPS](OFFLINE_DIARY.md#real-phone-testing-without-public-hosting). Phase 09 and public deployment await instruction.
+
 ## Phase 07 | Complete 2026-12-02
 
 - The owner's Phase 06 phone testing clarified the purpose. The mobile catalogue now works as a private purchase-rate diary with search summaries, direct and discount entry, unit and litre costs, previous rate and latest Mahajan.
@@ -90,4 +98,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the purchase diary on the intended phones over a trusted Wi-Fi network. Confirm that staff can find and update a verified purchase rate without help. Wait for the owner’s direction before Phase 08.
+Review the private diary on the intended phones using trusted HTTPS. Confirm installed offline reopen, staff lookup and cross-phone sync. Wait for the owner’s direction before Phase 09.

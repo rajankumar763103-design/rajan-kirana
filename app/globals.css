@@ -906,3 +906,16 @@ button:disabled {
   max-height: min(64svh, 530px);
   overflow: auto;
 }
+
+/* Keep the save action in reach on long editor and bulk-rate forms. */
+.save-bar {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(59px + env(safe-area-inset-bottom));
+  padding-block: 7px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.register-fields :is(input, select) {
+  scroll-margin-bottom: 116px;
+}

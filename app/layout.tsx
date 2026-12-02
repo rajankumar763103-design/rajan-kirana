@@ -4,6 +4,7 @@ import { SiteHeader } from "./_catalogue/components";
 import { getLanguage, messages } from "./_catalogue/language";
 import { shopAccess } from "./_catalogue/access";
 import { MainNav } from "./_catalogue/navigation";
+import { DiaryBridge } from "./_offline/bridge";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: text.shopName, template: `%s | ${text.shopName}` },
     description: text.description,
+    manifest: "/diary.webmanifest",
   };
 }
 
@@ -27,6 +29,7 @@ export default async function RootLayout({
         <a className="skip-link" href="#main">
           {text.skipToContent}
         </a>
+        <DiaryBridge language={language} member={member.status === "active"} />
         <SiteHeader language={language} />
         {children}
         {member.status === "active" && <MainNav language={language} />}

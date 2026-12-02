@@ -85,6 +85,7 @@ export default async function QuickRates({
             units={units}
             language={language}
             defaultDiscount={discount}
+            defaultMode={product.category.purchaseMode}
             compact
           />
         </PriceForm>

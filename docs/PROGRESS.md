@@ -1,5 +1,13 @@
 # Progress
 
+## Phase 09 | Complete 2026-12-02
+
+- Added private owner/admin CSV export and validated append-only import. Preview, conflict protection and confirmation run under RLS. Existing records and purchase history stay intact.
+- Added self-service password recovery for approved accounts. Prepared the encrypted full-backup workflow, a Hindi/Hinglish owner guide, and the Netlify Free release and rollback checklist.
+- On native PostgreSQL 17, checked a full dump and restored it into a new isolated database. Thirteen dataset comparisons matched, including historical prices, archived records, memberships, Auth and migration history. Restored grants and diary RPCs passed.
+- Formatting, lint, type checks, Node tests, production build and production-mode Chrome checks passed. Browser tests covered offline reopen, 72-hour access, sync, cache isolation, CSV and recovery with fictional accounts. The registry audit reported zero advisories.
+- Hosted read-only checks matched Phase 08. The dry run found one additive CSV migration pending. Take the first private hosted backup and get release approval before applying it. Real SMTP delivery, managed recovery if needed, Netlify runtime, and installation on the intended phones remain launch verification steps.
+
 ## Phase 08 | Complete 2026-12-02
 
 - Added an installable diary with instant IndexedDB-backed search, category browsing and product details. Automatic sync verifies active membership and commits a single complete snapshot. The service worker caches public assets only. Offline access lasts up to 72 hours after an authorized sync, and edits require a connection.
@@ -98,4 +106,4 @@ Use the repository's `main` branch and commit history to verify publication of t
 
 ## Next task
 
-Review the private diary on the intended phones using trusted HTTPS. Confirm installed offline reopen, staff lookup and cross-phone sync. Wait for the owner’s direction before Phase 09.
+Wait for owner approval. Follow the [deployment checklist](DEPLOYMENT.md#first-production-release-after-approval) and install on the first trusted phone after the hosted checks.

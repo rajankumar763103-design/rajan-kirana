@@ -1,0 +1,47 @@
+# Backup and recovery
+
+## Daily-use CSV
+
+In **Settings → Backup and CSV**, owner and admin can download the active catalogue. The UTF-8 CSV has a byte-order mark for Excel and includes product and variant fields, the primary verified MRP and its unit, purchase mode, amount, discount, quantity, packing and Mahajan. The calculated-rate column is a display check. For full history, archived records, aliases, memberships, and all legacy prices, keep a database backup. [Microsoft guidance on UTF-8 CSV](https://support.microsoft.com/en-us/office/opening-csv-utf-8-files-correctly-in-excel-8a935af5-3416-4edd-ba7e-3dfd2bc4a032)
+
+- Keep the export private. In Excel, use **Data → From Text/CSV** and treat names and keys as text if needed. The exporter quotes cells and prefixes spreadsheet formula-like text. Preserve the original export before sharing or editing copies. [CSV formula injection reference](https://owasp.org/www-community/attacks/CSV_Injection)
+- For new records only, download the blank template. Keep the header. Use active category and unit codes such as `rasan`, `kg`, `packet` or `tin` from the catalogue or export. Give each product one unique lowercase key. Repeat that product key with consistent product fields for each variant. Give each variant a distinct key within the product. For a product without variants, keep the variant fields blank.
+- Enter `direct` with `purchase_amount`, or `discount` with `purchase_mrp` and `discount`. Leave unknown values empty. A recorded zero is valid. Use plain decimal numbers without currency or separators. When editing rate inputs, leave `calculated_rate` blank or enter the exact recomputed value. The database computes the saved rate.
+- Save as **CSV UTF-8** with comma separators. Select the file, choose **Preview CSV**, check the item counts and sample, then choose **Import new records**. The app rechecks the same file on confirmation. A duplicate or invalid row stops the batch. Existing and archived matches are protected. Correct an existing record in its product editor. The file limit is 750 KB and 2,000 data rows per batch.
+
+## Weekly full database backup
+
+Use matching PostgreSQL command-line clients for the linked project's major version. The trusted Mac can use `export PATH="/opt/homebrew/opt/libpq@17/bin:$PATH"` after PostgreSQL 17 clients are installed. In Supabase **Connect**, select the **session pooler** connection on port 5432 if the direct IPv6 connection is unavailable. Take the exact host, database and user from that screen. Keep the database password in a password manager. Use the provider's CA certificate and verified TLS. This dashboard credential is for a trusted computer only. [Supabase Postgres connections and SSL](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+```sh
+export PGHOST='<host from Connect>'
+export PGPORT=5432
+export PGUSER='<user from Connect>'
+export PGDATABASE='postgres'
+export PGSSLMODE='verify-full'
+export PGSSLROOTCERT='/private/path/to/supabase-ca.crt'
+./scripts/backup-db.sh '/Volumes/EncryptedBackup/RajanKirana'
+```
+
+Enter the password when PostgreSQL prompts. The script makes one PostgreSQL-consistent custom archive across database schemas and records its contents and checksum. It includes every diary table, purchase history, categories, aliases, archived rows, legacy MRP/selling values, and database Auth records and migration history visible to the connection. Choose a Supabase database administrator connection for full coverage and review the archive inventory for those schemas. Auth records can include password hashes or sessions. Treat the entire archive as highly private.
+
+Check the result with `shasum -a 256 -c SHA256SUMS` from inside the new backup folder. Keep the last four weekly copies and a second encrypted copy on a separate device. Back up again before a release, data import or risky correction. Store the release commit, Supabase project settings, Auth email template and provider recovery instructions privately. Database archives cannot recreate dashboard settings, custom SMTP credentials, project API keys or storage objects. The diary uses no Storage buckets.
+
+## Isolated recovery drill
+
+Use a disposable PostgreSQL server of the same major version. Provision the same extension set and database roles in it. They are cluster-owned and a per-database archive has references to them. Use a separate connection and a fresh database, and verify its address and name before restoring.
+
+```sh
+# Run against a disposable LOCAL server and a new database name.
+createdb rajan_restore_drill
+pg_restore --dbname=rajan_restore_drill \
+  --single-transaction --exit-on-error --no-owner '/private/backup/database.dump'
+```
+
+Before restoring an archive, verify its checksum. Compare catalogue, purchase and legacy values, archived rows, rate history, membership relationships, functions and RLS. In a managed Supabase replacement project, provider-owned Auth and extension objects already exist. Rehearse the supported logical-restore procedure on a new project with the recovered app schemas and Auth data, or get help from the maintainer for the archive selection and ACLs. Preserve migration history separately if using the CLI procedure. Test fresh sign-in and reset application credentials before pointing any staff phone at the new project. [Supabase logical backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+
+The native restore drill in Phase 09 uses fictional records. Recovery to a replacement managed Supabase project also requires checking provider-managed Auth, SMTP, API keys and platform settings. Keep the source project intact until a replacement passes checks.
+
+## Free automation decision
+
+The simplest reliable free workflow for three phones is a weekly manual backup on the trusted Mac and a second encrypted copy. Supabase recommends making logical exports for Free projects. Its managed customer-accessible daily backups and PITR are paid options. A future local `launchd` schedule can call the same backup script using a private, mode-0600 `PGPASSFILE`. It needs a reliably awake Mac, the encrypted destination mounted and someone to review failures. Off-device CI would add database credentials and storage/access management. Keep backups out of public repository artifacts. [Supabase backup availability](https://supabase.com/docs/guides/platform/backups)

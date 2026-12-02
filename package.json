@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
+    "test:backup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/backup-csv.test.mjs",
     "test:offline": "node --test tests/diary.test.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write app tests public/diary.html public/diary.css public/diary*.mjs public/diary-sw.js proxy.ts *.mjs package.json tsconfig.json .prettierrc.json",

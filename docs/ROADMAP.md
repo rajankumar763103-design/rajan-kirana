@@ -15,7 +15,7 @@ Each phase starts only after the owner requests it.
 | 06 | Mobile register and price entry | Comfortable mobile lookup and editing, bilingual search, multiple wholesale packs, and existing data and permissions verified |
 | 07 | Purchase-rate diary | Direct and discount purchase rates, exact unit costs, prior rate, staff editing and preserved legacy data |
 | 08 | Offline | Secure offline reopen, local search, online edits and reliable cross-device sync tested |
-| 09 | CSV and rollout | Protected CSV import and export, verification and owner-approved deployment |
+| 09 | Backup and launch readiness | Protected CSV, isolated restore, security checks and owner handover complete. Public rollout follows owner approval. |
 
 Protected Excel/CSV export, backup and restore remain future work subject to owner approval.
 

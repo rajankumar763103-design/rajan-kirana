@@ -8,10 +8,11 @@ Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk,
 - Record what the shop paid for each variant using a direct amount or MRP and discount. See per-unit cost and the previous rate.
 - Add, edit and archive products. Count products and variants separately.
 - Manage categories and optional subcategories directly in the app.
+- Owner and admin can download the active catalogue or add new records with a checked CSV. Keep a private database backup for history.
 - Use persistent private sign-in. Active staff can enter rates, while owner and admin manage settings and archive records.
 - Reopen the installable diary offline after an authenticated sync and look up saved rates locally. Use an internet connection for edits.
 
-Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Phase 07 repurposes the mobile register for purchase rates. Phase 08 adds local search, offline viewing and automatic sync. Unknown sizes, quantities and rates stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
+Phase 01 adds a responsive homepage and the application foundation. Phase 02 prepares the initial catalogue privately and defines a reusable CSV format. Phase 03 adds the branded catalogue and multilingual search using fictional data. Phase 03.1 simplifies the screens and adds a saved English or Hindi display preference. Phase 04.1 adds the versioned database foundation. Phase 05 connects the authenticated catalogue to Supabase and adds product management. Phase 06 makes the register easier to use on phones and adds quick and category price editing. Phase 07 repurposes the mobile register for purchase rates. Phase 08 adds local search, offline viewing and automatic sync. Phase 09 adds private backup, recovery and release preparation. Unknown sizes, quantities and rates stay empty. Billing, inventory tracking, GST, khata and e-commerce are outside Version 1.
 
 ## Run locally
 
@@ -40,7 +41,10 @@ Open [http://localhost:3000](http://localhost:3000). Catalogue browsing and mana
 | [Progress](docs/PROGRESS.md) | Current status and next task |
 | [Decisions](docs/DECISIONS.md) | Agreed decisions and open questions |
 | [Setup](docs/SETUP.md) | Workspace and local setup |
-| [Deployment](docs/DEPLOYMENT.md) | Future hosting and release checks |
+| [Deployment](docs/DEPLOYMENT.md) | Commercial hosting decision, release and rollback |
+| [Backup](docs/BACKUP.md) | Checked CSV and full database recovery |
+| [Owner guide](docs/OWNER_GUIDE.md) | Hindi/Hinglish daily operation and help |
+| [Release review](docs/RELEASE_REVIEW.md) | Security evidence, restore drill and launch gates |
 | [Testing](docs/TESTING.md) | Validation and acceptance checks |
 | [Development rules](AGENTS.md) | Rules for each task |
 | [Changelog](CHANGELOG.md) | Project history |

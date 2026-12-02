@@ -14,6 +14,7 @@ Rajan Kirana is a private purchase-rate diary for the owner, father and staff. I
 | MRP and discount | Apply the entered percentage to the MRP for the same purchase quantity. An administrator can set brand defaults that prefill new entries. An individual discount always overrides the default. |
 | Unit costs | Divide the purchase rate by the verified quantity. Also show per-litre cost when the count and litres or millilitres per pack are known. Round only for display. |
 | History | Show current rate and packing, the immediately previous rate and its date, latest update, and an optional latest Mahajan. Preserve the audit trail for genuine rate changes. |
+| Backup and recovery | Owner and admin can export current records and preview insert-only CSV imports. Preserve complete database history in private logical backups. |
 | Quick and bulk entry | Edit an amount or discount without re-entering the product or packing. Filter a category to variants without a recorded rate. |
 
 ## Categories
@@ -42,4 +43,4 @@ Use an account and shop scoped snapshot for up to 72 hours after authenticated s
 - Exclude ambiguous products, uncertain variants and unconfirmed records from production imports. Preserve the original source files privately, with shop records, reconciliation files and exports outside the public repository.
 - Use active membership for browsing and routine edits, with owner or admin permission for archiving and settings. Preserve existing verified MRPs and historical rates as recorded. Existing selling prices stay in the database. Purchase rates are recorded separately and start blank.
 - Prioritise simplicity, phone usability and zero-cost hosting where possible. Paid services require owner approval.
-- Version 1 excludes product photos, billing, inventory tracking, profit management, accounting, GST, khata, e-commerce and supplier or scheme management. Enter free pieces through the actual received quantity. Phase 09 covers CSV exchange and deployment.
+- Version 1 excludes product photos, billing, inventory tracking, profit management, accounting, GST, khata, e-commerce and supplier or scheme management. Enter free pieces through the actual received quantity. Public rollout requires owner approval, recovery and a real-phone walk-through.

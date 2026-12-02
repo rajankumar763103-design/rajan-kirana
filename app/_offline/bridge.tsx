@@ -24,6 +24,20 @@ export function markDiaryEdited() {
   window.dispatchEvent(new Event("rajan-diary-edit"));
 }
 
+export async function clearLocalSession(reason: "login" | "logout") {
+  // Mark immediately even if the module cannot load during a transport failure.
+  try {
+    localStorage.setItem("rajan-diary-login-state", reason);
+  } catch {
+    /* IndexedDB also records it. */
+  }
+  try {
+    await (await diaryStore()).clearDiary(reason);
+  } catch {
+    /* Sign-in stays available if storage is disabled. */
+  }
+}
+
 export function SessionForm({
   action,
   reason,
@@ -39,17 +53,7 @@ export function SessionForm({
     <form
       className={className}
       action={async (data) => {
-        // Mark immediately even if the module cannot load during a transport failure.
-        try {
-          localStorage.setItem("rajan-diary-login-state", reason);
-        } catch {
-          /* IndexedDB also records it. */
-        }
-        try {
-          await (await diaryStore()).clearDiary(reason);
-        } catch {
-          /* Sign-in stays available if storage is disabled. */
-        }
+        await clearLocalSession(reason);
         await action(data);
       }}
     >

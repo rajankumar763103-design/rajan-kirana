@@ -19,12 +19,19 @@
 /private-data/
 /imports/
 /exports/
+/backups/
+*.dump
+*.backup
+*.pgpass
 *.csv
 !/catalogue/examples/products.csv
 !/catalogue/examples/variants.csv
 !/catalogue/examples/aliases.csv
 *.xlsx
 *.xls
+
+# Local branding source. Production uses the metadata-clean copy.
+/public/logo.png
 
 # Local tooling and logs
 .DS_Store

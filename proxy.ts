@@ -36,6 +36,7 @@ export const config = {
     "/search",
     "/api/catalogue-search",
     "/api/diary-snapshot",
+    "/api/backup-csv",
     "/api/diary-session",
     "/products",
     "/prices/:path*",
@@ -43,6 +44,7 @@ export const config = {
     "/product/:path*",
     "/manage/:path*",
     "/sign-in",
+    "/reset-password/:path*",
     "/staff/:path*",
   ],
 };

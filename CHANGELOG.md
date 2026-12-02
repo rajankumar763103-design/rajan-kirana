@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 | Phase 09
+
+- Added private owner/admin CSV export, preview and atomic upload of new catalogue entries.
+- Added password recovery and a full database backup and restore procedure.
+- Prepared commercial hosting, production rollback and the Hindi/Hinglish owner handover.
+
 ## 2026-12-02 | Phase 08
 
 - Added private offline browsing and local search, automatic snapshot sync, and installable PWA assets.

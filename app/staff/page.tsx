@@ -55,6 +55,9 @@ export default async function StaffPage({ searchParams }: Props) {
               <nav className="settings-links" aria-label={text.settings}>
                 <Link href="/manage/categories">{text.manageCategories}</Link>
                 <Link href="/manage/units">{text.manageUnits}</Link>
+                <Link href="/manage/backup">
+                  {language === "hi" ? "बैकअप और CSV" : "Backup and CSV"}
+                </Link>
                 <Link href="/manage/brand-defaults">{text.brandDefaults}</Link>
                 <Link href="/manage/archived">{text.archivedProducts}</Link>
               </nav>

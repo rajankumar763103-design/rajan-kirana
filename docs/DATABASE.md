@@ -16,6 +16,10 @@ The purchase view and transaction run with the signed-in user's database role. A
 
 The migration renames the existing Rakesh category in place and creates Oil & Refine. The category keeps its stable identity, and the MRP category sets an editable initial rate mode in the purchase form. Reviewed product moves use original source evidence or an explicitly saved purchase discount mode. The movement records stay in the ignored private validation directory.
 
+## Phase 09 admin CSV
+
+Owner and admin can export the active catalogue or preview new records for import. Confirmation checks the same file again and waits for an exclusive catalogue write lock before duplicate checks. Ordinary product writes and simultaneous imports cannot pass that check at the same time. The append-only transaction uses existing MRP and purchase functions, maintains database history and rolls back on any failure. See [backup and restore](BACKUP.md) for whole-database recovery.
+
 ## What the tables hold
 
 | Table | Purpose |
@@ -97,6 +101,8 @@ psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261202070
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/purchase_diary.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261202080100_offline_diary.sql
 psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/offline_diary.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/migrations/20261202090100_admin_csv_backup.sql
+psql -v ON_ERROR_STOP=1 "$LOCAL_DATABASE_URL" -f supabase/tests/admin_csv_backup.sql
 ```
 
-For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Run the baseline suites before Phase 07, then run the purchase suite against the current schema. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.
+For the hosted project, follow the [owner checkpoint](SUPABASE_SETUP.md#owner-checkpoint) to review the target, dry-run and validate the grants after the controlled migration. Run the baseline suites before Phase 07, then run the purchase suite after its matching migration. Skip reapplying migration files the local Supabase CLI already applied. The [SQL test](../supabase/tests/catalogue.sql) uses fictional records in a transaction and rolls them back. Local Phase 04.1 checks used PGlite PostgreSQL 17.5 and 19.0 with simulated Supabase request roles, Auth functions and default grants. Full Supabase Auth sign-in and Data API integration require a separate verification.

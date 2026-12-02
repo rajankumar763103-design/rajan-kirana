@@ -51,6 +51,12 @@ Run the original catalogue suites against the Phase 06 schema and the purchase s
 
 Run formatting, lint, type checks, a production build and the rollback-only snapshot SQL suite. In a secure browser with fictional records, verify a slow first sync, disconnected reopen, zero requests per search keystroke, separate sessions, reconnect, partial and failed refreshes, revocation and account switching. Verify the cache contains only public assets and mobile edits require a connection. Exercise at least 1,500 products and repeat the [secure phone walkthrough](OFFLINE_DIARY.md#real-phone-testing-without-public-hosting) before rollout.
 
+## Phase 09 checks
+
+Run `npm run test:backup` and `npm run test:offline` with the formatting, lint, type and production build checks. Run the Phase 09 [SQL suite](../supabase/tests/admin_csv_backup.sql) on a disposable database after all migrations. Cover role boundaries, preview, unchanged existing rows, duplicate checks, atomic failure, archive restore, category editing and exact amounts. Use the [backup drill](BACKUP.md#isolated-recovery-drill) to compare real database dump and restore behavior with fictional data.
+
+With a production build and an isolated account, verify CSV UTF-8, neutralized spreadsheet formulas, staff export denial, owner preview and repeat-import rejection. Exercise account recovery with a controlled test email route. Real mail delivery and installed-phone checks belong to the approved release.
+
 ## Application acceptance checks
 
 | Area | Checks |

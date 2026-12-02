@@ -1,0 +1,17 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[headers]]
+  for = "/diary.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/diary-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, max-age=0, must-revalidate"

@@ -3,6 +3,13 @@ export default {
   async headers() {
     return [
       {
+        source: "/reset-password/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         source: "/diary.html",
         headers: [
           {

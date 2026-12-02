@@ -7,7 +7,7 @@
 | Website and owner interface | Next.js, TypeScript and Tailwind CSS |
 | Data and authentication | Supabase PostgreSQL and Supabase Auth |
 | Installable experience | PWA manifest and a small service worker if needed |
-| Hosting | Vercel |
+| Hosting | Netlify Free recommended for commercial use |
 
 Use one Next.js app and one PostgreSQL data model. Keep browse, search and owner workflows in the same app. Keep privileged credentials on the server and enforce authorization through Supabase row-level security and server-side checks. Keep catalogue and current price access limited to active shop members. Active members share catalogue and purchase editing. Owner and admin manage settings and archiving.
 

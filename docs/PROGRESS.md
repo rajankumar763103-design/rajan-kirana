@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 10 | Netlify published, production access verification pending 2026-12-03
+## Phase 10 | Production sign-in restored, owner acceptance pending 2026-12-03
 
 - Verified the linked production project and captured read-only fingerprints for products, variants, verified MRPs, purchase rates, history and memberships. The dry run identified only the expected Phase 09 CSV migration.
 - Verified release ancestry, formatting, ESLint, TypeScript, both Node test suites and the local production build. The tracked metadata-clean branding is ready for release.
@@ -9,7 +9,9 @@
 - The owner verified the rotated database login. The downloaded copy from the owner’s private backup storage matched the original SHA-256 receipt and macOS confirmed its encryption.
 - Applied only `20261202090100_admin_csv_backup.sql`. Reconciled all core fingerprints and verified the migration ledger, nine active categories, RLS and CSV grants. The migration dry run is current.
 - Verified the Netlify Free team, release ancestry and GitHub `main`. Built `e13ac3d` with the Netlify Next.js adapter. The combined build/deploy was canceled, and a first prebuilt upload timed out. Uploading the adapter’s public assets and bundled functions published deploy `6b1126cfcdcee53f074ccaf3` at the intended HTTPS address.
-- Confirmed Netlify’s project visibility gate returns its own login response before the app. Production access, signed-in phone testing and `v1.0.0` verification are pending. The Supabase site URL and reset redirect are configured. The default provider rejects the custom recovery template, so the [assisted recovery procedure](DEPLOYMENT.md#assisted-password-recovery-on-free) is documented.
+- The owner enabled production visibility. The first build had no saved Netlify production environment values, so Next.js could not configure Supabase. Verified all three settings after saving them with Free-plan default scopes, rebuilt and published deploy `6b112fd54ab0680e9c45af67`.
+- Live HTTPS and sign-in fields passed. A synthetic invalid login was rejected, and anonymous search, snapshot and CSV requests returned HTTP 401 with private cache settings. The recovery handler used the production origin without sending email. The default provider still rejects the custom template, so the [assisted recovery procedure](DEPLOYMENT.md#assisted-password-recovery-on-free) remains available.
+- At 320 px, the deployed PWA passed service worker registration, bilingual search, unit costs, failed-sync retention, offline reopen, reconnect, 72-hour expiry and public-only Cache Storage with isolated fictional snapshots. Real-account sign-in, Android installation and legitimate production edits across devices are owner acceptance checks before `v1.0.0`.
 
 ## Phase 09 | Complete 2026-12-02
 

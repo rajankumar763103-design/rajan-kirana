@@ -39,6 +39,8 @@ netlify deploy --prod --no-build --dir .netlify/static --site rajan-kirana
 
 The context belongs to the build command. The prebuilt upload takes public files from the adapter’s `.netlify/static` directory and packages the previously built server and edge functions. Keep Next.js’s internal build directory outside the public file upload. Verify the published deployment ID and test the HTTPS production address before recording the release. [Netlify CLI production deploys](https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/)
 
+On Netlify Free, save the three site variables with the **Production** context and the default **All scopes**. Confirm all three keys appear when you read back the site settings. The two `NEXT_PUBLIC_SUPABASE_*` values must be present at build time because Next.js compiles them into the package. The recovery origin, `SHOP_APP_URL`, must be available to the server function at runtime. Rebuild after changing these values. On the deployed app, check for both sign-in fields and verify that a signed-out snapshot request returns HTTP 401. HTTP 503 on that route calls for a configuration check. [Netlify scopes](https://docs.netlify.com/build/environment-variables/overview/#scopes) [Next.js build-time environment variables](https://nextjs.org/docs/app/guides/environment-variables)
+
 ## Assisted password recovery on Free
 
 The production site URL and recovery redirect are configured. Supabase’s default mail provider restricts delivery to eligible project team addresses. It also rejected the custom reset template for this Free project. Staff can use assisted recovery through the owner and an authorized maintainer. [Supabase default mail limitations](https://supabase.com/docs/guides/auth/auth-smtp)

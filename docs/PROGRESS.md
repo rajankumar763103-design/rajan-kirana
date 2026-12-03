@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 10 | Owner access checkpoint 2026-12-03
+
+- Verified the linked production project and captured read-only fingerprints for products, variants, verified MRPs, purchase rates, history and memberships. The dry run identified only the expected Phase 09 CSV migration.
+- Verified release ancestry, formatting, ESLint, TypeScript, both Node test suites and the local production build. The tracked metadata-clean branding is ready for release.
+- Prepared the Mac’s encrypted-backup command and verified native AES-256 creation and read-only reopening on an isolated fixture. The production pooler passed verified TLS with the Git-ignored Supabase CA.
+- The live encrypted backup needs the owner’s database password and an owner-held recovery passphrase entered on the Mac. Netlify CLI authorization also needs the owner’s browser. Migration, remote `main`, deployment, production checks and tagging follow these checkpoints.
+
 ## Phase 09 | Complete 2026-12-02
 
 - Added private owner/admin CSV export and validated append-only import. Preview, conflict protection and confirmation run under RLS. Existing records and purchase history stay intact.

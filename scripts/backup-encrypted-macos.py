@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Run the existing live dump workflow inside a new AES-256 disk image."""
+
+import getpass
+import hashlib
+import os
+from pathlib import Path
+import plistlib
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from tempfile import mkdtemp
+from urllib.parse import urlsplit
+
+REPO = Path(__file__).resolve().parent.parent
+CLIENTS = Path("/opt/homebrew/opt/libpq@17/bin")
+REQUIRED_TABLES = (
+    ("auth", "users"),
+    ("public", "products"),
+    ("public", "variants"),
+    ("public", "unit_prices"),
+    ("public", "purchase_rates"),
+    ("public", "price_history"),
+    ("public", "shop_members"),
+    ("supabase_migrations", "schema_migrations"),
+)
+
+
+def image_command(args, passphrase=None):
+    subprocess.run(
+        ["/usr/bin/hdiutil", *args],
+        input=None if passphrase is None else passphrase.encode("utf-8") + b"\0",
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def backup_connection():
+    ref = (REPO / "supabase/.temp/project-ref").read_text().strip()
+    if not re.fullmatch(r"[a-z]{20}", ref):
+        raise ValueError("The local Supabase project link is invalid.")
+    pooler = urlsplit((REPO / "supabase/.temp/pooler-url").read_text().strip())
+    if (
+        pooler.scheme not in ("postgres", "postgresql")
+        or not pooler.hostname
+        or not pooler.hostname.endswith(".pooler.supabase.com")
+        or pooler.username != f"postgres.{ref}"
+        or pooler.password is not None
+        or pooler.path != "/postgres"
+    ):
+        raise ValueError("The session pooler does not match the linked project.")
+    downloaded_ca = REPO / "supabase/.temp/backup-root.crt"
+    print(f"Linked Supabase project: {ref}")
+    return os.environ | {
+        "PATH": f"{CLIENTS}:{os.environ.get('PATH', '')}",
+        "PGHOST": pooler.hostname,
+        "PGPORT": "5432",
+        "PGUSER": pooler.username,
+        "PGDATABASE": "postgres",
+        "PGSSLMODE": "verify-full",
+        "PGSSLROOTCERT": os.environ.get("PGSSLROOTCERT", str(downloaded_ca) if downloaded_ca.is_file() else "system"),
+        "PGCONNECT_TIMEOUT": "15",
+    }
+
+
+def verify_archive(mount, env):
+    directories = list(mount.glob("rajan-*"))
+    if len(directories) != 1 or not (directories[0] / "database.dump").is_file():
+        raise ValueError("The decrypted image does not contain one complete backup.")
+    backup = directories[0]
+    subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"], cwd=backup, check=True)
+    archive = backup / "database.dump"
+    toc = subprocess.check_output(["pg_restore", "--list", archive], env=env, text=True)
+    for schema, table in REQUIRED_TABLES:
+        if f"TABLE DATA {schema} {table} " not in toc:
+            raise ValueError(f"The backup is missing required table data for {schema}.{table}.")
+    subprocess.run(
+        ["pg_restore", "--exit-on-error", "--file=/dev/null", archive], env=env, check=True
+    )
+
+
+def main():
+    if sys.platform != "darwin" or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise ValueError("Run the backup locally in the Mac Terminal.")
+    os.umask(0o077)
+    env = backup_connection()
+    if not all((CLIENTS / name).is_file() for name in ("pg_dump", "pg_restore")):
+        raise ValueError("PostgreSQL 17 backup clients are unavailable on this Mac.")
+
+    destination = Path.home() / "RajanKiranaBackups"
+    if destination.exists() and destination.is_symlink():
+        raise ValueError("Use a regular folder for the local encrypted backup.")
+    if (destination.resolve() == REPO or destination.resolve().is_relative_to(REPO)):
+        raise ValueError("Select a backup location outside the repository.")
+    destination.mkdir(mode=0o700, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    image = destination / f"rajan-kirana-{stamp}.sparseimage"
+    print("Save a unique 20-character or longer recovery passphrase in your password manager.")
+    password = getpass.getpass("New backup recovery passphrase: ")
+    if len(password) < 20 or "\0" in password:
+        raise ValueError("The passphrase must have at least 20 characters.")
+    if password != getpass.getpass("Confirm backup recovery passphrase: "):
+        raise ValueError("The passphrases differ.")
+
+    print("Creating the encrypted backup image…", flush=True)
+    image_command(
+        ["create", "-size", "2g", "-type", "SPARSE", "-fs", "APFS",
+         "-volname", "RajanKiranaBackup", "-encryption", "AES-256", "-stdinpass", image],
+        password,
+    )
+    properties = plistlib.loads(subprocess.check_output(["/usr/bin/hdiutil", "isencrypted", "-plist", image]))
+    if properties.get("encrypted") is not True or properties.get("passphrase-count") != 1:
+        raise ValueError("The disk image did not pass the encryption check.")
+    mount = Path(mkdtemp(prefix="rajan-encrypted-mount-"))
+    mounted = False
+    try:
+        attach = ["attach", "-nobrowse", "-mountpoint", mount, "-stdinpass", image]
+        image_command(attach, password)
+        mounted = True
+        print("Enter the existing Supabase database password if PostgreSQL prompts.", flush=True)
+        subprocess.run([REPO / "scripts/backup-db.sh", mount], env=env, check=True)
+        image_command(["detach", mount])
+        mounted = False
+
+        print("Reopening the encrypted image read-only and checking its archive…", flush=True)
+        image_command([*attach[:1], "-readonly", *attach[1:]], password)
+        mounted = True
+        verify_archive(mount, env)
+    finally:
+        if mounted:
+            image_command(["detach", mount])
+        if mount.exists():
+            mount.rmdir()
+
+    with image.open("rb") as encrypted:
+        digest = hashlib.file_digest(encrypted, "sha256").hexdigest()
+    receipt = image.with_suffix(".sparseimage.sha256")
+    receipt.write_text(f"{digest}  {image.name}\n")
+    subprocess.run(["shasum", "-a", "256", "-c", receipt.name], cwd=destination, check=True)
+    print(f"Encrypted backup verified: {image}")
+    print("Copy the encrypted image and its .sha256 file to a second private location.")
+    print("Keep the passphrase in the owner's password manager, separate from the image.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError, KeyboardInterrupt) as error:
+        print(f"Backup incomplete: {error}. Use only an image with a verified checksum receipt.", file=sys.stderr)
+        sys.exit(1)

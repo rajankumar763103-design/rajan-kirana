@@ -27,6 +27,20 @@ Enter the password when PostgreSQL prompts. The script makes one PostgreSQL-cons
 
 Check the result with `shasum -a 256 -c SHA256SUMS` from inside the new backup folder. Keep the last four weekly copies and a second encrypted copy on a separate device. Back up again before a release, data import or risky correction. Store the release commit, Supabase project settings, Auth email template and provider recovery instructions privately. Database archives cannot recreate dashboard settings, custom SMTP credentials, project API keys or storage objects. The diary uses no Storage buckets.
 
+## Encrypted Mac backup
+
+Run the helper in the owner’s **Mac Terminal**, from the project directory.
+
+```sh
+python3 scripts/backup-encrypted-macos.py
+```
+
+Use the database password for the linked Supabase project. Keep a strong, unique backup passphrase in the owner’s password manager before entering it. The helper creates an AES-256 disk image in `~/RajanKiranaBackups`, writes the dump inside it, ejects and reopens it read-only, checks the internal checksum and required tables, and reads the entire archive. It records and verifies a separate checksum for the encrypted image.
+
+Copy the pair of files, `.sparseimage` and `.sparseimage.sha256`, to a second private location. Keep the passphrase separate. To recover, verify the image checksum, then open the image read-only on the trusted Mac with the saved passphrase. Verify the archive checksum inside it and follow the isolated restore drill. The owner runs this backup manually.
+
+The current workspace uses the Git-ignored Supabase root CA in `supabase/.temp/backup-root.crt`. For a new machine or a certificate rotation, obtain the current CA in the linked project’s **Database → SSL Configuration** and pass its path in `PGSSLROOTCERT`. Keep verified TLS enabled. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement)
+
 ## Isolated recovery drill
 
 Use a disposable PostgreSQL server of the same major version. Provision the same extension set and database roles in it. They are cluster-owned and a per-database archive has references to them. Use a separate connection and a fresh database, and verify its address and name before restoring.

@@ -8,6 +8,13 @@ Start with **Netlify Free + the existing Supabase Free project**, after owner ap
 - Vercel Hobby is limited to personal, non-commercial use. Vercel Pro would require separate paid approval. [Vercel terms](https://vercel.com/legal/terms)
 - Cloudflare Workers supports Next.js through OpenNext. The Free limits include 100,000 requests a day and 10 ms CPU per invocation, so SSR needs a separate platform test there. Netlify uses the existing app with less setup for this shop. [Cloudflare Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 
+## Phase 10 launch order
+
+1. On the owner’s Mac, run `python3 scripts/backup-encrypted-macos.py` from the workspace. Save its unique recovery passphrase in the owner’s password manager. Enter the existing Supabase database password when the local PostgreSQL prompt appears. The helper verifies the backup after reopening its encrypted image. Copy the verified image and checksum to a second private location. See [the encrypted backup procedure](BACKUP.md#encrypted-mac-backup).
+2. Authorize Netlify CLI locally with `npx --yes netlify-cli@27.22.0 login`, then return to the release operator. Confirm the selected Netlify team is on Free before creating or linking a site. Prefer `rajan-kirana` and fall back to `rajankirana` only if the preferred name is unavailable. [Netlify CLI authorization](https://docs.netlify.com/cli/get-started/)
+3. Verify the linked Supabase project and a fresh read-only snapshot. Apply the single reviewed additive migration only after confirming the encrypted backup, then compare counts and fingerprints. Push the fast-forward release to remote `main` after that safety gate and before enabling the first production build.
+4. Use a clean Git checkout for any direct CLI deploy so the build contains the tracked, metadata-clean brand assets. In particular, the original PNG is local-only. Set the approved Netlify HTTPS origin and environment values as described below. On launch, record the actual site URL, deployment ID and Git revision, then run production checks before tagging `v1.0.0`.
+
 ## First production release, after approval
 
 1. Take a private full database backup and check its checksum. Record the linked Supabase project and migration ledger. Compare remote `main` and the verified release branch with `git merge-base --is-ancestor origin/main origin/codex/phase-09-launch-readiness`. Review the GitHub diff and merge with history preserved before enabling production builds. The release branch includes all earlier milestones.

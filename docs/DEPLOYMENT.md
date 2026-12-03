@@ -18,11 +18,36 @@ Start with **Netlify Free + the existing Supabase Free project**, after owner ap
 ## First production release, after approval
 
 1. Take a private full database backup and check its checksum. Record the linked Supabase project and migration ledger. Compare remote `main` and the verified release branch with `git merge-base --is-ancestor origin/main origin/codex/phase-09-launch-readiness`. Review the GitHub diff and merge with history preserved before enabling production builds. The release branch includes all earlier milestones.
-2. On Netlify Free, link the existing GitHub repository and select `main`. Use Node.js 24 and the committed `netlify.toml`. In environment settings for **Production**, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-side `SHOP_APP_URL` to the exact final HTTPS origin. Both public environment variables use the existing project's publishable connection details. Keep any Supabase secret key, SMTP password and PostgreSQL login out of Netlify for this app. Set `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` in the Netlify UI for Functions if needed to align the runtime with the build. [Netlify Functions configuration](https://docs.netlify.com/build/functions/configuration/)
+2. Use a clean checkout of the approved GitHub `main` commit, Node.js 24 and the committed `netlify.toml`. Link the checkout to the existing Netlify project. In environment settings for **Production**, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-side `SHOP_APP_URL` to the exact final HTTPS origin. Both public environment variables use the existing project's publishable connection details. Keep any Supabase secret key, SMTP password and PostgreSQL login out of Netlify for this app. Set `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` in the Netlify UI for Functions if needed to align the runtime with the build. [Netlify Functions configuration](https://docs.netlify.com/build/functions/configuration/)
 3. In Supabase Auth, set **Site URL** to that same HTTPS origin. Add exactly `https://<production-host>/reset-password/new` to permitted redirect URLs. Keep public sign-up and anonymous sign-in disabled. Configure an owner-approved SMTP account if non-team emails require self-service recovery. Supabase's built-in mail is intended for limited testing and normally sends only to team addresses. [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 4. In **Authentication → Email Templates → Reset password**, use a reset link such as `<a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}">Change password</a>`. Turn off SMTP link rewriting or tracking that consumes or removes the token. The app reads the token fragment on the phone and verifies it with Supabase when the recipient submits the new password. Test recovery with an approved staff address, sign in with the new password and verify the previous session can no longer renew. Keep authentication and mail settings private. [Supabase template variables](https://supabase.com/docs/guides/auth/auth-email-templates)
 5. Confirm only expected migrations are pending and follow the linked database checkpoint before changes. Check the HTTPS app on a clean browser. Verify signed-out data access is denied, and test owner and staff roles, recovery email, CSV permissions, rates, archive/restore and cache headers. Use fictional data in a disposable environment for write tests. Keep preview environment variables away from live data.
 6. Walk the owner through installation on the first phone. Confirm **Ready offline**, airplane-mode reopen, online sync, and cross-phone write visibility before installing on the other phones. Record the deployed commit, deployment ID, migration version and the private backup location. [Phone verification](OFFLINE_DIARY.md)
+
+## Production access
+
+The existing production address is [rajan-kirana.netlify.app](https://rajan-kirana.netlify.app). New Netlify Free projects can start with Netlify team login on all deployments. For this shop, the owner authorizes making the production entry page reachable while keeping previews private. The app then checks Supabase sign-in and active shop membership on protected pages and every private data request. Verify the signed-out redirect and anonymous API denial before sending the installation link to staff. [Netlify project visibility](https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/)
+
+## Publish the existing site
+
+Use the same Netlify Free project for later releases. With the locked dependencies installed and the checkout linked to the site, build then upload the package.
+
+```sh
+netlify build --context production
+netlify deploy --prod --no-build --dir .netlify/static --site rajan-kirana
+```
+
+The context belongs to the build command. The prebuilt upload takes public files from the adapter’s `.netlify/static` directory and packages the previously built server and edge functions. Keep Next.js’s internal build directory outside the public file upload. Verify the published deployment ID and test the HTTPS production address before recording the release. [Netlify CLI production deploys](https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/)
+
+## Assisted password recovery on Free
+
+The production site URL and recovery redirect are configured. Supabase’s default mail provider restricts delivery to eligible project team addresses. It also rejected the custom reset template for this Free project. Staff can use assisted recovery through the owner and an authorized maintainer. [Supabase default mail limitations](https://supabase.com/docs/guides/auth/auth-smtp)
+
+1. The owner confirms the account holder’s identity and registered shop email in person. The maintainer checks the existing Auth account and active shop membership.
+2. On a trusted computer, the maintainer uses the Supabase Auth Admin API `generateLink` with `type: "recovery"`, the verified email and `options.redirectTo` set to the production origin followed by `/reset-password/new`. Use an authorized server-side secret key from the maintainer’s secure store. Keep the key out of the application, terminal history and shared logs. [Supabase generateLink reference](https://supabase.com/docs/reference/javascript/auth-admin-generatelink)
+3. Open the production `/reset-password/new#token_hash=<hashed_token>` URL for the account holder on their trusted device. Use the one-time `data.properties.hashed_token` from the response. Keep the link private and use it immediately. The account holder chooses the new password and signs in again. The reset flow revokes refresh sessions after a successful password change. The account and its membership stay together.
+
+Check this procedure with an isolated account first. Configure and test approved SMTP before offering automated staff reset emails.
 
 ## Rollback
 

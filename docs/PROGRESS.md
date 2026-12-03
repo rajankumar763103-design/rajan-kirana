@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 10 | Backup verified and release gates 2026-12-03
+## Phase 10 | Netlify published, production access verification pending 2026-12-03
 
 - Verified the linked production project and captured read-only fingerprints for products, variants, verified MRPs, purchase rates, history and memberships. The dry run identified only the expected Phase 09 CSV migration.
 - Verified release ancestry, formatting, ESLint, TypeScript, both Node test suites and the local production build. The tracked metadata-clean branding is ready for release.
@@ -8,7 +8,8 @@
 - Verified the linked session pooler and added a read-only login check. The owner completed the live encrypted backup and archive verification. Independently matched the encrypted image to its SHA-256 receipt and checked its encryption and private file permissions on the Mac.
 - The owner verified the rotated database login. The downloaded copy from the owner’s private backup storage matched the original SHA-256 receipt and macOS confirmed its encryption.
 - Applied only `20261202090100_admin_csv_backup.sql`. Reconciled all core fingerprints and verified the migration ledger, nine active categories, RLS and CSV grants. The migration dry run is current.
-- Verified the Netlify Free team and release ancestry. Deployment, production checks, release tagging and owner phone acceptance are tracked separately.
+- Verified the Netlify Free team, release ancestry and GitHub `main`. Built `e13ac3d` with the Netlify Next.js adapter. The combined build/deploy was canceled, and a first prebuilt upload timed out. Uploading the adapter’s public assets and bundled functions published deploy `6b1126cfcdcee53f074ccaf3` at the intended HTTPS address.
+- Confirmed Netlify’s project visibility gate returns its own login response before the app. Production access, signed-in phone testing and `v1.0.0` verification are pending. The Supabase site URL and reset redirect are configured. The default provider rejects the custom recovery template, so the [assisted recovery procedure](DEPLOYMENT.md#assisted-password-recovery-on-free) is documented.
 
 ## Phase 09 | Complete 2026-12-02
 

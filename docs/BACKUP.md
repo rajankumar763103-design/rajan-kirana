@@ -29,13 +29,21 @@ Check the result with `shasum -a 256 -c SHA256SUMS` from inside the new backup f
 
 ## Encrypted Mac backup
 
-Run the helper in the owner’s **Mac Terminal**, from the project directory.
+From the project directory in the owner’s **Mac Terminal**, check the database login first.
+
+```sh
+python3 scripts/backup-encrypted-macos.py --check-connection
+```
+
+At the hidden prompt, enter the existing Supabase database password as saved. The helper uses the linked session pooler on port 5432 and the project-qualified username with verified TLS. It ignores saved PostgreSQL services and passwords. The test runs only a read-only query and prints `Read-only connection check passed.` on success.
+
+After the check passes, run the full backup.
 
 ```sh
 python3 scripts/backup-encrypted-macos.py
 ```
 
-Use the database password for the linked Supabase project. Keep a strong, unique backup passphrase in the owner’s password manager before entering it. The helper creates an AES-256 disk image in `~/RajanKiranaBackups`, writes the dump inside it, ejects and reopens it read-only, checks the internal checksum and required tables, and reads the entire archive. It records and verifies a separate checksum for the encrypted image.
+Keep a strong, unique backup recovery passphrase in the owner’s password manager. Enter that passphrase at the disk-image prompts and the existing Supabase database password at the PostgreSQL prompt. The helper creates an AES-256 disk image in `~/RajanKiranaBackups`, writes the dump inside it, ejects and reopens it read-only, checks the internal checksum and required tables, and reads the entire archive. It records and verifies a separate checksum for the encrypted image.
 
 Copy the pair of files, `.sparseimage` and `.sparseimage.sha256`, to a second private location. Keep the passphrase separate. To recover, verify the image checksum, then open the image read-only on the trusted Mac with the saved passphrase. Verify the archive checksum inside it and follow the isolated restore drill. The owner runs this backup manually.
 

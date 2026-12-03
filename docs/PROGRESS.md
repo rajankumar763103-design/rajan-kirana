@@ -6,7 +6,9 @@
 - Verified release ancestry, formatting, ESLint, TypeScript, both Node test suites and the local production build. The tracked metadata-clean branding is ready for release.
 - Prepared the Mac’s encrypted-backup command and verified native AES-256 creation and read-only reopening on an isolated fixture. The production pooler passed verified TLS with the Git-ignored Supabase CA.
 - Verified the linked session pooler and added a read-only login check. The owner completed the live encrypted backup and archive verification. Independently matched the encrypted image to its SHA-256 receipt and checked its encryption and private file permissions on the Mac.
-- Confirmed authenticated Netlify CLI access and checked release ancestry against GitHub. The owner needs to verify a freshly rotated database password and confirm a second independent private backup copy. Migration, remote `main`, deployment, production checks and tagging follow those gates.
+- The owner verified the rotated database login. The downloaded copy from the owner’s private backup storage matched the original SHA-256 receipt and macOS confirmed its encryption.
+- Applied only `20261202090100_admin_csv_backup.sql`. Reconciled all core fingerprints and verified the migration ledger, nine active categories, RLS and CSV grants. The migration dry run is current.
+- Verified the Netlify Free team and release ancestry. Deployment, production checks, release tagging and owner phone acceptance are tracked separately.
 
 ## Phase 09 | Complete 2026-12-02
 

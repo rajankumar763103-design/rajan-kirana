@@ -2,6 +2,41 @@
 
 Phase 04.1 defines the PostgreSQL foundation for the staff catalogue. Phase 05 uses this schema for the signed-in catalogue. The migrations are under [supabase/migrations](../supabase/migrations).
 
+## myDiary Phase 05.2 additive model
+
+[Model migration](../supabase/migrations/20261204050200_mydiary_model.sql) adds independent entries, permanent roots, one-level folders, many-to-many placements, and append-only purchase events. Root IDs match the six retained legacy category IDs. The new names and order live separately, so renaming a myDiary root does not affect the existing app. Removing a folder archives its placements and preserves one direct parent placement per affected entry, including entries later restored from archive. Search and snapshots return one row per entry ID.
+
+[Mapping migration](../supabase/migrations/20261204050201_mydiary_legacy_mapping.sql) creates maintainer-only inputs, durable source links, review reasons, and the separate `private.diary_backfill()` function. Applying either migration does not copy, update, or archive legacy business rows. The backfill must be invoked explicitly while v2 writes are closed. It maps every persisted variant, variantless product, and separately confirmed pack to a deterministic UUID, preserving source IDs, archived status, and lookup evidence. It stops on a stale, changed, or missing input. Rakesh placement requires a reviewed source decision. Hierarchy, name, and ambiguous rate cases can remain held for review. [Mapping and unresolved decisions](MYDIARY_MIGRATION_MAPPING.md)
+
+Only a confirmed legacy purchase basis contributes a current amount. Explicit single-quantity buys in the matching base unit with no separate packing qualify automatically. Other bases require confirmation against the exact source rate revision. Historic timestamps remain labeled as changes. New dates default to today in `Asia/Kolkata`. A backdated purchase cannot displace a newer dated event. When an undated legacy amount remains current, a dated event stays in history pending explicit confirmation of relative order. Same-day purchases use recording order as the proposed tiebreaker. Corrections and voids append records, and only an authorized owner or admin can correct another member's event under the current implementation.
+
+### SQL interfaces and security
+
+| Operation | Interface and enforcement |
+| --- | --- |
+| Catalogue and units | `diary_catalogue`, `diary_active_locations`, `diary_search`, and `diary_unit_suggestions` read through active member RLS. Search is global and partial, including original aliases. A normalized unit key deduplicates suggestions while leaving entered units intact. |
+| Entry and rate writes | `diary_save_entry` uses a stable caller-supplied UUID and expected revision. `diary_record_purchase` uses an entry revision and request UUID, with exact decimal calculation, server-authoritative dates and stable MRP category membership. Corrections name an event on that same entry. No-change saves and request replays do not add events. |
+| History | `diary_purchase_history` separates dated events from legacy rate changes. Historical amounts use decimal strings. Ambiguous legacy totals are visible only to authorized administrators in this projection. An independently mapped alternate pack does not inherit a variant's purchase history. |
+| Administration | `diary_save_category`, `diary_set_archived`, `diary_preview_folder_removal`, `diary_remove_folders`, and `diary_legacy_reviews` require owner/admin rights for their administrative actions. Batch writes recheck revisions or a preview token before changes. Active staff can add entries and record rates. New Rakesh placement requires explicit identity confirmation, and assigning an existing entry to that folder requires owner/admin access. |
+
+The new tables use RLS and explicit grants. Ordinary clients have no direct write grant, audit mutation or hard-delete path. Anonymous users cannot execute the new read or write functions. Disabled accounts and nonmembers cannot browse or write. The separate private v2 write gate defaults closed and can only be changed by a trusted database maintainer. The existing app, role policies, v1 APIs, CSV functions and legacy writers remain in service. Fencing v1 writes belongs to the separately approved production cutover.
+
+### Offline, CSV, and backup compatibility
+
+- `diary_snapshot_v2()` is a private database payload for a future authenticated route. It returns version, timestamp, counts, stable roots, active folders, entries and placement edges. Money and revisions are strings and unknown fields are null. The future HTTP wrapper must authenticate the account, add an opaque shop/account scope, set private/no-store headers, and preserve the 72-hour expiry and account-change behavior. Keep v1 and v2 contracts distinct and test worker/response version mismatch before enabling v2 on devices.
+- Keep v1 CSV preview, export and confirm unchanged during expansion. A future v2 CSV must represent independent entry IDs, multiple placements, exact amounts, dates, null and zero with explicit versioning. Revalidate an insert-only file atomically at confirmation and refuse lossy v1 conversions. See the [compatible CSV plan](MYDIARY_IMPLEMENTATION_PLAN.md#8-csv-authorization-and-backup).
+- Extend the encrypted backup inventory before release to cover all diary public/private tables, their id sequences, functions, grants and legacy mapping/evidence. Keep the old tables, Auth, and ledger in the same full dump. The disposable PGlite data-directory restore exercises expanded data and permissions, while native custom-format dump/restore and the encrypted macOS workflow still need an isolated rehearsal before cutover. [Backup guide](BACKUP.md)
+
+### Isolated rehearsal
+
+On Node.js 24, pass the absolute root of an existing PGlite package with its bundled `pg_trgm` extension. The script creates only in-memory PostgreSQL databases with simulated Auth roles and fictional records.
+
+```sh
+node supabase/tests/rehearse-mydiary.mjs /absolute/path/to/existing/@electric-sql/pglite
+```
+
+It runs the five existing SQL suites at the appropriate schema checkpoints, exercises schema and backfill rollback, compares legacy rows and v1 reads, checks deterministic IDs in a second database, covers the database portions of F01–F12, and restores a data-directory archive into a fresh disposable database. Native concurrent sessions, live Supabase Auth/Data API, the future v2 CSV route, and installed PWA handover are outside this rehearsal. [Verification matrix](MYDIARY_VERIFICATION_MATRIX.md)
+
 ## Phase 07 purchase diary
 
 The migration adds `purchase_rates` with one current rate per variant and `brand_purchase_defaults` with an optional discount per brand. A direct entry stores its exact INR amount. A discount entry stores the MRP and percentage actually used. PostgreSQL calculates `MRP × (100 − discount) ÷ 100` with decimal arithmetic. Brand settings prefill new entries and saved entries keep their original inputs.

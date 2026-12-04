@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary Task 07 | Phase 05.2 isolated rehearsal complete 2026-12-05
+
+- Added the independent entry model, permanent categories and folders, placement rules, dated purchase history, and administrative archive and restore. V2 writes default closed. The separate legacy backfill keeps original rows intact and flags uncertain bases and placements.
+- On disposable PGlite PostgreSQL 17.5, passed all five existing SQL suites and the database portions of F01–F12. Verified deterministic IDs, rollback after failed schema and backfill operations, original data fingerprints, unchanged v1 reads, and a data-directory restore. No hosted data was queried and no UI changes were made. Phase 05.3 needs separate owner approval.
+
 ## myDiary Task 06 | Phase 05.1 preparation complete 2026-12-04
 
 - Checkpointed the approved requirements, plan and environment progress on `codex/mydiary-simplification`, based on stable `main` at `1fa4f3d`.

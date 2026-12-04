@@ -8,18 +8,69 @@
     "today": "2031-02-21"
   },
   "main_categories": [
-    { "root_key": "rashan", "legacy_slug": "rasan", "name": "Rashan", "order": 1 },
-    { "root_key": "general", "legacy_slug": "general-items", "name": "General Items", "order": 2 },
-    { "root_key": "pooja", "legacy_slug": "pooja-samagri", "name": "Pooja Samagri", "order": 3 },
-    { "root_key": "snacks", "legacy_slug": "snacks-toffee", "name": "Snacks & Biscuits", "order": 4 },
-    { "root_key": "tobacco", "legacy_slug": "tobacco", "name": "Tobacco Products", "order": 5 },
-    { "root_key": "mrp", "legacy_slug": "rakesh-masala", "name": "MRP Based Products", "order": 6 }
+    {
+      "root_key": "rashan",
+      "legacy_slug": "rasan",
+      "name": "Rashan",
+      "order": 1
+    },
+    {
+      "root_key": "general",
+      "legacy_slug": "general-items",
+      "name": "General Items",
+      "order": 2
+    },
+    {
+      "root_key": "pooja",
+      "legacy_slug": "pooja-samagri",
+      "name": "Pooja Samagri",
+      "order": 3
+    },
+    {
+      "root_key": "snacks",
+      "legacy_slug": "snacks-toffee",
+      "name": "Snacks & Biscuits",
+      "order": 4
+    },
+    {
+      "root_key": "tobacco",
+      "legacy_slug": "tobacco",
+      "name": "Tobacco Products",
+      "order": 5
+    },
+    {
+      "root_key": "mrp",
+      "legacy_slug": "rakesh-masala",
+      "name": "MRP Based Products",
+      "order": 6
+    }
   ],
   "subcategory_mapping": [
-    { "legacy_slug": "daily-use", "root_key": "general", "node_key": "daily-use", "name": "Daily Use" },
-    { "legacy_slug": "cosmetics", "root_key": "general", "node_key": "cosmetics", "name": "Cosmetics" },
-    { "legacy_slug": "oil-refine", "root_key": "rashan", "node_key": "oil-refine", "name": "Oil & Refine" },
-    { "legacy_slug": null, "root_key": "mrp", "node_key": "rakesh", "name": "Rakesh Masala", "requires_confirmed_identity": true }
+    {
+      "legacy_slug": "daily-use",
+      "root_key": "general",
+      "node_key": "daily-use",
+      "name": "Daily Use"
+    },
+    {
+      "legacy_slug": "cosmetics",
+      "root_key": "general",
+      "node_key": "cosmetics",
+      "name": "Cosmetics"
+    },
+    {
+      "legacy_slug": "oil-refine",
+      "root_key": "rashan",
+      "node_key": "oil-refine",
+      "name": "Oil & Refine"
+    },
+    {
+      "legacy_slug": null,
+      "root_key": "mrp",
+      "node_key": "rakesh",
+      "name": "Rakesh Masala",
+      "requires_confirmed_identity": true
+    }
   ],
   "cases": [
     {
@@ -30,14 +81,27 @@
         "display_name": "Fixture Chini",
         "variants": [
           { "id": "fixture-v01-kg", "unit": "kg", "purchase_amount": "50.00" },
-          { "id": "fixture-v01-bag", "unit": "50 kg bag", "purchase_amount": "2450.00" }
+          {
+            "id": "fixture-v01-bag",
+            "unit": "50 kg bag",
+            "purchase_amount": "2450.00"
+          }
         ],
-        "edit_only": { "source_variant_id": "fixture-v01-bag", "new_amount": "2475.00" }
+        "edit_only": {
+          "source_variant_id": "fixture-v01-bag",
+          "new_amount": "2475.00"
+        }
       },
       "expected": {
         "entry_count": 2,
-        "original_amounts_by_variant": { "fixture-v01-kg": "50.00", "fixture-v01-bag": "2450.00" },
-        "after_edit_by_variant": { "fixture-v01-kg": "50.00", "fixture-v01-bag": "2475.00" },
+        "original_amounts_by_variant": {
+          "fixture-v01-kg": "50.00",
+          "fixture-v01-bag": "2450.00"
+        },
+        "after_edit_by_variant": {
+          "fixture-v01-kg": "50.00",
+          "fixture-v01-bag": "2475.00"
+        },
         "new_events_by_variant": { "fixture-v01-kg": 0, "fixture-v01-bag": 1 }
       }
     },
@@ -48,11 +112,40 @@
         "source_product_id": "fixture-p02",
         "source_aliases": ["Fixture Haldi", "फिक्चर हल्दी"],
         "variants": [
-          { "id": "fixture-v02-50", "display_name": "Fixture Haldi 50g", "unit": "packet", "size": "50", "size_unit": "g", "purchase_amount": "22.00", "archived": false },
-          { "id": "fixture-v02-100", "display_name": "Fixture Haldi 100g", "unit": "packet", "size": "100", "size_unit": "g", "purchase_amount": "39.00", "archived": false },
-          { "id": "fixture-v02-200", "display_name": "Fixture Haldi 200g", "unit": "packet", "size": "200", "size_unit": "g", "purchase_amount": "75.00", "archived": true }
+          {
+            "id": "fixture-v02-50",
+            "display_name": "Fixture Haldi 50g",
+            "unit": "packet",
+            "size": "50",
+            "size_unit": "g",
+            "purchase_amount": "22.00",
+            "archived": false
+          },
+          {
+            "id": "fixture-v02-100",
+            "display_name": "Fixture Haldi 100g",
+            "unit": "packet",
+            "size": "100",
+            "size_unit": "g",
+            "purchase_amount": "39.00",
+            "archived": false
+          },
+          {
+            "id": "fixture-v02-200",
+            "display_name": "Fixture Haldi 200g",
+            "unit": "packet",
+            "size": "200",
+            "size_unit": "g",
+            "purchase_amount": "75.00",
+            "archived": true
+          }
         ],
-        "variantless_product": { "id": "fixture-p02-variantless", "display_name": "Fixture Loose Spice", "unit": null, "purchase_amount": null }
+        "variantless_product": {
+          "id": "fixture-p02-variantless",
+          "display_name": "Fixture Loose Spice",
+          "unit": null,
+          "purchase_amount": null
+        }
       },
       "expected": {
         "source_variant_mappings": 3,
@@ -67,9 +160,25 @@
     {
       "id": "F03",
       "title": "Free-text units with normalized suggestions",
-      "input": { "unit_labels": ["26 kg bag", "  26 KG   bag  ", "30 kg bag", "144 piece carton", "15 litre tin", "Fixture loose pouch"] },
+      "input": {
+        "unit_labels": [
+          "26 kg bag",
+          "  26 KG   bag  ",
+          "30 kg bag",
+          "144 piece carton",
+          "15 litre tin",
+          "Fixture loose pouch"
+        ]
+      },
       "expected": {
-        "normalized_keys": ["26 kg bag", "26 kg bag", "30 kg bag", "144 piece carton", "15 litre tin", "fixture loose pouch"],
+        "normalized_keys": [
+          "26 kg bag",
+          "26 kg bag",
+          "30 kg bag",
+          "144 piece carton",
+          "15 litre tin",
+          "fixture loose pouch"
+        ],
         "distinct_suggestions": 5,
         "entry_count": 6,
         "labels_preserved_as_entered": true,
@@ -82,8 +191,20 @@
       "title": "Multiple placements, confirmed Rakesh identity and global search",
       "input": {
         "entries": [
-          { "id": "fixture-e04-multi", "display_name": "Fixture Rakesh Blend", "legacy_slug": "rakesh-masala", "rakesh_confirmed": true, "locations": ["mrp/rakesh", "rashan"] },
-          { "id": "fixture-e04-broad", "display_name": "Fixture Other Blend", "legacy_slug": "rakesh-masala", "rakesh_confirmed": false, "locations": ["mrp"] }
+          {
+            "id": "fixture-e04-multi",
+            "display_name": "Fixture Rakesh Blend",
+            "legacy_slug": "rakesh-masala",
+            "rakesh_confirmed": true,
+            "locations": ["mrp/rakesh", "rashan"]
+          },
+          {
+            "id": "fixture-e04-broad",
+            "display_name": "Fixture Other Blend",
+            "legacy_slug": "rakesh-masala",
+            "rakesh_confirmed": false,
+            "locations": ["mrp"]
+          }
         ],
         "search_from": "rashan",
         "query": "Blend",
@@ -103,11 +224,30 @@
       "input": {
         "legacy_timestamp": "2031-02-20T01:30:00Z",
         "entries": [
-          { "id": "fixture-e05-blank", "legacy_purchase_row": false, "amount": null, "purchase_date": null },
-          { "id": "fixture-e05-zero", "legacy_purchase_row": true, "amount": "0.00", "purchase_date": null },
-          { "id": "fixture-e05-known", "legacy_purchase_row": true, "amount": "31.00", "purchase_date": null }
+          {
+            "id": "fixture-e05-blank",
+            "legacy_purchase_row": false,
+            "amount": null,
+            "purchase_date": null
+          },
+          {
+            "id": "fixture-e05-zero",
+            "legacy_purchase_row": true,
+            "amount": "0.00",
+            "purchase_date": null
+          },
+          {
+            "id": "fixture-e05-known",
+            "legacy_purchase_row": true,
+            "amount": "31.00",
+            "purchase_date": null
+          }
         ],
-        "manual_past_purchase_for_undated_baseline": { "entry_id": "fixture-e05-known", "amount": "29.00", "purchase_date": "2031-02-11" }
+        "manual_past_purchase_for_undated_baseline": {
+          "entry_id": "fixture-e05-known",
+          "amount": "29.00",
+          "purchase_date": "2031-02-11"
+        }
       },
       "expected": {
         "blank_rate_label": "Add Rate",
@@ -130,8 +270,20 @@
         "legacy_quantity_unit": null,
         "base_unit": "packet",
         "sale_options": [
-          { "id": "fixture-s06-box", "label": "box", "packing_quantity": null, "wholesale_price": "1100.00", "distinct_purchase_basis_confirmed": false },
-          { "id": "fixture-s06-carton", "label": "120 piece carton", "packing_quantity": "120", "wholesale_price": "900.00", "distinct_purchase_basis_confirmed": true }
+          {
+            "id": "fixture-s06-box",
+            "label": "box",
+            "packing_quantity": null,
+            "wholesale_price": "1100.00",
+            "distinct_purchase_basis_confirmed": false
+          },
+          {
+            "id": "fixture-s06-carton",
+            "label": "120 piece carton",
+            "packing_quantity": "120",
+            "wholesale_price": "900.00",
+            "distinct_purchase_basis_confirmed": true
+          }
         ]
       },
       "expected": {
@@ -152,7 +304,11 @@
       "input": {
         "discount_examples": [
           { "mrp": "500.00", "discount": "20", "expected_exact": "400.00" },
-          { "mrp": "19.99", "discount": "12.3456", "expected_exact": "17.52211456" },
+          {
+            "mrp": "19.99",
+            "discount": "12.3456",
+            "expected_exact": "17.52211456"
+          },
           { "mrp": "500.00", "discount": "100", "expected_exact": "0.00" },
           { "mrp": "500.00", "discount": "0", "expected_exact": "500.00" }
         ],
@@ -176,9 +332,24 @@
       "title": "An older purchase saved after a newer purchase",
       "input": {
         "events_in_recording_order": [
-          { "id": "fixture-event08-new", "purchase_date": "2031-02-20", "recorded_sequence": 1, "amount": "54.00" },
-          { "id": "fixture-event08-old", "purchase_date": "2031-02-12", "recorded_sequence": 2, "amount": "47.00" },
-          { "id": "fixture-event08-tie", "purchase_date": "2031-02-20", "recorded_sequence": 3, "amount": "55.00" }
+          {
+            "id": "fixture-event08-new",
+            "purchase_date": "2031-02-20",
+            "recorded_sequence": 1,
+            "amount": "54.00"
+          },
+          {
+            "id": "fixture-event08-old",
+            "purchase_date": "2031-02-12",
+            "recorded_sequence": 2,
+            "amount": "47.00"
+          },
+          {
+            "id": "fixture-event08-tie",
+            "purchase_date": "2031-02-20",
+            "recorded_sequence": 3,
+            "amount": "55.00"
+          }
         ]
       },
       "expected": {
@@ -193,12 +364,41 @@
       "title": "Append-only correction, void, stale update and retry",
       "input": {
         "events": [
-          { "id": "fixture-event09-prior", "kind": "purchase", "purchase_date": "2031-02-18", "amount": "50.00", "target": null },
-          { "id": "fixture-event09-incorrect", "kind": "purchase", "purchase_date": "2031-02-20", "amount": "55.00", "target": null },
-          { "id": "fixture-event09-replace", "kind": "correction", "purchase_date": "2031-02-17", "amount": "52.00", "target": "fixture-event09-incorrect" },
-          { "id": "fixture-event09-void", "kind": "void", "purchase_date": null, "amount": null, "target": "fixture-event09-prior" }
+          {
+            "id": "fixture-event09-prior",
+            "kind": "purchase",
+            "purchase_date": "2031-02-18",
+            "amount": "50.00",
+            "target": null
+          },
+          {
+            "id": "fixture-event09-incorrect",
+            "kind": "purchase",
+            "purchase_date": "2031-02-20",
+            "amount": "55.00",
+            "target": null
+          },
+          {
+            "id": "fixture-event09-replace",
+            "kind": "correction",
+            "purchase_date": "2031-02-17",
+            "amount": "52.00",
+            "target": "fixture-event09-incorrect"
+          },
+          {
+            "id": "fixture-event09-void",
+            "kind": "void",
+            "purchase_date": null,
+            "amount": null,
+            "target": "fixture-event09-prior"
+          }
         ],
-        "retries": ["same_request_key", "stale_revision", "competing_correction", "cross_entry_target"]
+        "retries": [
+          "same_request_key",
+          "stale_revision",
+          "competing_correction",
+          "cross_entry_target"
+        ]
       },
       "expected": {
         "current_after_replacement": "fixture-event09-prior",
@@ -213,14 +413,34 @@
       "input": {
         "remove": ["general/daily-use", "general/cosmetics"],
         "entries": [
-          { "id": "fixture-e10-only", "archived": false, "locations": ["general/daily-use"] },
-          { "id": "fixture-e10-multi", "archived": false, "locations": ["general/daily-use", "general/cosmetics", "general", "rashan"] },
-          { "id": "fixture-e10-archived", "archived": true, "locations": ["general/cosmetics"] }
+          {
+            "id": "fixture-e10-only",
+            "archived": false,
+            "locations": ["general/daily-use"]
+          },
+          {
+            "id": "fixture-e10-multi",
+            "archived": false,
+            "locations": [
+              "general/daily-use",
+              "general/cosmetics",
+              "general",
+              "rashan"
+            ]
+          },
+          {
+            "id": "fixture-e10-archived",
+            "archived": true,
+            "locations": ["general/cosmetics"]
+          }
         ],
         "try_removing_permanent_root": "general"
       },
       "expected": {
-        "active_locations_after": { "fixture-e10-only": ["general"], "fixture-e10-multi": ["general", "rashan"] },
+        "active_locations_after": {
+          "fixture-e10-only": ["general"],
+          "fixture-e10-multi": ["general", "rashan"]
+        },
         "archived_entry_retained": "fixture-e10-archived",
         "entry_count_after": 3,
         "entries_deleted_or_newly_archived": 0,
@@ -232,8 +452,25 @@
       "id": "F11",
       "title": "Permissions, archive safety and isolation",
       "input": {
-        "actors": ["anonymous", "nonmember", "disabled", "staff", "admin", "owner"],
-        "actions": ["browse", "add", "set_rate", "archive", "manage_categories", "import_export", "manage_memberships", "hard_delete", "write_audit_directly"],
+        "actors": [
+          "anonymous",
+          "nonmember",
+          "disabled",
+          "staff",
+          "admin",
+          "owner"
+        ],
+        "actions": [
+          "browse",
+          "add",
+          "set_rate",
+          "archive",
+          "manage_categories",
+          "import_export",
+          "manage_memberships",
+          "hard_delete",
+          "write_audit_directly"
+        ],
         "archive_target": "fixture-e11",
         "related_purchase_ids": ["fixture-event11-a", "fixture-event11-b"]
       },
@@ -243,11 +480,29 @@
           "nonmember": [],
           "disabled": [],
           "staff": ["browse", "add", "set_rate"],
-          "admin": ["browse", "add", "set_rate", "archive", "manage_categories", "import_export"],
-          "owner": ["browse", "add", "set_rate", "archive", "manage_categories", "import_export", "manage_memberships"]
+          "admin": [
+            "browse",
+            "add",
+            "set_rate",
+            "archive",
+            "manage_categories",
+            "import_export"
+          ],
+          "owner": [
+            "browse",
+            "add",
+            "set_rate",
+            "archive",
+            "manage_categories",
+            "import_export",
+            "manage_memberships"
+          ]
         },
         "archived_target_visible_in_active_search": false,
-        "history_ids_after_confirmed_archive": ["fixture-event11-a", "fixture-event11-b"]
+        "history_ids_after_confirmed_archive": [
+          "fixture-event11-a",
+          "fixture-event11-b"
+        ]
       }
     },
     {
@@ -255,11 +510,36 @@
       "title": "Offline snapshot and CSV compatibility",
       "input": {
         "snapshot_scopes": ["fixture-shop/account-a", "fixture-shop/account-b"],
-        "soft_failures": ["transport", "truncated_payload", "unknown_version", "dangling_category", "late_snapshot"],
-        "hard_failures": ["sign_out", "account_switch", "access_denied", "expiry"],
+        "soft_failures": [
+          "transport",
+          "truncated_payload",
+          "unknown_version",
+          "dangling_category",
+          "late_snapshot"
+        ],
+        "hard_failures": [
+          "sign_out",
+          "account_switch",
+          "access_denied",
+          "expiry"
+        ],
         "csv_rows": [
-          { "key": "fixture-import12-blank", "name": "Fixture Oil", "unit": "15 litre tin", "amount": null, "purchase_date": null, "locations": ["rashan", "rashan/oil-refine"] },
-          { "key": "fixture-import12-zero", "name": "Fixture Oil", "unit": "packet", "amount": "0.00", "purchase_date": "2031-02-20", "locations": ["general"] }
+          {
+            "key": "fixture-import12-blank",
+            "name": "Fixture Oil",
+            "unit": "15 litre tin",
+            "amount": null,
+            "purchase_date": null,
+            "locations": ["rashan", "rashan/oil-refine"]
+          },
+          {
+            "key": "fixture-import12-zero",
+            "name": "Fixture Oil",
+            "unit": "packet",
+            "amount": "0.00",
+            "purchase_date": "2031-02-20",
+            "locations": ["general"]
+          }
         ],
         "formula_test_text": "=1+1"
       },

@@ -1,8 +1,21 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseConfig } from "./app/_supabase/config";
+import {
+  getSupabaseConfig,
+  notebookPreviewEnabled,
+} from "./app/_supabase/config";
 
 export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (
+    (path === "/mydiary" || path.startsWith("/mydiary/")) &&
+    !notebookPreviewEnabled()
+  ) {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   let response = NextResponse.next({ request });
   const config = getSupabaseConfig();
   if (config) {
@@ -46,5 +59,6 @@ export const config = {
     "/sign-in",
     "/reset-password/:path*",
     "/staff/:path*",
+    "/mydiary/:path*",
   ],
 };

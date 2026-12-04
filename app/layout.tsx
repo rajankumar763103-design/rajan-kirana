@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { SiteHeader } from "./_catalogue/components";
 import { getLanguage, messages } from "./_catalogue/language";
 import { shopAccess } from "./_catalogue/access";
 import { MainNav } from "./_catalogue/navigation";
 import { DiaryBridge } from "./_offline/bridge";
+import { notebookPreviewEnabled } from "./_supabase/config";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,6 +33,11 @@ export default async function RootLayout({
         </a>
         <DiaryBridge language={language} member={member.status === "active"} />
         <SiteHeader language={language} />
+        {member.status === "active" && notebookPreviewEnabled() && (
+          <div className="site-width notebook-preview-link">
+            <Link href="/mydiary">Search myDiary products</Link>
+          </div>
+        )}
         {children}
         {member.status === "active" && <MainNav language={language} />}
         <footer className="site-width site-footer">{text.location}</footer>

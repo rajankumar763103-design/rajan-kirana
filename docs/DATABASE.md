@@ -37,6 +37,10 @@ node supabase/tests/rehearse-mydiary.mjs /absolute/path/to/existing/@electric-sq
 
 It runs the five existing SQL suites at the appropriate schema checkpoints, exercises schema and backfill rollback, compares legacy rows and v1 reads, checks deterministic IDs in a second database, covers the database portions of F01–F12, and restores a data-directory archive into a fresh disposable database. Native concurrent sessions, live Supabase Auth/Data API, the future v2 CSV route, and installed PWA handover are outside this rehearsal. [Verification matrix](MYDIARY_VERIFICATION_MATRIX.md)
 
+## myDiary Phase 05.3 daily workflow
+
+The [daily workflow migration](../supabase/migrations/20261205050300_mydiary_daily_workflow.sql) adds two invoker RPCs. A nonempty term in `diary_browse` searches name, unit and aliases across the active catalogue. With an empty term it can show a direct category or folder listing. Both paths paginate in stable alphabetical order and deduplicate by entry ID. `diary_add_product` calls the existing entry and purchase operations in one transaction. A rejected first rate rolls back the entry and all its placements. Existing grants, RLS, and the default-closed write gate remain in effect. This migration was applied only to the disposable browser fixture. [Browser rehearsal](TESTING.md#mydiary-phase-053-browser-rehearsal)
+
 ## Phase 07 purchase diary
 
 The migration adds `purchase_rates` with one current rate per variant and `brand_purchase_defaults` with an optional discount per brand. A direct entry stores its exact INR amount. A discount entry stores the MRP and percentage actually used. PostgreSQL calculates `MRP × (100 − discount) ÷ 100` with decimal arithmetic. Brand settings prefill new entries and saved entries keep their original inputs.

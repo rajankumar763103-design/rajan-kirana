@@ -4,7 +4,7 @@
 
 The [myDiary specification](MYDIARY_SPEC.md) sets the requirements. This plan extends the existing system in stages. The reviewed source baseline is `1fa4f3d`, with the separate local Node.js setup note in progress. Prior runtime checks passed on Node.js 24, and the owner session reached the catalogue and admin pages. Findings below are from the tracked source and prior verification. No production catalogue records were read for this plan.
 
-Phase 05.1 produced the [record mapping](MYDIARY_MIGRATION_MAPPING.md) and [verification matrix and fixtures](MYDIARY_VERIFICATION_MATRIX.md). Task 07 implemented Phase 05.2 in isolation. The [database notes](DATABASE.md#mydiary-phase-052-additive-model) describe the migrations, default-closed v2 writes, and compatibility gates. Phase 05.3 requires separate approval.
+Phase 05.1 produced the [record mapping](MYDIARY_MIGRATION_MAPPING.md) and [verification matrix and fixtures](MYDIARY_VERIFICATION_MATRIX.md). Task 07 implemented Phase 05.2 in isolation. The [database notes](DATABASE.md#mydiary-phase-052-additive-model) describe the migrations, default-closed v2 writes, and compatibility gates. Task 08 implemented the daily notebook as a [loopback-only preview](TESTING.md#mydiary-phase-053-browser-rehearsal). Phase 05.4 requires separate approval.
 
 ## 1. Current implementation and gaps
 
@@ -146,4 +146,4 @@ Use fictional records for all write and failure testing. Production checks after
 
 ## Recommended next task
 
-Review the isolated Phase 05.2 result and approve Phase 05.3 separately before wiring the online notebook to the new database interfaces. Keep production read-only with respect to myDiary while resolving ambiguous purchase bases, undated purchases, and category placements. The existing app continues to use the legacy model.
+Review the fictional Phase 05.3 preview and approve Phase 05.4 separately before implementing the full Home, PWA and administrative Settings work. Resolve ambiguous purchase bases, undated purchases, and category placements before any separately approved production backfill. The deployed app continues to use the legacy model.

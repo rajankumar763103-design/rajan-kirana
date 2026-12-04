@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary Task 08 | Phase 05.3 daily notebook preview complete 2026-12-05
+
+- Added the isolated online notebook with shared product rows, global name/unit/alias search, category preselection and multiple placements, minimal creation, one-tap rate entry, exact MRP preview, purchase history, corrections, and confirmed owner/admin archival. Successful saves return to the previous query and scroll position.
+- Passed the fictional browser rehearsal at 320, 360, and 390 px, including sign-in and signed-out checks, independent rates, backdates, stale writes, retained inputs, and archive. Captured six fictional screenshots outside the repository. The existing SQL suites, formatted source, lint, type-check, and isolated production build passed.
+- The online notebook preview only accepts an explicitly configured loopback fixture. No hosted data or settings were accessed. The Home redesign, installed PWA and administrative Settings work remain in Phase 05.4, which requires separate approval. [Preview and test instructions](TESTING.md#mydiary-phase-053-browser-rehearsal)
+
 ## myDiary Task 07 | Phase 05.2 isolated rehearsal complete 2026-12-05
 
 - Added the independent entry model, permanent categories and folders, placement rules, dated purchase history, and administrative archive and restore. V2 writes default closed. The separate legacy backfill keeps original rows intact and flags uncertain bases and placements.

@@ -71,6 +71,7 @@ export function DiaryBridge({
 }) {
   const pathname = usePathname();
   useEffect(() => {
+    if (pathname === "/mydiary" || pathname.startsWith("/mydiary/")) return;
     try {
       localStorage.setItem("rajan-diary-language", language);
     } catch {

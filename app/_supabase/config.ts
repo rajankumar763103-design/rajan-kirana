@@ -5,3 +5,24 @@ export function getSupabaseConfig() {
   if (!url || !publishableKey?.startsWith("sb_publishable_")) return null;
   return { url, publishableKey };
 }
+
+export function notebookPreviewEnabled() {
+  if (process.env.MYDIARY_PREVIEW !== "1") return false;
+  try {
+    const config = getSupabaseConfig();
+    const url = config && new URL(config.url);
+    return Boolean(
+      url &&
+      url.protocol === "http:" &&
+      url.hostname === "127.0.0.1" &&
+      url.port &&
+      url.pathname === "/" &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash,
+    );
+  } catch {
+    return false;
+  }
+}

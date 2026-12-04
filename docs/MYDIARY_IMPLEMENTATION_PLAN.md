@@ -1,8 +1,10 @@
 # myDiary implementation plan
 
-**Task 05 · 2026-12-04 · Proposed, awaiting owner approval**
+**Task 05 · 2026-12-04 · Approved in Task 06**
 
 The [myDiary specification](MYDIARY_SPEC.md) sets the requirements. This plan extends the existing system in stages. The reviewed source baseline is `1fa4f3d`, with the separate local Node.js setup note in progress. Prior runtime checks passed on Node.js 24, and the owner session reached the catalogue and admin pages. Findings below are from the tracked source and prior verification. No production catalogue records were read for this plan.
+
+Phase 05.1 produced the [record mapping](MYDIARY_MIGRATION_MAPPING.md) and [verification matrix and fixtures](MYDIARY_VERIFICATION_MATRIX.md). Phase 05.2 requires separate approval.
 
 ## 1. Current implementation and gaps
 
@@ -144,4 +146,4 @@ Use fictional records for all write and failure testing. Production checks after
 
 ## Recommended next task
 
-Approve Phase 05.1 only. Use fictional data to agree the record-level mapping and isolated acceptance fixtures. Resolve ambiguous purchase bases, historical dates, and category placements before writing a migration.
+Review the Phase 05.1 mapping and its open decisions, then approve Phase 05.2 separately if the isolated implementation should begin. Confirm the treatment of ambiguous purchase bases, undated purchases and category placements before writing a migration.

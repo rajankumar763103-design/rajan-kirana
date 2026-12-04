@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary Task 06 | Phase 05.1 preparation complete 2026-12-04
+
+- Checkpointed the approved requirements, plan and environment progress on `codex/mydiary-simplification`, based on stable `main` at `1fa4f3d`.
+- Completed the [migration mapping](MYDIARY_MIGRATION_MAPPING.md) and [verification matrix](MYDIARY_VERIFICATION_MATRIX.md), including the requirements comparison and twelve fictional cases. No application implementation, migration or production data work was performed. Phase 05.2 requires separate approval.
+
 ## Local development environment | 2026-12-04
 
 - Installed Node.js 24.23.0 and its bundled npm 11.21.3 in the owner’s user directory after verifying the official Apple Silicon archive checksum. User-level zsh hooks select this runtime in the Rajan Kirana checkout and its subdirectories. Fresh Codex shells and terminal login shells picked up Node 24 in the checkout, and Homebrew Node 25 remained active outside it.

@@ -2,6 +2,8 @@
 
 Rajan Kirana is a wholesale and retail kirana shop on Main Road, Bhupatti Chowk, Madhubani, Bihar, India. The shop currently works on pen and paper. This project will gradually digitise its product catalogue and purchase-rate diary.
 
+For the next development stage, see the [myDiary requirements](docs/MYDIARY_SPEC.md) and [implementation plan](docs/MYDIARY_IMPLEMENTATION_PLAN.md). The myDiary requirements take precedence where they conflict with the earlier product requirements below.
+
 ## Version 1
 
 - Browse colourful categories and search as you type using Hinglish, Hindi, brand names and local spellings.

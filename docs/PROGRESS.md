@@ -1,5 +1,15 @@
 # Progress
 
+## Local development environment | 2026-12-04
+
+- Installed Node.js 24.23.0 and its bundled npm 11.21.3 in the owner’s user directory after verifying the official Apple Silicon archive checksum. User-level zsh hooks select this runtime in the Rajan Kirana checkout and its subdirectories. Fresh Codex shells and terminal login shells picked up Node 24 in the checkout, and Homebrew Node 25 remained active outside it.
+- Verified all 17 direct dependencies against the lockfile and loaded the installed Next.js and Tailwind native packages. All five backup CSV and offline diary tests passed. Both npm versions reported the same two existing optional-package notices. The installed project dependencies were preserved.
+
+## myDiary Task 05 | Requirements and planning complete 2026-12-04
+
+- Recorded the [myDiary requirements](MYDIARY_SPEC.md) as the specification for the next development stage and documented the [incremental implementation plan](MYDIARY_IMPLEMENTATION_PLAN.md), including migration mapping, pricing history, offline and CSV compatibility, backup, and rollback.
+- The next development task requires approval of Phase 05.1 to review mapping rules, isolated fixtures, and unresolved legacy data decisions. The release checkpoint at the end of this file describes the existing release.
+
 ## Phase 10 | Production sign-in restored, owner acceptance pending 2026-12-03
 
 - Verified the linked production project and captured read-only fingerprints for products, variants, verified MRPs, purchase rates, history and memberships. The dry run identified only the expected Phase 09 CSV migration.

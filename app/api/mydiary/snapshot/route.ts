@@ -1,15 +1,13 @@
 import { createClient } from "../../../_supabase/server";
-import {
-  getSupabaseConfig,
-  notebookPreviewEnabled,
-} from "../../../_supabase/config";
+import { getSupabaseConfig } from "../../../_supabase/config";
+import { notebookMode } from "../../../_supabase/notebook";
 import { snapshotScope } from "../../../mydiary/_lib/scope";
 
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const failure = (status: number) => Response.json(null, { status, headers });
 
 export async function GET() {
-  if (!notebookPreviewEnabled()) return failure(404);
+  if ((await notebookMode()).kind === "disabled") return failure(404);
   const config = getSupabaseConfig();
   const db = await createClient();
   if (!config || !db) return failure(503);

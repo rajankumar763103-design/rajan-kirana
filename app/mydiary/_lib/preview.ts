@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireMember } from "../../_catalogue/access";
-import { notebookPreviewEnabled } from "../../_supabase/config";
+import { notebookMode } from "../../_supabase/notebook";
 
 export async function notebookMember() {
-  if (!notebookPreviewEnabled()) notFound();
+  if ((await notebookMode()).kind === "disabled") notFound();
   return requireMember();
 }

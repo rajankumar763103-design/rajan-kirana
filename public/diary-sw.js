@@ -1,5 +1,5 @@
 /* Update this version whenever an offline app asset changes. */
-const cacheKey = "rajan-diary-shell-9.4";
+const cacheKey = "rajan-diary-shell-9.5";
 const files = [
   "/diary.html",
   "/diary.css",
@@ -19,11 +19,18 @@ const files = [
 
 self.addEventListener("install", (event) =>
   event.waitUntil(
-    caches
-      .open(cacheKey)
-      .then((cache) =>
-        cache.addAll(files.map((url) => new Request(url, { cache: "reload" }))),
+    caches.open(cacheKey).then((cache) =>
+      cache.addAll(
+        files.map(
+          (url) =>
+            new Request(url, {
+              cache: "reload",
+              credentials: "omit",
+              redirect: "error",
+            }),
+        ),
       ),
+    ),
   ),
 );
 self.addEventListener("activate", (event) =>
@@ -44,22 +51,27 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (
     request.mode === "navigate" &&
-    (/^\/mydiary(?:\/|$)/.test(url.pathname) ||
-      (url.pathname === "/diary.html" &&
-        url.searchParams.get("notebook") === "1"))
+    (/^\/mydiary(?:\/|$)/.test(url.pathname) || url.pathname === "/diary.html")
   ) {
+    const legacy =
+      url.pathname === "/diary.html" &&
+      url.searchParams.get("notebook") !== "1";
+    // A navigation may promote an installed legacy app. Precaching stays anonymous.
     event.respondWith(
       (async () => {
         try {
           const response = await fetch(request);
           if (response.status < 500) return response;
         } catch {
-          /* Keep the last authorized offline view available. */
+          /* The authorized offline shell can handle a transport failure. */
         }
         return (
-          (await caches.match("/mydiary-offline.html", {
-            cacheName: cacheKey,
-          })) ?? Response.error()
+          (await caches.match(
+            legacy ? "/diary.html" : "/mydiary-offline.html",
+            {
+              cacheName: cacheKey,
+            },
+          )) ?? Response.error()
         );
       })(),
     );

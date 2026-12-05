@@ -1,5 +1,11 @@
 # Testing
 
+## myDiary hosted route mode
+
+Run `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/mydiary-notebook-mode.test.mjs` for the mode matrix, build seal, and worker precache and denial checks. The browser harness supports `--hosted-routes` and `--local-routes` in place of `--phase05` for the focused route tests. The hosted-mode fixture uses the production-build metadata and a fictional canonical host, and intercepts the Supabase client transport to use only the disposable loopback provider. It verifies an untrusted host is denied, anonymous and inactive users cannot read private snapshots or CSV, authorized roles can read, the closed v2 database gate refuses edits, and an installed legacy launch promotes without putting private pages in Cache Storage.
+
+This fixture does not exercise the Netlify adapter, live Supabase Auth, PostgREST or managed recovery. See the [release checklist](MYDIARY_RELEASE_CHECKLIST.md) for those acceptance gates.
+
 ## myDiary native PostgreSQL 17 safety rehearsal
 
 Use an installed PostgreSQL 17 server and matching client binaries on the Mac. Pass the absolute binary directory. The script starts a new trust-authenticated cluster with a private Unix socket and no TCP listener. Every command names the fixture socket and database explicitly. The script stops the cluster, detaches the encrypted image, and removes its temporary directory when finished.

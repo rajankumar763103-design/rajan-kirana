@@ -6,7 +6,7 @@ import { getLanguage, messages } from "./_catalogue/language";
 import { shopAccess } from "./_catalogue/access";
 import { MainNav } from "./_catalogue/navigation";
 import { DiaryBridge } from "./_offline/bridge";
-import { notebookPreviewEnabled } from "./_supabase/config";
+import { notebookMode } from "./_supabase/notebook";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: text.shopName, template: `%s | ${text.shopName}` },
     description: text.description,
-    manifest: "/diary.webmanifest",
+    manifest:
+      (await notebookMode()).kind === "hosted"
+        ? "/mydiary.webmanifest"
+        : "/diary.webmanifest",
   };
 }
 
@@ -23,7 +26,11 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [language, member] = await Promise.all([getLanguage(), shopAccess()]);
+  const [language, member, mode] = await Promise.all([
+    getLanguage(),
+    shopAccess(),
+    notebookMode(),
+  ]);
   const text = messages[language];
   return (
     <html lang={language}>
@@ -33,7 +40,7 @@ export default async function RootLayout({
         </a>
         <DiaryBridge language={language} member={member.status === "active"} />
         <SiteHeader language={language} />
-        {member.status === "active" && notebookPreviewEnabled() && (
+        {member.status === "active" && mode.kind !== "disabled" && (
           <div className="site-width notebook-preview-link">
             <Link href="/mydiary">Search myDiary products</Link>
           </div>

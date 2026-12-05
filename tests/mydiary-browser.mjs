@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import console from "node:console";
-import { cp, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { once } from "node:events";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { createServer as httpServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import process from "node:process";
@@ -27,7 +28,11 @@ const { chromium } = createRequire(join(playwright, "package.json"))(
 );
 const root = fileURLToPath(new URL("../", import.meta.url));
 const buildDir = await mkdtemp(join(tmpdir(), "mydiary-browser-"));
-let server, browser, fixture;
+let server, browser, fixture, front;
+const hosted = mode === "--hosted-routes";
+const fixtureSite = "https://notebook.fixture.invalid";
+const fixtureProject = "https://abcdefghijklmnopqrst.supabase.co";
+const fixtureSiteId = "10000000-0000-4000-8000-000000000001";
 
 function start(args, env, stdio = "inherit") {
   return spawn(
@@ -76,6 +81,42 @@ async function buildAndStart() {
     NEXT_PUBLIC_SUPABASE_URL: fixture.url,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: previewKey,
   });
+  if (hosted) {
+    // Keep a real hosted-style URL in the app, while forcing every provider call
+    // to the disposable loopback Auth/Data fixture before it reaches the network.
+    const hook = join(buildDir, "fixture-fetch.cjs");
+    await writeFile(
+      hook,
+      [
+        "const forward = globalThis.fetch;",
+        "globalThis.fetch = (input, init) => {",
+        "  const req = new Request(input, init);",
+        "  const url = new URL(req.url);",
+        "  if (url.origin === " + JSON.stringify(fixtureProject) + ") {",
+        "    return forward(new Request(" +
+          JSON.stringify(fixture.url) +
+          " + url.pathname + url.search, req));",
+        "  }",
+        '  if (url.hostname !== "127.0.0.1") throw new Error("Non-fixture network request");',
+        "  return forward(req);",
+        "};",
+      ].join("\n"),
+    );
+    delete env.MYDIARY_PREVIEW;
+    Object.assign(env, {
+      NETLIFY: "true",
+      CONTEXT: "production",
+      MYDIARY_HOSTED: "1",
+      MYDIARY_HOSTED_SITE_URL: fixtureSite,
+      MYDIARY_HOSTED_SUPABASE_URL: fixtureProject,
+      MYDIARY_HOSTED_NETLIFY_SITE_ID: fixtureSiteId,
+      SHOP_APP_URL: fixtureSite,
+      URL: fixtureSite,
+      SITE_ID: fixtureSiteId,
+      NEXT_PUBLIC_SUPABASE_URL: fixtureProject,
+      NODE_OPTIONS: "--require=" + hook,
+    });
+  }
   const build = start(["build", "--webpack"], env);
   const [exit] = await once(build, "exit");
   assert.equal(exit, 0);
@@ -1220,9 +1261,159 @@ async function exerciseCsv(base) {
   );
 }
 
+async function hostedFront(base) {
+  const upstream = new URL(base);
+  const approvedHost = new URL(fixtureSite).host;
+  front = httpServer((incoming, outgoing) => {
+    const headers = { ...incoming.headers, host: approvedHost };
+    delete headers["x-forwarded-host"];
+    if (headers.origin === "http://" + incoming.headers.host)
+      headers.origin = fixtureSite;
+    const request = httpRequest(
+      {
+        hostname: upstream.hostname,
+        port: upstream.port,
+        path: incoming.url,
+        method: incoming.method,
+        headers,
+      },
+      (response) => {
+        const responseHeaders = { ...response.headers };
+        if (responseHeaders.location?.startsWith(fixtureSite + "/")) {
+          responseHeaders.location = responseHeaders.location.slice(
+            fixtureSite.length,
+          );
+        }
+        outgoing.writeHead(response.statusCode, responseHeaders);
+        response.pipe(outgoing);
+      },
+    );
+    request.on("error", () => outgoing.writeHead(502).end());
+    incoming.pipe(request);
+  });
+  front.listen(0, "127.0.0.1");
+  await once(front, "listening");
+  return "http://127.0.0.1:" + front.address().port;
+}
+
+async function exerciseHostedRoutes(base) {
+  const spoofed = await fetch(base + "/mydiary/home?notebook=1", {
+    headers: { "x-forwarded-host": new URL(fixtureSite).host },
+    redirect: "manual",
+  });
+  assert.equal(spoofed.status, 404);
+  assert.match(spoofed.headers.get("cache-control"), /private, no-store/);
+  const addressed = await hostedFront(base);
+  for (const endpoint of ["/api/mydiary/csv", "/api/mydiary/snapshot"]) {
+    const denial = await fetch(addressed + endpoint);
+    assert.equal(denial.status, 401);
+    assert.match(denial.headers.get("cache-control"), /private, no-store/);
+  }
+  const shell = await fetch(addressed + "/diary.html", { redirect: "manual" });
+  assert.equal(shell.status, 200);
+  assert.match(await shell.text(), /diary\.mjs/);
+  const launch = await fetch(addressed + "/diary.html?notebook=1", {
+    redirect: "manual",
+  });
+  assert.equal(launch.status, 307);
+  assert.equal(launch.headers.get("location"), "/mydiary/home");
+  assert.match(launch.headers.get("cache-control"), /private, no-store/);
+
+  await fixture.db.exec(
+    "update private.diary_write_control set enabled=false; update private.diary_legacy_write_control set fenced=true;",
+  );
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(addressed + "/diary.html");
+  await page.waitForURL("**/sign-in");
+  await signIn(page, addressed, "owner");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.goto(addressed + "/");
+  await page.waitForURL("**/mydiary/home");
+  await page.goto(addressed + "/diary.html");
+  await page.waitForURL("**/mydiary/home");
+  const original = await page.evaluate(async () => {
+    const cache = await caches.open("rajan-diary-shell-9.5");
+    return (await cache.match("/diary.html"))?.text();
+  });
+  assert.match(original, /diary\.mjs/);
+  assert.equal(
+    (await context.request.get(addressed + "/api/mydiary/csv")).status(),
+    200,
+  );
+  assert.equal(
+    (await context.request.get(addressed + "/api/mydiary/snapshot")).status(),
+    200,
+  );
+  await page.goto(addressed + "/mydiary/new?place=rashan");
+  await page
+    .getByLabel("Product name", { exact: false })
+    .fill("Fictional hosted fence");
+  await page.getByLabel("Unit", { exact: true }).fill("crate");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "read-only" }).waitFor();
+
+  await context.clearCookies();
+  await signIn(page, addressed, "staff");
+  assert.equal(
+    (await context.request.get(addressed + "/api/mydiary/csv")).status(),
+    403,
+  );
+  assert.equal(
+    (await context.request.get(addressed + "/api/mydiary/snapshot")).status(),
+    200,
+  );
+  await context.clearCookies();
+  await signIn(page, addressed, "admin");
+  assert.equal(
+    (await context.request.get(addressed + "/api/mydiary/csv")).status(),
+    200,
+  );
+  for (const account of ["outsider", "disabled"]) {
+    await context.clearCookies();
+    await page.goto(addressed + "/sign-in");
+    await page
+      .locator('input[type="email"]')
+      .fill(account + "@fixture.invalid");
+    await page.locator('input[type="password"]').fill(previewPassword);
+    await page.locator('main button[type="submit"]').click();
+    await page.waitForURL("**/staff");
+    assert.equal(
+      (await context.request.get(addressed + "/api/mydiary/snapshot")).status(),
+      403,
+    );
+    assert.equal(
+      (await context.request.get(addressed + "/api/mydiary/csv")).status(),
+      403,
+    );
+  }
+  await context.close();
+  console.log(
+    "PASS: hosted-mode origin, private APIs, legacy PWA launch, public shell cache, membership and closed write gate (fictional)",
+  );
+}
+
+async function exerciseLoopbackRoutes(base) {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const page = await context.newPage();
+  await signIn(page, base, "owner");
+  await page.goto(base + "/");
+  await page.waitForURL("**/mydiary/home");
+  const legacy = await page.goto(base + "/diary.html");
+  assert.equal(legacy.status(), 200);
+  assert.equal(new URL(page.url()).pathname, "/diary.html");
+  await page.goto(base + "/diary.html?notebook=1");
+  await page.waitForURL("**/mydiary/home");
+  await context.close();
+  console.log("PASS: loopback sign-in, root, legacy shell and v2 start URL");
+}
+
 try {
   await mkdir(output, { recursive: true });
-  fixture = await startPreviewDatabase(pglite);
+  fixture = await startPreviewDatabase(pglite, { hostedRoles: hosted });
   const base = await buildAndStart();
   if (mode === "--serve") {
     console.log("Owner preview:", base + "/mydiary/home");
@@ -1238,17 +1429,24 @@ try {
       headless: true,
       chromiumSandbox: true,
     });
-    const approvedOilRow = await exercise(base);
-    if (mode === "--phase04" || mode === "--phase05")
-      await exerciseHome(base, approvedOilRow);
-    if (mode === "--phase05") await exerciseCsv(base);
-    console.log("Fictional screenshots saved in", output);
+    if (hosted) {
+      await exerciseHostedRoutes(base);
+    } else if (mode === "--local-routes") {
+      await exerciseLoopbackRoutes(base);
+    } else {
+      const approvedOilRow = await exercise(base);
+      if (mode === "--phase04" || mode === "--phase05")
+        await exerciseHome(base, approvedOilRow);
+      if (mode === "--phase05") await exerciseCsv(base);
+      console.log("Fictional screenshots saved in", output);
+    }
   }
 } catch (error) {
   console.error(error.stack, error.where ?? "");
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
+  if (front) await new Promise((resolve) => front.close(resolve));
   if (server && server.exitCode === null && !server.signalCode) {
     server.kill("SIGTERM");
     await once(server, "exit");

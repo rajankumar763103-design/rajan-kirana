@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary hosted route release candidate 2026-12-05
+
+- Added a server-side hosted opt-in with a Netlify production build seal and matching site ID, canonical host, recovery origin and Supabase project origin. Loopback preview still works. The user session, membership, roles, RLS and database write fences remain authoritative. Legacy PWA navigation can move to v2 while precaching stays public.
+- Passed the focused browser build and route tests with fictional data and the isolated mode and worker tests. Managed Supabase and Netlify adapter acceptance remain pending. Management metadata showed one active project. The Free cap leaves at most one additional active project for staging and recovery work. No new resources were created. [Production cutover checklist](MYDIARY_RELEASE_CHECKLIST.md)
+
 ## myDiary native pre-production safety checks 2026-12-05
 
 - Prepared the [production release checklist](MYDIARY_RELEASE_CHECKLIST.md), covering the migration order, verified backups, reconciliation, hosted guards, managed Supabase acceptance and rollback before or after v2 writes. No production connection was used.

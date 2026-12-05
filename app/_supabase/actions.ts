@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "./server";
-import { notebookPreviewEnabled } from "./config";
+import { notebookMode } from "./notebook";
 
 export async function signIn(formData: FormData) {
   const email = formData.get("email");
@@ -27,7 +27,7 @@ export async function signIn(formData: FormData) {
   });
   if (error) redirect("/sign-in?error=credentials");
   redirect(
-    notebookPreviewEnabled()
+    (await notebookMode()).kind !== "disabled"
       ? "/mydiary/home?session=ready"
       : "/diary.html?session=ready",
   );

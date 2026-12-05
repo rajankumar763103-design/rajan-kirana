@@ -1,33 +1,37 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  getSupabaseConfig,
-  notebookPreviewEnabled,
-} from "./app/_supabase/config";
+import { getSupabaseConfig } from "./app/_supabase/config";
+import { notebookModeForHost } from "./app/_supabase/notebook";
+
+const noStore = { "Cache-Control": "private, no-store" };
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (
-    path === "/diary.html" &&
-    request.nextUrl.searchParams.get("notebook") === "1" &&
-    notebookPreviewEnabled()
-  ) {
-    return NextResponse.redirect(new URL("/mydiary/home", request.url), {
-      headers: { "Cache-Control": "private, no-store" },
-    });
+  const mode = notebookModeForHost(request.headers.get("host"));
+  if (path === "/diary.html") {
+    const notebookLaunch = request.nextUrl.searchParams.get("notebook") === "1";
+    const legacyNavigation =
+      request.headers.get("sec-fetch-mode") === "navigate";
+    if (
+      request.method === "GET" &&
+      ((mode.kind === "hosted" && (notebookLaunch || legacyNavigation)) ||
+        (mode.kind === "preview" && notebookLaunch))
+    ) {
+      const origin =
+        mode.kind === "hosted" ? mode.siteOrigin : request.nextUrl.origin;
+      return NextResponse.redirect(new URL("/mydiary/home", origin), {
+        headers: { ...noStore, Vary: "Sec-Fetch-Mode" },
+      });
+    }
+    return NextResponse.next({ headers: { Vary: "Sec-Fetch-Mode" } });
   }
-  if (path === "/diary.html") return NextResponse.next();
   if (
     (path === "/mydiary" ||
       path.startsWith("/mydiary/") ||
-      path === "/api/mydiary/snapshot" ||
-      path === "/api/mydiary/csv") &&
-    !notebookPreviewEnabled()
+      path.startsWith("/api/mydiary/")) &&
+    mode.kind === "disabled"
   ) {
-    return new NextResponse(null, {
-      status: 404,
-      headers: { "Cache-Control": "private, no-store" },
-    });
+    return new NextResponse(null, { status: 404, headers: noStore });
   }
   let response = NextResponse.next({ request });
   const config = getSupabaseConfig();
@@ -74,7 +78,6 @@ export const config = {
     "/staff/:path*",
     "/mydiary/:path*",
     "/diary.html",
-    "/api/mydiary/snapshot",
-    "/api/mydiary/csv",
+    "/api/mydiary/:path*",
   ],
 };

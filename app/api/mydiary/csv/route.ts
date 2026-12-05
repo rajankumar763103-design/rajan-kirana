@@ -1,6 +1,6 @@
 import { shopAccess } from "../../../_catalogue/access";
 import { writeTable } from "../../../_backup/csv";
-import { notebookPreviewEnabled } from "../../../_supabase/config";
+import { notebookMode } from "../../../_supabase/notebook";
 import { columns, type CsvRow } from "../../../mydiary/_csv/format";
 import { shopToday } from "../../../mydiary/_lib/model";
 
@@ -11,7 +11,7 @@ const headers = {
 };
 
 export async function GET(request: Request) {
-  if (!notebookPreviewEnabled())
+  if ((await notebookMode()).kind === "disabled")
     return new Response(null, { status: 404, headers });
   const member = await shopAccess();
   if (member.status === "signed-out")

@@ -1,5 +1,16 @@
+import process from "node:process";
+
 export default {
   agentRules: false,
+  // Netlify's deploy context is build metadata, not a Functions runtime variable.
+  env: {
+    MYDIARY_NETLIFY_PRODUCTION_BUILD:
+      process.env.NETLIFY === "true" &&
+      process.env.CONTEXT === "production" &&
+      !process.env.NETLIFY_PREVIEW_SERVER
+        ? "1"
+        : "0",
+  },
   async headers() {
     return [
       {

@@ -228,7 +228,10 @@ async function seed(db, owner, staff) {
   return { ids, folder, rakesh };
 }
 
-export async function startPreviewDatabase(packageDir) {
+export async function startPreviewDatabase(
+  packageDir,
+  { hostedRoles = false } = {},
+) {
   assert(isAbsolute(packageDir), "Pass an existing PGlite package path");
   const require = createRequire(join(packageDir, "package.json"));
   const { PGlite } = require("@electric-sql/pglite");
@@ -254,11 +257,23 @@ export async function startPreviewDatabase(packageDir) {
     const seeded = await seed(db, owner, staff);
     const accounts = new Map();
     const secret = randomUUID();
-    for (const [name, id] of [
+    const users = [
       ["owner", owner],
       ["staff", staff],
       ["outsider", randomUUID()],
-    ]) {
+    ];
+    if (hostedRoles) {
+      for (const role of ["admin", "disabled"]) {
+        const id = randomUUID();
+        await db.query("insert into auth.users values ($1)", [id]);
+        await db.query(
+          "insert into public.shop_members (user_id,role,disabled_at) values ($1,$2,case when $2='staff' then now() end)",
+          [id, role === "admin" ? "admin" : "staff"],
+        );
+        users.push([role, id]);
+      }
+    }
+    for (const [name, id] of users) {
       const email = name + "@fixture.invalid";
       const user = {
         id,

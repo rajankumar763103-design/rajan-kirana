@@ -1,4 +1,4 @@
-/* global fetch, AbortSignal, document, innerWidth, window, navigator, caches, getComputedStyle */
+/* global Buffer, fetch, AbortSignal, document, innerWidth, window, navigator, caches, getComputedStyle */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import console from "node:console";
@@ -1100,6 +1100,126 @@ async function exerciseHome(base, approvedOilRow) {
   );
 }
 
+async function exerciseCsv(base) {
+  const signedOut = await fetch(base + "/api/mydiary/csv");
+  assert.equal(signedOut.status, 401);
+  assert.match(signedOut.headers.get("cache-control"), /no-store/);
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 844 },
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const target = base + "/mydiary/settings/import-export";
+  await signIn(page, base, "staff");
+  assert.equal(
+    (await context.request.get(base + "/api/mydiary/csv")).status(),
+    403,
+  );
+  await page.goto(target);
+  assert.equal(await heading(page, "Import / Export").count(), 0);
+  await signIn(page, base, "owner");
+  await page.goto(target);
+  await heading(page, "Import / Export").waitFor();
+  const template = await context.request.get(
+    base + "/api/mydiary/csv?template=1",
+  );
+  assert.equal(template.status(), 200);
+  const header = (await template.text()).trim().split(",");
+  const makeCsv = (rows) =>
+    Buffer.from(
+      header.join(",") +
+        "\n" +
+        rows
+          .map((row) =>
+            header
+              .map((key) => '"' + (row[key] ?? "").replaceAll('"', '""') + '"')
+              .join(","),
+          )
+          .join("\n"),
+    );
+  const a = {
+    version: "2",
+    entry_key: "fictional-http-a",
+    name: "CSV Fixture Twin",
+    unit: "3 kg bag",
+    locations: "rashan|general",
+    mode: "direct",
+    direct_rate: "0",
+    purchase_date: "2025-10-09",
+  };
+  const b = {
+    version: "2",
+    entry_key: "fictional-http-b",
+    name: "CSV Fixture Twin",
+    unit: "3 kg bag",
+    locations: "mrp",
+    mode: "discount",
+    purchase_mrp: "499.95",
+    discount: "12.5",
+    purchase_date: "2025-10-09",
+  };
+  const file = page.getByLabel("CSV file");
+  const upload = (buffer) =>
+    file.setInputFiles({ name: "fictional.csv", mimeType: "text/csv", buffer });
+  const count = async () =>
+    (
+      await fixture.db.query(
+        "select count(*)::int n from public.diary_entries where display_name='CSV Fixture Twin'",
+      )
+    ).rows[0].n;
+  await upload(makeCsv([a, b]));
+  await page.getByRole("button", { name: "Preview CSV" }).click();
+  await status(page, "2 entries ready");
+  assert.equal(await count(), 0);
+  assert.equal(await noOverflow(page), undefined);
+  await screenshot(page, "csv-preview");
+  await page.getByRole("button", { name: "Import new entries" }).click();
+  await status(page, "Imported 2 entries");
+  assert.equal(await count(), 2);
+  const exported = await context.request.get(base + "/api/mydiary/csv");
+  assert.equal(exported.status(), 200);
+  assert.match(exported.headers()["cache-control"], /no-store/);
+  assert((await exported.text()).includes('"437.45625"'));
+  await upload(makeCsv([a, b]));
+  await page.getByRole("button", { name: "Preview CSV" }).click();
+  await page
+    .getByRole("alert")
+    .getByText("A key already belongs", { exact: false })
+    .first()
+    .waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Import new entries" }).count(),
+    0,
+  );
+  const legacy = Buffer.from(
+    "product_key,category,name_en,name_hi,brand_en,brand_hi,variant_key,variant_en,variant_hi,size,size_unit,base_unit,verified_mrp,verified_mrp_unit,mode,purchase_amount,purchase_mrp,discount,quantity,quantity_unit,packing,mahajan,calculated_rate\n" +
+      "http-legacy,rasan,Fictional Legacy,,,,piece,,,,,kg,,,direct,27,,,1,kg,,,27\n",
+  );
+  await upload(legacy);
+  await page.getByRole("button", { name: "Preview CSV" }).click();
+  await status(page, "1 entries ready");
+  await page
+    .getByText("Purchase dates will stay unknown.", { exact: false })
+    .waitFor();
+  await page.getByRole("button", { name: "Import new entries" }).click();
+  await status(page, "Imported 1 entries");
+  const legacyResult = (
+    await fixture.db.query(
+      "select amount::text,purchase_date from public.diary_catalogue where display_name='Fictional Legacy'",
+    )
+  ).rows[0];
+  assert.equal(Number(legacyResult.amount), 27);
+  assert.equal(legacyResult.purchase_date, null);
+  assert.deepEqual(pageErrors, []);
+  await context.close();
+  console.log(
+    "PASS: CSV access, v2 preview and import, replay denial, exact export and legacy conversion at 320 px",
+  );
+}
+
 try {
   await mkdir(output, { recursive: true });
   fixture = await startPreviewDatabase(pglite);
@@ -1119,7 +1239,9 @@ try {
       chromiumSandbox: true,
     });
     const approvedOilRow = await exercise(base);
-    if (mode === "--phase04") await exerciseHome(base, approvedOilRow);
+    if (mode === "--phase04" || mode === "--phase05")
+      await exerciseHome(base, approvedOilRow);
+    if (mode === "--phase05") await exerciseCsv(base);
     console.log("Fictional screenshots saved in", output);
   }
 } catch (error) {

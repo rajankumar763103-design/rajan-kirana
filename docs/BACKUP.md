@@ -1,5 +1,15 @@
 # Backup and recovery
 
+## myDiary v2 CSV
+
+Use **Settings → Import / Export** as owner or admin. Downloads are private and include one active independent entry per row. Use **Download v2 template** for new entries. Select the UTF-8 CSV, choose **Preview CSV**, and check the counts, sample and any reported issues before selecting **Import new entries**. The same file and folder revisions must still match. A rejected row cancels the complete batch. Existing or archived keys are protected even when a name or unit changes.
+
+- Use `version=2` and a stable, unique lowercase `entry_key` for each independent entry. A UUID or a key such as `shop-entry-001` works. Same-name and same-unit entries are allowed and receive a review hint. Keep the same key on subsequent copies to prevent replay.
+- Keep free-text units and names as entered. Use stable category keys from the Settings page, such as `rashan` or `mrp/<folder-uuid>`, with `|` between placements. A custom folder UUID must exist in the target. If it differs, review and map it explicitly before importing. Set `rakesh_confirmed=true` only for genuinely confirmed items in that folder. Aliases are a JSON list of strings. A size must travel with its unit.
+- Use a plain decimal rate, including explicit zero. For a dated purchase, enter its date as `YYYY-MM-DD` and supply `mode=direct` with `direct_rate`, or `mode=discount` with `purchase_mrp` and `discount`. Leave `current_rate` blank to calculate it, or supply the exact unrounded value as a check. Leave unknown rates and dates blank. When an existing rate is known but its date is unknown, it can be a legacy observation. The optional `legacy_rate_at` records the historic update time, and the observed rate never gets an invented purchase date. `verified_mrp` and `remembered_mrp` have separate meanings from a particular purchase's MRP.
+- v1 conversion is available in the same preview. It follows the approved category map, creates one entry per variant or variantless product, keeps names and applicable labels as aliases, and leaves purchase dates unknown. Review a row separately if its recorded quantity is other than one in the base unit, its packing or supplier field is populated, or its verified MRP is in another unit. Keep the original legacy file and the existing legacy CSV workflow. The converter maps the old MRP category to the main MRP category and requires separate confirmation before assigning a product to Rakesh Masala.
+- The export represents the active catalogue and effective pricing at export time. Full purchase and correction history, archived records, original legacy evidence, membership, functions, grants, and migration history require a full database backup. The import limit is 750 KB and 2,000 data rows. Split larger uploads into independently reviewed batches.
+
 ## Daily-use CSV
 
 In **Settings → Backup and CSV**, owner and admin can download the active catalogue. The UTF-8 CSV has a byte-order mark for Excel and includes product and variant fields, the primary verified MRP and its unit, purchase mode, amount, discount, quantity, packing and Mahajan. The calculated-rate column is a display check. For full history, archived records, aliases, memberships, and all legacy prices, keep a database backup. [Microsoft guidance on UTF-8 CSV](https://support.microsoft.com/en-us/office/opening-csv-utf-8-files-correctly-in-excel-8a935af5-3416-4edd-ba7e-3dfd2bc4a032)
@@ -45,6 +55,8 @@ python3 scripts/backup-encrypted-macos.py
 
 Keep a strong, unique backup recovery passphrase in the owner’s password manager. Enter that passphrase at the disk-image prompts and the existing Supabase database password at the PostgreSQL prompt. The helper creates an AES-256 disk image in `~/RajanKiranaBackups`, writes the dump inside it, ejects and reopens it read-only, checks the internal checksum and required tables, and reads the entire archive. It records and verifies a separate checksum for the encrypted image.
 
+After the v2 schema is present, use `--require-mydiary` for a cutover or incident backup. It requires the full v2 inventory, including import keys, mapping, write controls, sequences and recovery-critical RPCs. With the flag omitted, a legacy-only dump still works, and a dump containing any v2 table is checked for the complete v2 inventory.
+
 Copy the pair of files, `.sparseimage` and `.sparseimage.sha256`, to a second private location. Keep the passphrase separate. To recover, verify the image checksum, then open the image read-only on the trusted Mac with the saved passphrase. Verify the archive checksum inside it and follow the isolated restore drill. The owner runs this backup manually.
 
 The current workspace uses the Git-ignored Supabase root CA in `supabase/.temp/backup-root.crt`. For a new machine or a certificate rotation, obtain the current CA in the linked project’s **Database → SSL Configuration** and pass its path in `PGSSLROOTCERT`. Keep verified TLS enabled. [Supabase SSL configuration](https://supabase.com/docs/guides/platform/ssl-enforcement)
@@ -63,6 +75,12 @@ pg_restore --dbname=rajan_restore_drill \
 Before restoring an archive, verify its checksum. Compare catalogue, purchase and legacy values, archived rows, rate history, membership relationships, functions and RLS. In a managed Supabase replacement project, provider-owned Auth and extension objects already exist. Rehearse the supported logical-restore procedure on a new project with the recovered app schemas and Auth data, or get help from the maintainer for the archive selection and ACLs. Preserve migration history separately if using the CLI procedure. Test fresh sign-in and reset application credentials before pointing any staff phone at the new project. [Supabase logical backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
 
 The native restore drill in Phase 09 uses fictional records. Recovery to a replacement managed Supabase project also requires checking provider-managed Auth, SMTP, API keys and platform settings. Keep the source project intact until a replacement passes checks.
+
+## Phase 05.5 recovery rehearsal
+
+The fictional rehearsal puts a post-write PostgreSQL data-directory archive into a temporary AES-256 macOS disk image. It verifies the image digest, rejects a wrong passphrase, opens the image read-only, verifies the internal archive checksum and restores into a separate disposable database. Memberships, the migration ledger, the CSV import identifiers, archive state and purchase history are compared with the incident checkpoint. Use a post-write checkpoint when rolling back after v2 writes have started. A pre-cutover backup cannot contain the later entries or purchase events.
+
+The rehearsal uses embedded PostgreSQL and its data-directory archive. A native PostgreSQL 17 `pg_dump` / `pg_restore` drill on the expanded schema and managed Supabase restore remain release checks.
 
 ## Free automation decision
 

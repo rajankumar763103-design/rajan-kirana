@@ -1,5 +1,16 @@
 # Testing
 
+## myDiary Phase 05.5 CSV and recovery
+
+Run the isolated browser harness with `--phase05` instead of `--phase04` to include the owner/staff, export, preview, import, duplicate and legacy conversion checks. The route test uses the fixture Auth/Data API, PostgreSQL validation and a 320 px Chromium view.
+
+```sh
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/backup-csv.test.mjs tests/mydiary-csv.test.mjs
+node supabase/tests/rehearse-mydiary-recovery.mjs /absolute/path/to/existing/@electric-sql/pglite
+```
+
+The macOS recovery run uses only fictional data and a temporary AES-256 image. It verifies private CSV access, changed bytes, a late partial-insert failure and replay, then restores an encrypted incident checkpoint with post-cutover writes. It tests compatible reads and both write fences after restore. Native independent PostgreSQL lock sessions, native expanded-schema custom dump/restore, managed Supabase and owner phone acceptance are separate release checks.
+
 ## myDiary Phase 05.4 owner preview and rehearsal
 
 Use the Phase 05.3 loopback harness with `--phase04` for the combined regression, Home, Settings, service-worker and offline checks. Use `--serve` to keep a fresh fictional owner preview running on this Mac.

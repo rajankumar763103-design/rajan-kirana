@@ -26,6 +26,22 @@ REQUIRED_TABLES = (
     ("public", "shop_members"),
     ("supabase_migrations", "schema_migrations"),
 )
+MYDIARY_TABLES = (
+    *(('public', name) for name in ('diary_roots', 'diary_folders', 'diary_entries',
+                                    'diary_locations', 'diary_purchases')),
+    *(('private', name) for name in ('diary_approved_packs', 'diary_approved_rates',
+                                     'diary_approved_rakesh', 'diary_legacy_map',
+                                     'diary_write_control', 'diary_legacy_write_control',
+                                     'diary_csv_keys')),
+)
+MYDIARY_OBJECTS = (
+    'SEQUENCE SET public diary_locations_id_seq ',
+    'SEQUENCE SET public diary_purchases_id_seq ',
+    'FUNCTION public diary_csv_import(',
+    'FUNCTION public diary_csv_export(',
+    'FUNCTION public diary_record_purchase(',
+    'FUNCTION private diary_backfill(',
+)
 
 
 def image_command(args, passphrase=None):
@@ -94,7 +110,16 @@ def check_connection(env):
     print("Read-only connection check passed.")
 
 
-def verify_archive(mount, env):
+def missing_archive_items(toc, require_mydiary=False):
+    has_mydiary = require_mydiary or any(
+        f'TABLE DATA {schema} {table} ' in toc for schema, table in MYDIARY_TABLES
+    )
+    tables = REQUIRED_TABLES + (MYDIARY_TABLES if has_mydiary else ())
+    expected = tuple(f'TABLE DATA {schema} {table} ' for schema, table in tables)
+    return [item.strip() for item in expected + (MYDIARY_OBJECTS if has_mydiary else ()) if item not in toc]
+
+
+def verify_archive(mount, env, require_mydiary=False):
     directories = list(mount.glob("rajan-*"))
     if len(directories) != 1 or not (directories[0] / "database.dump").is_file():
         raise ValueError("The decrypted image does not contain one complete backup.")
@@ -102,9 +127,9 @@ def verify_archive(mount, env):
     subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"], cwd=backup, check=True)
     archive = backup / "database.dump"
     toc = subprocess.check_output(["pg_restore", "--list", archive], env=env, text=True)
-    for schema, table in REQUIRED_TABLES:
-        if f"TABLE DATA {schema} {table} " not in toc:
-            raise ValueError(f"The backup is missing required table data for {schema}.{table}.")
+    missing = missing_archive_items(toc, require_mydiary)
+    if missing:
+        raise ValueError(f"The backup is missing required archive items: {', '.join(missing)}.")
     subprocess.run(
         ["pg_restore", "--exit-on-error", "--file=/dev/null", archive], env=env, check=True
     )
@@ -115,6 +140,7 @@ def main():
     parser.add_argument(
         "--check-connection", action="store_true", help="Test the database login without creating a backup."
     )
+    parser.add_argument("--require-mydiary", action="store_true", help="Require the complete myDiary v2 archive inventory.")
     options = parser.parse_args()
     if sys.platform != "darwin" or not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise ValueError("Run the backup locally in the Mac Terminal.")
@@ -164,7 +190,7 @@ def main():
         print("Reopening the encrypted image read-only and checking its archive…", flush=True)
         image_command([*attach[:1], "-readonly", *attach[1:]], passphrase)
         mounted = True
-        verify_archive(mount, env)
+        verify_archive(mount, env, options.require_mydiary)
     finally:
         if mounted:
             image_command(["detach", mount])

@@ -20,7 +20,8 @@ export async function proxy(request: NextRequest) {
   if (
     (path === "/mydiary" ||
       path.startsWith("/mydiary/") ||
-      path === "/api/mydiary/snapshot") &&
+      path === "/api/mydiary/snapshot" ||
+      path === "/api/mydiary/csv") &&
     !notebookPreviewEnabled()
   ) {
     return new NextResponse(null, {
@@ -74,5 +75,6 @@ export const config = {
     "/mydiary/:path*",
     "/diary.html",
     "/api/mydiary/snapshot",
+    "/api/mydiary/csv",
   ],
 };

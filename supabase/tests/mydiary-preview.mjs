@@ -13,6 +13,8 @@ export const previewKey = "sb_publishable_mydiary_fictional_fixture";
 export const previewPassword = "fictional-preview-only";
 const rpcNames = new Set([
   "diary_browse",
+  "diary_csv_import",
+  "diary_csv_export",
   "diary_add_product",
   "diary_save_entry",
   "diary_record_purchase",
@@ -28,6 +30,7 @@ const rpcNames = new Set([
 ]);
 const tables = new Set([
   "shop_members",
+  "selling_units",
   "diary_roots",
   "diary_folders",
   "diary_catalogue",
@@ -347,7 +350,7 @@ export async function startPreviewDatabase(packageDir) {
             )
               throw new Error("Unsupported fixture RPC");
             const values = args.map(([key, value]) =>
-              key === "locations" || key === "changes"
+              key === "locations" || key === "changes" || key === "batch"
                 ? JSON.stringify(value)
                 : value,
             );

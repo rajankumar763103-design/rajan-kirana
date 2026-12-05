@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary Task 10 | Phase 05.5 isolated CSV and recovery complete 2026-12-05
+
+- Added owner/admin v2 CSV export, template, dry preview and append-only atomic import, with reviewed conversion of supported v1 rows. New entries keep their independent keys, exact prices, known or unknown dates, units, aliases and assignments. Existing history and archived identities are protected.
+- Passed formatting, lint, type checking, the isolated production build, ten unit tests, the existing SQL rehearsal and Chromium regression. CSV checks covered private access, formula protection, duplicate names, replay, changed input, and transaction rollback after a late insert failure.
+- Reopened an AES-256 image read-only and restored a fictional incident checkpoint into a fresh isolated database. Reconciled post-cutover CSV and staff rate writes, archive and history, permissions and migration ledger. Verified both write fences and the compatible read-only projection. Native independent-session concurrency and expanded-schema custom dump/restore remain unverified because only native client binaries are available. Managed restore and owner phone acceptance remain release checks. [Recovery guide](BACKUP.md#phase-055-recovery-rehearsal)
+
 ## myDiary Task 09.2 | Inline rate changes and simpler product entry 2026-12-05
 
 - Added inline direct and MRP rate editing with an explicit atomic batch save, pinned changed-item count, cancel, and drafts that follow in-app navigation. The database preserves the shop date, history, write gate and revision checks.

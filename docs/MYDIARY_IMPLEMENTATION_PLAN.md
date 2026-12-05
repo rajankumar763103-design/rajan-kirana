@@ -146,4 +146,4 @@ Use fictional records for all write and failure testing. Production checks after
 
 ## Recommended next task
 
-Review the fictional Phase 05.4 preview and the installed experience on the intended phones. Phase 05.5 covers v2 CSV and the recovery and compatibility rehearsal after approval. Resolve ambiguous purchase bases, undated purchases, and category placements before any separately approved production backfill. The deployed app continues to use the legacy model.
+Phase 05.5 completed the isolated CSV, encrypted incident recovery and write-fence rehearsal. Before requesting approval for Phase 05.6, run the native PostgreSQL 17 concurrent-session and expanded-schema custom-format restore checks, review the preview on the intended phones, and verify managed restore requirements. Resolve ambiguous purchase bases, undated purchases, and category placements before any separately approved production backfill. [Phase 05.5 evidence](TESTING.md#mydiary-phase-055-csv-and-recovery)

@@ -28,21 +28,12 @@ export type CsvRow = Record<Column, string | null>;
 export const maxCsvBytes = 750_000;
 export const maxCsvRows = 2_000;
 
-const decimals = new Set<Column>([
-  "size",
-  "verified_mrp",
-  "purchase_amount",
-  "purchase_mrp",
-  "discount",
-  "quantity",
-  "calculated_rate",
-]);
 const formula = /^[\s\u200b\ufeff]*[=+@\-＝＋＠－]|^[\t\r\n]/u;
 
 function protect(value: string) {
   return value.startsWith("'") || formula.test(value) ? "'" + value : value;
 }
-function unprotect(value: string) {
+export function unprotect(value: string) {
   const stripped = value.slice(1);
   return value.startsWith("'") &&
     (stripped.startsWith("'") || formula.test(stripped))
@@ -50,26 +41,29 @@ function unprotect(value: string) {
     : value;
 }
 
-export function writeCsv(rows: CsvRow[]) {
+export function writeTable<T extends string>(
+  columns: readonly T[],
+  rows: Record<T, string | null>[],
+) {
   return (
     "\ufeff" +
     [
-      headers.join(","),
+      columns.join(","),
       ...rows.map((row) =>
-        headers
-          .map((key) => {
-            const value = row[key] ?? "";
-            const safe =
-              decimals.has(key) && /^\d+(?:\.\d+)?$/.test(value)
-                ? value
-                : protect(value);
-            return '"' + safe.replaceAll('"', '""') + '"';
-          })
+        columns
+          .map(
+            (column) =>
+              '"' + protect(row[column] ?? "").replaceAll('"', '""') + '"',
+          )
           .join(","),
       ),
     ].join("\r\n") +
     "\r\n"
   );
+}
+
+export function writeCsv(rows: CsvRow[]) {
+  return writeTable(headers, rows);
 }
 
 export class CsvError extends Error {
@@ -84,7 +78,7 @@ export class CsvError extends Error {
   }
 }
 
-function readCsv(input: string) {
+export function readCsv(input: string) {
   const rows: string[][] = [];
   let row: string[] = [],
     cell = "",
@@ -158,7 +152,7 @@ export type ImportProduct = {
 };
 
 const name = (s: string | null) => s?.toLowerCase().normalize("NFC") ?? "";
-const integerDigits = (s: string, scale: number) => {
+export const integerDigits = (s: string, scale: number) => {
   const [whole, fraction = ""] = s.split(".");
   return BigInt(whole + fraction.padEnd(scale, "0"));
 };

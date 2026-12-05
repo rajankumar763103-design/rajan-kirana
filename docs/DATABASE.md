@@ -24,7 +24,7 @@ The new tables use RLS and explicit grants. Ordinary clients have no direct writ
 ### Offline, CSV, and backup compatibility
 
 - `diary_snapshot_v2()` is a private database payload for a future authenticated route. It returns version, timestamp, counts, stable roots, active folders, entries and placement edges. Money and revisions are strings and unknown fields are null. The future HTTP wrapper must authenticate the account, add an opaque shop/account scope, set private/no-store headers, and preserve the 72-hour expiry and account-change behavior. Keep v1 and v2 contracts distinct and test worker/response version mismatch before enabling v2 on devices.
-- Keep v1 CSV preview, export and confirm unchanged during expansion. A future v2 CSV must represent independent entry IDs, multiple placements, exact amounts, dates, null and zero with explicit versioning. Revalidate an insert-only file atomically at confirmation and refuse lossy v1 conversions. See the [compatible CSV plan](MYDIARY_IMPLEMENTATION_PLAN.md#8-csv-authorization-and-backup).
+- The v1 preview, export and confirm remain available during expansion. Phase 05.5 adds the v2 format and reviewed v1 conversion. See the [CSV and recovery guide](BACKUP.md).
 - Extend the encrypted backup inventory before release to cover all diary public/private tables, their id sequences, functions, grants and legacy mapping/evidence. Keep the old tables, Auth, and ledger in the same full dump. The disposable PGlite data-directory restore exercises expanded data and permissions, while native custom-format dump/restore and the encrypted macOS workflow still need an isolated rehearsal before cutover. [Backup guide](BACKUP.md)
 
 ### Isolated rehearsal
@@ -35,11 +35,17 @@ On Node.js 24, pass the absolute root of an existing PGlite package with its bun
 node supabase/tests/rehearse-mydiary.mjs /absolute/path/to/existing/@electric-sql/pglite
 ```
 
-It runs the five existing SQL suites at the appropriate schema checkpoints, exercises schema and backfill rollback, compares legacy rows and v1 reads, checks deterministic IDs in a second database, covers the database portions of F01–F12, and restores a data-directory archive into a fresh disposable database. Native concurrent sessions, live Supabase Auth/Data API, the future v2 CSV route, and installed PWA handover are outside this rehearsal. [Verification matrix](MYDIARY_VERIFICATION_MATRIX.md)
+It runs the five existing SQL suites at the appropriate schema checkpoints, exercises schema and backfill rollback, compares legacy rows and v1 reads, checks deterministic IDs in a second database, covers the database portions of F01–F12, and restores a data-directory archive into a fresh disposable database. Native concurrent sessions, live Supabase Auth/Data API, the separate Phase 05.5 CSV route, and installed PWA handover are outside this rehearsal. [Verification matrix](MYDIARY_VERIFICATION_MATRIX.md)
 
 ## myDiary Phase 05.3 daily workflow
 
 The [daily workflow migration](../supabase/migrations/20261205050300_mydiary_daily_workflow.sql) adds two invoker RPCs. A nonempty term in `diary_browse` searches name, unit and aliases across the active catalogue. With an empty term it can show a direct category or folder listing. Both paths paginate in stable alphabetical order and deduplicate by entry ID. `diary_add_product` calls the existing entry and purchase operations in one transaction. A rejected first rate rolls back the entry and all its placements. Existing grants, RLS, and the default-closed write gate remain in effect. This migration was applied only to the disposable browser fixture. [Browser rehearsal](TESTING.md#mydiary-phase-053-browser-rehearsal)
+
+## myDiary Phase 05.5 CSV and recovery
+
+[The additive migration](../supabase/migrations/20261205050500_mydiary_csv_recovery.sql) adds owner/admin export and append-only import, a private stable-key registry and a default-open legacy compatibility fence. Confirmation rechecks the file digest, its validated database payload, and current root and folder revisions. It locks those categories and serializes import-key confirmation in the same transaction as entry and opening purchase inserts. Entry UUID uniqueness also protects against a concurrent normal add. The v2 write gate must be open for confirmation. A preview does not write records.
+
+For a future approved cutover, close the legacy writer fence before making v2 authoritative. Keep one writer during transition. For rollback after any v2 write, close v2 writes and keep the legacy writer fence closed. Use the current compatible read-only v2 build or a forward repair so new records stay visible. Rehearse a restore from an incident checkpoint and compare its fingerprints. An old legacy-only app can omit new entries and is unsuitable as the ordinary rollback target after v2 writes. [Backup guide](BACKUP.md#phase-055-recovery-rehearsal)
 
 ## Phase 07 purchase diary
 

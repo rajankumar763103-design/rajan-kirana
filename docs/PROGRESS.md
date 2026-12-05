@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary native pre-production safety checks 2026-12-05
+
+- Prepared the [production release checklist](MYDIARY_RELEASE_CHECKLIST.md), covering the migration order, verified backups, reconciliation, hosted guards, managed Supabase acceptance and rollback before or after v2 writes. No production connection was used.
+- Passed the [socket-only native PostgreSQL 17.12 rehearsal](TESTING.md#mydiary-native-postgresql-17-safety-rehearsal). Independent sessions waited on verified PostgreSQL locks for competing rate writes, inline batch rollback, CSV replay and UUID collisions, folder changes and both writer fences.
+- Reopened an AES-256 incident image read-only after fictional new writes. Restored the native custom archive into a fresh database and matched post-write history, archive and mappings, catalogue projections, sequences, ledger, access rules and both closed writer paths. Managed Supabase integration, a hosted release candidate and owner acceptance remain pending.
+
 ## myDiary Task 10 | Phase 05.5 isolated CSV and recovery complete 2026-12-05
 
 - Added owner/admin v2 CSV export, template, dry preview and append-only atomic import, with reviewed conversion of supported v1 rows. New entries keep their independent keys, exact prices, known or unknown dates, units, aliases and assignments. Existing history and archived identities are protected.

@@ -25,7 +25,7 @@ The new tables use RLS and explicit grants. Ordinary clients have no direct writ
 
 - `diary_snapshot_v2()` is a private database payload for a future authenticated route. It returns version, timestamp, counts, stable roots, active folders, entries and placement edges. Money and revisions are strings and unknown fields are null. The future HTTP wrapper must authenticate the account, add an opaque shop/account scope, set private/no-store headers, and preserve the 72-hour expiry and account-change behavior. Keep v1 and v2 contracts distinct and test worker/response version mismatch before enabling v2 on devices.
 - The v1 preview, export and confirm remain available during expansion. Phase 05.5 adds the v2 format and reviewed v1 conversion. See the [CSV and recovery guide](BACKUP.md).
-- Extend the encrypted backup inventory before release to cover all diary public/private tables, their id sequences, functions, grants and legacy mapping/evidence. Keep the old tables, Auth, and ledger in the same full dump. The disposable PGlite data-directory restore exercises expanded data and permissions, while native custom-format dump/restore and the encrypted macOS workflow still need an isolated rehearsal before cutover. [Backup guide](BACKUP.md)
+- The encrypted backup inventory covers the diary tables, sequences, required functions, legacy mapping and import keys. Keep the old tables, Auth, and ledger in the same full dump. The embedded data-directory and native macOS custom-archive restores both passed in isolated fixtures. Managed provider-owned recovery remains a separate check. [Backup guide](BACKUP.md)
 
 ### Isolated rehearsal
 

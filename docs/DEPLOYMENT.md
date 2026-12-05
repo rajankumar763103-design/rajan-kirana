@@ -1,5 +1,7 @@
 # Release and rollback
 
+For the separately approved myDiary cutover, use the [myDiary production release checklist](MYDIARY_RELEASE_CHECKLIST.md). The instructions below describe the established legacy deployment and account recovery workflow.
+
 ## myDiary badge review
 
 Netlify documents a project-wide **Powered by Netlify badge** toggle when the plan permits it. Visitors can use **Hide this badge** at no cost in their own browser. The latter affects only the current browser and origin. The project's entitlement was left unverified and its settings were left as-is. [Netlify badge help](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/)

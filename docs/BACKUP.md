@@ -80,7 +80,7 @@ The native restore drill in Phase 09 uses fictional records. Recovery to a repla
 
 The fictional rehearsal puts a post-write PostgreSQL data-directory archive into a temporary AES-256 macOS disk image. It verifies the image digest, rejects a wrong passphrase, opens the image read-only, verifies the internal archive checksum and restores into a separate disposable database. Memberships, the migration ledger, the CSV import identifiers, archive state and purchase history are compared with the incident checkpoint. Use a post-write checkpoint when rolling back after v2 writes have started. A pre-cutover backup cannot contain the later entries or purchase events.
 
-The rehearsal uses embedded PostgreSQL and its data-directory archive. A native PostgreSQL 17 `pg_dump` / `pg_restore` drill on the expanded schema and managed Supabase restore remain release checks.
+The original rehearsal used embedded PostgreSQL and a data-directory archive. The later [native PostgreSQL 17.12 rehearsal](TESTING.md#mydiary-native-postgresql-17-safety-rehearsal) also passed with a `pg_dump` custom archive restored into a fresh isolated database. Roles were provisioned in the isolated cluster first. Managed Supabase restore remains a release check.
 
 ## Free automation decision
 

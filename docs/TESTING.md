@@ -1,5 +1,17 @@
 # Testing
 
+## myDiary native PostgreSQL 17 safety rehearsal
+
+Use an installed PostgreSQL 17 server and matching client binaries on the Mac. Pass the absolute binary directory. The script starts a new trust-authenticated cluster with a private Unix socket and no TCP listener. Every command names the fixture socket and database explicitly. The script stops the cluster, detaches the encrypted image, and removes its temporary directory when finished.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 supabase/tests/rehearse-mydiary-native.py /absolute/path/to/postgresql-17/bin
+```
+
+Two real sessions race competing rate saves, inline batch rollback, CSV confirmation and routine inserts, and folder edits. The rehearsal waits for PostgreSQL to report each lock before releasing the first transaction. It tests the legacy and v2 writer fences with in-flight writes, then restores a post-write custom-format incident archive from an AES-256 image into a separate database. Compare rows, grants, RLS, approved mapping, sequences, legacy compatibility and the v2 read-only snapshot. The managed Auth and PostgREST checks still use a separately approved environment. [Release checklist](MYDIARY_RELEASE_CHECKLIST.md)
+
+Passed on native PostgreSQL 17.12. The restore rejected the wrong passphrase, reopened read-only, verified archive checksums and inventory, and restored into a fresh database with the fixture roles provisioned in the cluster. Restored rows, the legacy and v2 projections, access controls and both closed writer paths matched the post-write incident checkpoint.
+
 ## myDiary Phase 05.5 CSV and recovery
 
 Run the isolated browser harness with `--phase05` instead of `--phase04` to include the owner/staff, export, preview, import, duplicate and legacy conversion checks. The route test uses the fixture Auth/Data API, PostgreSQL validation and a 320 px Chromium view.
@@ -9,7 +21,7 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/backup-csv.test
 node supabase/tests/rehearse-mydiary-recovery.mjs /absolute/path/to/existing/@electric-sql/pglite
 ```
 
-The macOS recovery run uses only fictional data and a temporary AES-256 image. It verifies private CSV access, changed bytes, a late partial-insert failure and replay, then restores an encrypted incident checkpoint with post-cutover writes. It tests compatible reads and both write fences after restore. Native independent PostgreSQL lock sessions, native expanded-schema custom dump/restore, managed Supabase and owner phone acceptance are separate release checks.
+The macOS recovery run uses only fictional data and a temporary AES-256 image. It verifies private CSV access, changed bytes, a late partial-insert failure and replay, then restores an encrypted incident checkpoint with post-cutover writes. It tests compatible reads and both write fences after restore. See the [native rehearsal](#mydiary-native-postgresql-17-safety-rehearsal) for independent sessions and the expanded-schema custom archive. Managed Supabase and owner phone acceptance remain release checks.
 
 ## myDiary Phase 05.4 owner preview and rehearsal
 

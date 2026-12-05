@@ -17,6 +17,8 @@ const approved = {
   recoveryOrigin: site,
   approvedProject: project,
   approvedSiteId: siteId,
+  buildSite: site,
+  buildSiteId: siteId,
   platformSite: site,
   platformSiteId: siteId,
 };
@@ -35,6 +37,10 @@ test("hosted access requires a production artifact, explicit opt-in and exact tr
     { approvedProject: undefined },
     { approvedSiteId: undefined },
     { approvedSiteId: "arbitrary", platformSiteId: "arbitrary" },
+    { buildSite: undefined },
+    { buildSite: "https://another.fixture.invalid" },
+    { buildSiteId: undefined },
+    { buildSiteId: "20000000-0000-4000-8000-000000000002" },
     { platformSiteId: "20000000-0000-4000-8000-000000000002" },
     { platformSiteId: undefined },
     { platformSite: undefined },
@@ -64,6 +70,25 @@ test("hosted access requires a production artifact, explicit opt-in and exact tr
     { ...config, publishableKey: "sb_secret_fixture" },
   ])
     assert.equal(resolveNotebookMode(invalid, approved, host).kind, "disabled");
+});
+
+test("Netlify Proxy recognizes the bound artifact without Functions runtime metadata", () => {
+  const edge = {
+    ...approved,
+    platformSite: undefined,
+    platformSiteId: undefined,
+  };
+  assert.equal(resolveNotebookMode(config, edge, host, false).kind, "hosted");
+  assert.equal(resolveNotebookMode(config, edge, host).kind, "disabled");
+  assert.equal(
+    resolveNotebookMode(
+      config,
+      { ...edge, buildSiteId: undefined },
+      host,
+      false,
+    ).kind,
+    "disabled",
+  );
 });
 
 test("loopback preview remains opt-in, and mixed mode cannot enable it", () => {
@@ -115,15 +140,26 @@ test("Netlify build seal ignores externally set overrides and preview contexts",
       [
         "--input-type=module",
         "-e",
-        "import config from './next.config.mjs'; console.log(config.env.MYDIARY_NETLIFY_PRODUCTION_BUILD)",
+        "import config from './next.config.mjs'; console.log(JSON.stringify(config.env))",
       ],
       {
-        env: { MYDIARY_NETLIFY_PRODUCTION_BUILD: "1", ...settings },
+        env: {
+          MYDIARY_NETLIFY_PRODUCTION_BUILD: "1",
+          MYDIARY_NETLIFY_BUILD_SITE_URL: "https://ignored.fixture.invalid",
+          MYDIARY_NETLIFY_BUILD_SITE_ID: "ignored",
+          URL: site,
+          SITE_ID: siteId,
+          ...settings,
+        },
         encoding: "utf8",
       },
     );
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(run.stdout.trim(), expected);
+    assert.deepEqual(JSON.parse(run.stdout), {
+      MYDIARY_NETLIFY_PRODUCTION_BUILD: expected,
+      MYDIARY_NETLIFY_BUILD_SITE_URL: expected === "1" ? site : "",
+      MYDIARY_NETLIFY_BUILD_SITE_ID: expected === "1" ? siteId : "",
+    });
   }
 });
 

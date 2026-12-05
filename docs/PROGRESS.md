@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary Netlify adapter verification 2026-12-05
+
+- Fixed hosted Proxy routing when the Edge runtime lacks the serverless site variables. Proxy uses the canonical site URL and ID sealed into the Netlify production artifact. Server routes also verify Netlify's runtime site URL and ID.
+- Passed five focused route and worker tests, targeted lint and the Netlify Next.js Runtime 5.16.10 build. The generated Edge handler passed legacy navigation, public precache, wrong-host and flag-off checks without runtime site metadata. The packaged server handler passed six signed-out and fail-closed checks for CSV and snapshot responses with private, no-store headers.
+- The sole managed Supabase project matched the protected existing target. Automatic approval review declined provisioning a separate Free project. Managed Auth, PostgREST, recovery and private hosted Netlify acceptance remain open. [Production cutover checklist](MYDIARY_RELEASE_CHECKLIST.md)
+
 ## myDiary hosted route release candidate 2026-12-05
 
 - Added a server-side hosted opt-in with a Netlify production build seal and matching site ID, canonical host, recovery origin and Supabase project origin. Loopback preview still works. The user session, membership, roles, RLS and database write fences remain authoritative. Legacy PWA navigation can move to v2 while precaching stays public.

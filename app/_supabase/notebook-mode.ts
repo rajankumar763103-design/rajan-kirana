@@ -12,6 +12,8 @@ type Deployment = {
   approvedProject?: string;
   approvedSiteId?: string;
   recoveryOrigin?: string;
+  buildSite?: string;
+  buildSiteId?: string;
   platformSite?: string;
   platformSiteId?: string;
 };
@@ -37,6 +39,7 @@ export function resolveNotebookMode(
   config: SupabaseConfig,
   deployment: Deployment,
   host: string | null,
+  checkRuntimeSite = true,
 ): NotebookMode {
   if (!config?.publishableKey.startsWith("sb_publishable_")) return disabled;
 
@@ -63,10 +66,13 @@ export function resolveNotebookMode(
     !site ||
     site.port ||
     host !== site.host ||
-    origin(deployment.platformSite, "https:")?.origin !== site.origin ||
+    origin(deployment.buildSite, "https:")?.origin !== site.origin ||
     origin(deployment.recoveryOrigin, "https:")?.origin !== site.origin ||
     !siteId.test(deployment.approvedSiteId ?? "") ||
-    deployment.platformSiteId !== deployment.approvedSiteId ||
+    deployment.buildSiteId !== deployment.approvedSiteId ||
+    (checkRuntimeSite &&
+      (origin(deployment.platformSite, "https:")?.origin !== site.origin ||
+        deployment.platformSiteId !== deployment.approvedSiteId)) ||
     !project ||
     project.port ||
     !projectHost.test(project.hostname) ||

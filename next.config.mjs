@@ -1,15 +1,21 @@
 import process from "node:process";
 
+const netlifyProduction =
+  process.env.NETLIFY === "true" &&
+  process.env.CONTEXT === "production" &&
+  !process.env.NETLIFY_PREVIEW_SERVER;
+
 export default {
   agentRules: false,
-  // Netlify's deploy context is build metadata, not a Functions runtime variable.
+  // Next.js Proxy runs at the edge, where Functions' URL and SITE_ID are unavailable.
   env: {
-    MYDIARY_NETLIFY_PRODUCTION_BUILD:
-      process.env.NETLIFY === "true" &&
-      process.env.CONTEXT === "production" &&
-      !process.env.NETLIFY_PREVIEW_SERVER
-        ? "1"
-        : "0",
+    MYDIARY_NETLIFY_PRODUCTION_BUILD: netlifyProduction ? "1" : "0",
+    MYDIARY_NETLIFY_BUILD_SITE_URL: netlifyProduction
+      ? process.env.URL || ""
+      : "",
+    MYDIARY_NETLIFY_BUILD_SITE_ID: netlifyProduction
+      ? process.env.SITE_ID || ""
+      : "",
   },
   async headers() {
     return [

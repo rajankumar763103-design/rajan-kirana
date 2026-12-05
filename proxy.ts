@@ -7,7 +7,7 @@ const noStore = { "Cache-Control": "private, no-store" };
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const mode = notebookModeForHost(request.headers.get("host"));
+  const mode = notebookModeForHost(request.headers.get("host"), "proxy");
   if (path === "/diary.html") {
     const notebookLaunch = request.nextUrl.searchParams.get("notebook") === "1";
     const legacyNavigation =

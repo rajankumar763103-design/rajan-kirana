@@ -1,6 +1,8 @@
 # myDiary requirements
 
-**Task 05 · 2026-12-04 · Requirements and planning only**
+**Task 05 · 2026-12-04**
+
+**Task 09.1 · 2026-12-05 · Owner-approved purchase entry and product row updates**
 
 This specification governs the next development stage of the existing Rajan Kirana application. It supersedes conflicting product requirements in the README and older specification, roadmap, decisions, UI, design, and owner guides. Those documents still describe the existing release and its operating procedures. The [technical plan](MYDIARY_IMPLEMENTATION_PLAN.md) records proposed implementation choices and approvals. Adoption of this specification does not authorize implementation, a database change, or deployment.
 
@@ -58,19 +60,21 @@ Provide a free-text unit field with suggestions from commonly and previously use
 ## 5. Product lists and search
 
 - Use compact pastel notebook rows with readable dark text. Put the product name and unit or size on the left. Put a prominent purchase-rate box and the last purchase date on the right. Prefer the same color for the same name. Distinguish missing rates and MRP-based entries with words or another accessible cue as well as color. Use **Add Rate** for an unknown rate. Display an explicitly saved zero as zero.
-- Tapping the name opens details. One tap on the rate opens the quick editor. Avoid oversized cards, redundant labels, a separate pencil icon, and gesture-dependent actions.
+- Preserve the owner-approved Phase 05.4 All Products row layout in all product lists, search results, and offline viewing. Tapping the name opens Product Details. One tap on the rate box opens the quick editor when online. Offline, the rate link explains that editing requires a connection. Use the same two touch targets throughout and keep lists free of additional editing controls.
 - The Products tab lists all active entries alphabetically. Same-name entries remain separate. An entry assigned to multiple locations appears once.
 - Provide global search on every signed-in page, including category, subcategory, details, editing, and Settings. Search the entire active catalogue from every page. Support partial names and preserve useful aliases and local-spelling matches. Preserve results and scroll position when returning from a rate edit.
 
 ## 6. Add product and record a rate
 
-The everyday Add Product form shows name, purchase rate, unit, and category or subcategory. Preselect the current location and remember recently used units and suitable category defaults. Default the date to today and allow correction. Allow saving an unknown rate. Keep Mahajan, separate Hindi-name fields, mandatory brands, packaging calculations, and variant configuration out of the daily form. Show clear saved or failed feedback.
+The everyday Add Product form shows name, unit, category or subcategory, and the applicable pricing fields. Preselect the current location and remember recently used units and suitable category defaults. A product can be saved with an unknown rate and no purchase event. Keep Mahajan, separate Hindi-name fields, mandatory brands, packaging calculations, and variant configuration out of the daily form. Show clear saved or failed feedback.
 
-Quick rate editing shows the product name and unit, existing rate, new rate, purchase date defaulting to today, **Save**, and **Cancel**. Focus and select the existing rate where supported and use the mobile numeric keyboard. Save only the selected entry. Return to the prior list with its search and scroll restored, and keep typed values available if an error can be corrected. Guard against stale and accidental saves. Preserve purchase history, support a straightforward correction of an incorrect update, and keep the latest purchase rate based on the actual purchase date when an older purchase is entered.
+Quick rate editing shows the product name and unit, existing rate, the applicable new pricing fields, **Save**, and **Cancel**. Use the mobile numeric keyboard and focus the direct rate or the next needed MRP field. Save only the selected entry. Return to the prior list with its search and scroll restored, and keep typed values available if an error can be corrected. Guard against stale and accidental saves.
+
+When Add Product includes a rate or Edit Rate saves a new purchase, record the current date in `Asia/Kolkata` at save time. Keep the date picker in the purchase-history correction flow for exceptional cases. A correction preserves its original event, and the latest rate follows the actual purchase dates after correction. Metadata edits leave purchase dates and history intact. Unknown legacy purchase dates stay unknown.
 
 ## 7. MRP pricing
 
-An entry is MRP-based when assigned to **MRP Based Products** or any of its subcategories, including **Rakesh Masala**. Determine this from the stable category identity even if the name changes or the entry is viewed through another assignment. Provide MRP and a choice of direct purchase rate or a discount percentage. Calculate the purchase rate from MRP and discount, for example ₹500 with 20% off yields ₹400. Validate money and percentages and remember the saved MRP so it can be reused. Normal entries use simple direct purchase amounts. Preserve verified MRPs, discount values, and purchase-rate evidence already in the database.
+An entry is MRP-based when assigned to **MRP Based Products** or any of its subcategories, including **Rakesh Masala**. Determine this from the stable category identity even if the name changes or the entry is viewed through another assignment. Add Product and Edit Rate default to **MRP** and **Discount (%)** for those entries, with a live purchase-rate calculation. For example, ₹500 with 20% off yields ₹400. Prefill the remembered MRP so a discount alone is usually enough. A small **Enter a direct rate** control provides the optional direct method. Normal entries show only the direct purchase-rate field. Validate money and percentages and preserve verified MRPs, discounts, and purchase-rate history.
 
 ## 8. Language and details
 

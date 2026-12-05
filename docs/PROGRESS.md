@@ -1,5 +1,12 @@
 # Progress
 
+## myDiary Task 09.1 | Simplified purchase entry 2026-12-05
+
+- Daily Add Product and Edit Rate save the database's current `Asia/Kolkata` date. Use purchase history to correct a date. The previous event stays in history, and metadata edits leave purchases intact.
+- Normal entries show the direct rate field. MRP placements default to a remembered MRP and a new discount where applicable. **Enter a direct rate** provides the optional method. Both forms omit the date picker and rate-type dropdown.
+- Preserved the approved product row and aligned offline labels and touch targets with online lists. Updated the [myDiary specification](MYDIARY_SPEC.md) and [fictional browser rehearsal](TESTING.md#mydiary-phase-054-owner-preview-and-rehearsal). Phase 05.5 remains pending approval.
+- Passed formatting, lint, type checks, the isolated production build, seven unit tests and the PostgreSQL rehearsal. The Chromium phone-width checks exercised automatic dates, exact MRP calculations and rounded display, history correction, and search and scroll restoration.
+
 ## myDiary Task 09 | Phase 05.4 isolated preview complete 2026-12-05
 
 - Added the logo-only Home, six permanent category tiles, local search suggestions, simplified navigation and Settings. Owner/admin controls rename and reorder categories, manage folders, and preview and confirm batch archival. Removing folders preserves entries and promotes affected assignments to the permanent parent as needed.

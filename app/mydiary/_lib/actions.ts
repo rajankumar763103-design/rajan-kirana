@@ -36,13 +36,12 @@ function placements(data: FormData) {
 }
 
 function purchase(data: FormData, mrp: boolean, optional: boolean) {
-  const mode =
-    mrp && field(data, "mode") === "discount" ? "discount" : "direct";
-  const rateText = field(data, "amount").trim();
+  const mode = mrp && field(data, "mode") !== "direct" ? "discount" : "direct";
+  const rateText = mode === "direct" ? field(data, "amount").trim() : "";
   const mrpText = mrp ? field(data, "mrp").trim() : "";
   const discountText =
     mode === "discount" ? field(data, "discount").trim() : "";
-  if (optional && mode === "direct" && !rateText && !mrpText) return {};
+  if (optional && !rateText && !mrpText && !discountText) return {};
   const rate = mode === "direct" ? decimal(rateText, 2, 9999999999.99) : null;
   const price = mrpText ? decimal(mrpText, 2, 9999999999.99) : null;
   const discount = mode === "discount" ? decimal(discountText, 4, 100) : null;
@@ -52,10 +51,7 @@ function purchase(data: FormData, mrp: boolean, optional: boolean) {
     (mode === "discount" && (price === null || discount === null))
   )
     return null;
-  const date = field(data, "date") || shopToday();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > shopToday()) return null;
   return {
-    actual_date: date,
     rate_mode: mode,
     direct_price: rate,
     entered_mrp: price,
@@ -145,8 +141,7 @@ export async function saveProduct(
       locations.some((p) => p.root === "mrp"),
       true,
     );
-    if (!price)
-      return { error: "Check the purchase rate, MRP, discount and date." };
+    if (!price) return { error: "Check the purchase rate, MRP and discount." };
     const { error } = await db.rpc("diary_add_product", { ...args, ...price });
     return error ? failure(error) : saved(target.from, "added");
   }
@@ -165,8 +160,14 @@ export async function savePurchase(
   const { db } = await notebookMember();
   if (!validId(target.id)) notFound();
   const price = purchase(data, target.mrp, false);
-  if (!price)
-    return { error: "Check the purchase rate, MRP, discount and date." };
+  if (!price) return { error: "Check the purchase rate, MRP and discount." };
+  // Daily purchases use the database's shop date at save time.
+  const date = target.correction ? field(data, "date") : "";
+  if (
+    target.correction &&
+    (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > shopToday())
+  )
+    return { error: "Choose a valid purchase date that is today or earlier." };
   const note = field(data, "reason").trim();
   if (target.correction && (!note || note.length > 250))
     return { error: "Enter a short reason for the correction." };
@@ -177,7 +178,12 @@ export async function savePurchase(
     ...price,
     confirm_newer_than_legacy: data.has("newer"),
     ...(target.correction
-      ? { event_kind: "correction", target_event: target.correction, note }
+      ? {
+          event_kind: "correction",
+          target_event: target.correction,
+          actual_date: date,
+          note,
+        }
       : {}),
   });
   return error

@@ -33,7 +33,6 @@ export default async function Editor({
   if (operation !== "edit" && operation !== "rate") notFound();
   const from = safeReturn(query.from);
   const entry = await getEntry(id);
-  const today = shopToday();
   if (operation === "edit") {
     const [assignments, { places }, units] = await Promise.all([
       getAssignments(id),
@@ -58,7 +57,6 @@ export default async function Editor({
           selected={selected}
           other={other}
           units={units}
-          today={today}
           from={from}
         />
       </>
@@ -117,7 +115,7 @@ export default async function Editor({
           })}
           entry={entry}
           correction={correction}
-          today={today}
+          today={correction ? shopToday() : undefined}
           from={from}
         />
       )}

@@ -291,7 +291,7 @@ function RateFields({
   initialAmount = "",
   initialMrp = "",
   initialDiscount = "",
-  initialMode = "direct",
+  initialMode = "discount",
   optional,
   focus,
 }: {
@@ -308,43 +308,35 @@ function RateFields({
   const [mrp, setMrp] = useState(initialMrp);
   const [discount, setDiscount] = useState(initialDiscount);
   const activeMode = mrpEnabled ? mode : "direct";
+  const mrpInput = useRef<HTMLInputElement>(null);
   const rateInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!focus) return;
-    rateInput.current?.focus({ preventScroll: true });
-    rateInput.current?.select();
-  }, [focus]);
+    const input =
+      activeMode === "discount" && !mrpInput.current?.value
+        ? mrpInput.current
+        : rateInput.current;
+    input?.focus({ preventScroll: true });
+    input?.select();
+  }, [activeMode, focus]);
   const calculated = activeMode === "discount" ? estimate(mrp, discount) : null;
   return (
     <>
       {mrpEnabled && (
         <>
+          <input type="hidden" name="mode" value={activeMode} />
           <label>
             MRP{" "}
             <input
+              ref={mrpInput}
               name="mrp"
               inputMode="decimal"
               maxLength={14}
               value={mrp}
               onChange={(event) => setMrp(event.target.value)}
-              required={activeMode === "discount"}
+              required={!optional && activeMode === "discount"}
               placeholder="₹"
             />
-          </label>
-          <label>
-            Rate type{" "}
-            <select
-              name="mode"
-              value={activeMode}
-              onChange={(event) =>
-                setMode(
-                  event.target.value === "discount" ? "discount" : "direct",
-                )
-              }
-            >
-              <option value="direct">Direct rate</option>
-              <option value="discount">Discount</option>
-            </select>
           </label>
         </>
       )}
@@ -375,7 +367,7 @@ function RateFields({
               name="discount"
               inputMode="decimal"
               maxLength={8}
-              required
+              required={!optional}
               value={discount}
               onChange={(event) => setDiscount(event.target.value)}
             />
@@ -384,6 +376,19 @@ function RateFields({
             Calculated rate <strong>{calculated ?? "—"}</strong>
           </output>
         </>
+      )}
+      {mrpEnabled && (
+        <button
+          type="button"
+          className="md-text-link md-rate-method"
+          onClick={() =>
+            setMode(activeMode === "direct" ? "discount" : "direct")
+          }
+        >
+          {activeMode === "direct"
+            ? "Use MRP and discount"
+            : "Enter a direct rate"}
+        </button>
       )}
     </>
   );
@@ -413,7 +418,6 @@ export function ProductForm({
   selected,
   other,
   units,
-  today,
   from,
 }: {
   action: Submit;
@@ -422,7 +426,6 @@ export function ProductForm({
   selected: string;
   other: string[];
   units: string[];
-  today: string;
   from: string;
 }) {
   const [name, setName] = useState(entry?.display_name ?? "");
@@ -450,12 +453,6 @@ export function ProductForm({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      {!entry && (
-        <RateFields
-          mrpEnabled={selectedPlaces.some((p) => p.root === "mrp")}
-          optional
-        />
-      )}
       <label>
         Unit{" "}
         <input
@@ -493,6 +490,12 @@ export function ProductForm({
           ))}
         </select>
       </label>
+      {!entry && (
+        <RateFields
+          mrpEnabled={selectedPlaces.some((p) => p.root === "mrp")}
+          optional
+        />
+      )}
       <details className="md-disclosure">
         <summary>
           Additional categories
@@ -537,14 +540,6 @@ export function ProductForm({
           This is a confirmed Rakesh Masala product
         </label>
       )}
-      {!entry && (
-        <details className="md-disclosure">
-          <summary>
-            Purchase date <span className="md-muted">· Today by default</span>
-          </summary>
-          <DateField initial={today} today={today} />
-        </details>
-      )}
     </GuardedForm>
   );
 }
@@ -558,7 +553,7 @@ export function PurchaseForm({
 }: {
   entry: Entry;
   action: Submit;
-  today: string;
+  today?: string;
   from: string;
   correction?: HistoryEvent;
 }) {
@@ -568,21 +563,25 @@ export function PurchaseForm({
     entry.amount === null
       ? ""
       : priceLabel(entry.amount).replace(/[₹,\s]/g, "");
-  const correctingDiscount =
-    correction?.mode === "discount" && entry.mrp_enabled;
   return (
     <GuardedForm action={action} from={from}>
       <RateFields
         mrpEnabled={entry.mrp_enabled}
         focus
         initialAmount={
-          correction ? (correction.directAmount ?? current) : current
+          correction
+            ? (correction.directAmount ?? correction.amount ?? "")
+            : current
         }
-        initialMrp={String(correction?.mrp ?? entry.remembered_mrp ?? "")}
-        initialMode={correctingDiscount ? "discount" : "direct"}
+        initialMrp={String(
+          (correction ? correction.mrp : entry.remembered_mrp) ?? "",
+        )}
+        initialMode={correction?.mode ?? "discount"}
         initialDiscount={correction?.discount ?? ""}
       />
-      <DateField initial={correction?.purchaseDate ?? today} today={today} />
+      {correction && today && (
+        <DateField initial={correction.purchaseDate ?? ""} today={today} />
+      )}
       {entry.amount !== null && !entry.purchase_date && !correction && (
         <label className="md-check">
           <input

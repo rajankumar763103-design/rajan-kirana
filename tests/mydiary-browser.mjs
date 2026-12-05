@@ -1,4 +1,4 @@
-/* global fetch, AbortSignal, document, innerWidth, window, navigator, caches */
+/* global fetch, AbortSignal, document, innerWidth, window, navigator, caches, getComputedStyle */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import console from "node:console";
@@ -131,6 +131,10 @@ async function status(page, text) {
       new URL(page.url()).pathname,
       "alerts",
       await page.getByRole("alert").allTextContents(),
+      "invalid fields",
+      await page
+        .locator(".md-form :invalid")
+        .evaluateAll((fields) => fields.map((field) => field.name)),
     );
     throw error;
   }
@@ -141,6 +145,50 @@ async function noOverflow(page) {
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   );
+}
+
+async function dailyRateFields(page) {
+  assert.equal(
+    await page.locator('input[type="date"], select[name="mode"]').count(),
+    0,
+  );
+}
+
+async function addSpoofedDate(page) {
+  await page.locator(".md-form").evaluate((form) => {
+    form.addEventListener("formdata", (event) => {
+      event.formData.set("date", "2000-01-01");
+    });
+  });
+}
+
+async function purchaseHistory(name) {
+  return (
+    await fixture.db.query(
+      `select p.id, p.kind, p.replaces_id, p.purchase_date::text as date,
+         p.purchase_date = (p.recorded_at at time zone 'Asia/Kolkata')::date as shop_today,
+         p.mode, p.amount::text, p.mrp::text, p.discount::text
+       from public.diary_purchases p join public.diary_entries e on e.id=p.entry_id
+       where e.display_name=$1 order by p.id`,
+      [name],
+    )
+  ).rows;
+}
+
+async function rowAppearance(row) {
+  return row.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      classes: element.className,
+      background: style.backgroundColor,
+      columns: style.gridTemplateColumns,
+      text: element.innerText,
+      targets: Array.from(element.querySelectorAll("a, button"), (target) => [
+        target.className,
+        target.getAttribute("aria-label"),
+      ]),
+    };
+  });
 }
 
 async function signIn(page, base, name) {
@@ -156,6 +204,8 @@ async function exercise(base) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
+    hasTouch: true,
+    timezoneId: "Pacific/Honolulu",
     serviceWorkers: "block",
   });
   await context.route("**/*", (route) => {
@@ -217,6 +267,38 @@ async function exercise(base) {
   );
   await screenshot(page, "01-all-products");
 
+  const oil = page.getByRole("link", {
+    name: "Sarso Tel, 15 litre tin",
+    exact: true,
+  });
+  const oilRow = page.locator(".md-row").filter({ has: oil });
+  const approvedOilRow = await rowAppearance(oilRow);
+  assert.deepEqual(
+    approvedOilRow.targets.map(([className]) => className),
+    ["md-name-link", "md-rate"],
+  );
+  for (const suffix of [
+    "",
+    "?place=general",
+    "?place=rashan/" + fixture.folder,
+    "?q=mustard",
+  ]) {
+    await page.goto(base + "/mydiary" + suffix);
+    assert.deepEqual(await rowAppearance(oilRow), approvedOilRow);
+    await oil.tap();
+    await heading(page, "Sarso Tel").waitFor();
+    assert.equal(new URL(page.url()).pathname, "/mydiary/" + fixture.ids.oil);
+    await page.goto(base + "/mydiary" + suffix);
+    await rateOf(page, "Sarso Tel", "15 litre tin").tap();
+    await heading(page, "Edit Rate").waitFor();
+    assert.equal(
+      new URL(page.url()).pathname,
+      "/mydiary/" + fixture.ids.oil + "/rate",
+    );
+    await dailyRateFields(page);
+  }
+  await page.goto(base + "/mydiary");
+
   await page.getByText("Browse categories", { exact: true }).click();
   await page.getByRole("link", { name: "Rashan", exact: true }).click();
   await heading(page, "Rashan").waitFor();
@@ -233,6 +315,8 @@ async function exercise(base) {
   assert(
     (await page.locator("#mydiary-units option").allTextContents()).length > 0,
   );
+  await dailyRateFields(page);
+  assert.equal(await page.getByLabel("MRP", { exact: true }).count(), 0);
   await screenshot(page, "03-add-product");
   await page.getByLabel("Product Name").fill("Fixture New Besan");
   await page.getByLabel("Unit", { exact: true }).fill("26 kg sack");
@@ -244,6 +328,23 @@ async function exercise(base) {
     await rateOf(page, "Fixture New Besan", "26 kg sack").innerText(),
     /Add Rate/,
   );
+  assert.deepEqual(await purchaseHistory("Fixture New Besan"), []);
+  await page.goto(base + "/mydiary/new?place=rashan");
+  assert.equal(
+    await page.getByLabel("Category or Subcategory").inputValue(),
+    "rashan",
+  );
+  await page.getByLabel("Product Name").fill("Fixture Direct Rice");
+  await page.getByLabel("Unit", { exact: true }).fill("kg");
+  await page.getByLabel(/Purchase Rate/).fill("52.75");
+  await screenshot(page, "03-add-product");
+  await addSpoofedDate(page);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product added.");
+  const [newDirect] = await purchaseHistory("Fixture Direct Rice");
+  assert.equal(newDirect.shop_today, true);
+  assert.equal(newDirect.mode, "direct");
+  assert.equal(newDirect.amount, "52.75");
   await page.getByLabel("Search all products").fill("haldi 100");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await heading(page, "Search results").waitFor();
@@ -255,6 +356,9 @@ async function exercise(base) {
   await rateOf(page, "Chini", "50 kg bag").click();
   await heading(page, "Edit Rate").waitFor();
   const rate = page.getByLabel("New purchase rate");
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("name") === "amount",
+  );
   assert.equal(
     await rate.evaluate(
       (input) =>
@@ -268,11 +372,18 @@ async function exercise(base) {
   const stalePage = await context.newPage();
   await stalePage.goto(page.url());
   await rate.fill("2475");
+  await addSpoofedDate(page);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await status(page, "Purchase saved.");
   assert.match(page.url(), /q=chini/);
   assert.match(await rateOf(page, "Chini", "kg").innerText(), /₹50/);
   assert.match(await rateOf(page, "Chini", "50 kg bag").innerText(), /₹2,475/);
+  const bagHistory = async () =>
+    (await purchaseHistory("Chini")).filter(
+      (event) => Number(event.amount) > 1000,
+    );
+  const todayBag = (await bagHistory()).at(-1);
+  assert.equal(todayBag.shop_today, true);
   await stalePage.getByLabel("New purchase rate").fill("2490");
   await stalePage.getByRole("button", { name: "Save", exact: true }).click();
   await stalePage
@@ -287,12 +398,10 @@ async function exercise(base) {
 
   await rateOf(page, "Chini", "50 kg bag").click();
   await rate.fill("2400");
-  await page
-    .getByLabel("Purchase date")
-    .fill(new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await status(page, "Purchase saved.");
-  assert.match(await rateOf(page, "Chini", "50 kg bag").innerText(), /₹2,475/);
+  assert.match(await rateOf(page, "Chini", "50 kg bag").innerText(), /₹2,400/);
+  const original = (await bagHistory()).at(-1);
   await page
     .getByRole("link", { name: "Chini, 50 kg bag", exact: true })
     .click();
@@ -304,27 +413,50 @@ async function exercise(base) {
     .first()
     .click();
   await heading(page, "Correct Purchase").waitFor();
-  await rate.fill("2405");
-  await page.getByLabel("Reason for correction").fill("Fixture correction");
+  const correctionDate = page.getByLabel("Purchase date");
+  assert.equal(await correctionDate.inputValue(), original.date);
+  const earlier = "2020-01-15";
+  await correctionDate.fill(earlier);
+  await page
+    .getByLabel("Reason for correction")
+    .fill("Fixture date correction");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await status(page, "Correction saved.");
   assert.match(await rateOf(page, "Chini", "50 kg bag").innerText(), /₹2,475/);
+  const correctedHistory = await bagHistory();
+  assert.deepEqual(correctedHistory.at(-2), original);
+  assert.equal(correctedHistory.at(-1).replaces_id, original.id);
+  assert.equal(correctedHistory.at(-1).amount, original.amount);
+  assert.equal(correctedHistory.at(-1).date, earlier);
   await page
     .getByRole("link", { name: "Chini, 50 kg bag", exact: true })
     .click();
-  await page.getByText("Fixture correction", { exact: true }).waitFor();
+  await page.getByText("Fixture date correction", { exact: true }).waitFor();
   assert.match(await page.locator(".md-history").innerText(), /Corrected/);
+  await page.getByRole("link", { name: "Edit details" }).click();
+  await page.getByLabel("Product Name").fill("Chini Sack Fixture");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product updated.");
+  assert.deepEqual(
+    await purchaseHistory("Chini Sack Fixture"),
+    correctedHistory,
+  );
+  await page.goto(base + "/mydiary/" + fixture.ids.chiniBag + "/edit");
+  await page.getByLabel("Product Name").fill("Chini");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product updated.");
 
   await page.goto(base + "/mydiary?q=Masala");
   await rateOf(page, "Masala Mix", "dozen").click();
   await page.waitForFunction(
-    () => document.activeElement?.getAttribute("name") === "amount",
+    () => document.activeElement?.getAttribute("name") === "discount",
   );
   assert.equal(
     await page.getByLabel("MRP", { exact: true }).inputValue(),
     "500",
   );
-  await page.getByLabel("Rate type").selectOption("discount");
+  await dailyRateFields(page);
+  assert.equal(await page.getByLabel("Discount (%)").inputValue(), "");
   await page.getByLabel("Discount (%)").fill("20");
   assert.match(await page.locator("output").innerText(), /₹400/);
   await screenshot(page, "05-mrp-editor");
@@ -342,12 +474,96 @@ async function exercise(base) {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await heading(page, "Search results").waitFor();
 
+  const priorMrp = await purchaseHistory("Masala Mix");
+  await rateOf(page, "Masala Mix", "dozen").tap();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("name") === "discount",
+  );
+  await page.getByLabel("Discount (%)").fill("12.5");
+  await page.locator("output").getByText("₹437.5", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Purchase saved.");
+  const afterDiscount = await purchaseHistory("Masala Mix");
+  assert.deepEqual(afterDiscount.slice(0, -1), priorMrp);
+  assert.equal(afterDiscount.at(-1).shop_today, true);
+  assert.equal(afterDiscount.at(-1).mode, "discount");
+  assert.equal(Number(afterDiscount.at(-1).amount), 437.5);
+  await rateOf(page, "Masala Mix", "dozen").tap();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("name") === "discount",
+  );
+  await page.getByRole("button", { name: "Enter a direct rate" }).tap();
+  await dailyRateFields(page);
+  assert.equal(await page.getByLabel("Discount (%)").count(), 0);
+  assert.equal(
+    await page.getByLabel("MRP", { exact: true }).inputValue(),
+    "500",
+  );
+  await rate.fill("413");
+  await screenshot(page, "08-mrp-optional-direct-rate");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Purchase saved.");
+  const afterDirect = await purchaseHistory("Masala Mix");
+  assert.deepEqual(afterDirect.slice(0, -1), afterDiscount);
+  assert.equal(afterDirect.at(-1).mode, "direct");
+  assert.equal(Number(afterDirect.at(-1).mrp), 500);
+  assert.equal(afterDirect.at(-1).shop_today, true);
+  await rateOf(page, "Masala Mix", "dozen").tap();
+  assert.equal(
+    await page.getByLabel("MRP", { exact: true }).inputValue(),
+    "500",
+  );
+  assert.equal(await page.getByLabel("Discount (%)").inputValue(), "");
+
+  const addMrp = base + "/mydiary/new?place=mrp/" + fixture.rakesh;
+  await page.goto(addMrp);
+  await page.getByLabel("Product Name").fill("Fixture Rakesh Special");
+  await page.getByLabel("Unit", { exact: true }).fill("packet");
+  await page.getByLabel("MRP", { exact: true }).fill("499.95");
+  await page.getByLabel("Discount (%)").fill("12.5");
+  await page.getByLabel("This is a confirmed Rakesh Masala product").check();
+  await dailyRateFields(page);
+  await page.locator("output").getByText("₹437.46", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await screenshot(page, "07-add-mrp-product");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product added.");
+  const [newMrp] = await purchaseHistory("Fixture Rakesh Special");
+  assert.equal(newMrp.shop_today, true);
+  assert.equal(newMrp.mode, "discount");
+  assert.equal(Number(newMrp.mrp), 499.95);
+  assert.equal(Number(newMrp.discount), 12.5);
+  assert.equal(Number(newMrp.amount), 437.45625);
+  await page.goto(base + "/mydiary?q=Fixture+Rakesh+Special");
+  assert.equal(
+    await rateOf(page, "Fixture Rakesh Special", "packet").innerText(),
+    "₹437.46",
+  );
+  await page.goto(base + "/mydiary/new?place=mrp");
+  await page.getByLabel("Product Name").fill("Fixture MRP Rate Unknown");
+  await page.getByLabel("Unit", { exact: true }).fill("packet");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product added.");
+  assert.deepEqual(await purchaseHistory("Fixture MRP Rate Unknown"), []);
+  await page.goto(base + "/mydiary/new?place=mrp");
+  await page.getByLabel("Product Name").fill("Fixture MRP With Direct Rate");
+  await page.getByLabel("Unit", { exact: true }).fill("packet");
+  await page.getByRole("button", { name: "Enter a direct rate" }).tap();
+  await page.getByLabel(/Purchase Rate/).fill("31");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await status(page, "Product added.");
+  const [directMrp] = await purchaseHistory("Fixture MRP With Direct Rate");
+  assert.equal(directMrp.shop_today, true);
+  assert.equal(directMrp.mode, "direct");
+  assert.equal(directMrp.mrp, null);
+
   await page.goto(base + "/mydiary?q=Sample+Pack");
   const target = rateOf(page, "Sample Pack 14", "packet");
   await target.scrollIntoViewIfNeeded();
   const scroll = await page.evaluate(() => window.scrollY);
   assert(scroll > 200);
-  await target.click();
+  await target.tap();
   await heading(page, "Edit Rate").waitFor();
   await rate.fill("73");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -405,6 +621,7 @@ async function exercise(base) {
       "/mydiary",
       "/mydiary?place=rashan",
       "/mydiary/new?place=rashan",
+      "/mydiary/new?place=mrp",
       "/mydiary/" + fixture.ids.chiniBag + "/rate",
       "/mydiary/" + fixture.ids.mrp + "/rate",
       "/mydiary/" + fixture.ids.chiniBag,
@@ -423,14 +640,16 @@ async function exercise(base) {
   assert.deepEqual(pageErrors, []);
   await context.close();
   console.log(
-    "PASS: signed-out routes, daily flows, archive, stale/failure handling, scroll restoration and 320/360/390 px",
+    "PASS: row targets online, automatic shop dates, both pricing methods, history corrections, stale writes, scroll restoration, archive and 320/360/390 px",
   );
+  return approvedOilRow;
 }
 
-async function exerciseHome(base) {
+async function exerciseHome(base, approvedOilRow) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
+    hasTouch: true,
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
@@ -605,7 +824,31 @@ async function exerciseHome(base) {
   await shot("08-offline-home");
   await page.getByRole("link", { name: "Rashan", exact: true }).click();
   await page.getByRole("link", { name: "Oil & Refine", exact: true }).click();
-  assert.match(await page.locator(".md-row").innerText(), /Sarso Tel/);
+  const oil = page.getByRole("link", {
+    name: "Sarso Tel, 15 litre tin",
+    exact: true,
+  });
+  await oil.waitFor();
+  const oilRow = page.locator(".md-row").filter({ has: oil });
+  for (const suffix of [
+    "",
+    "?place=general",
+    "?place=rashan/" + fixture.folder,
+    "?q=mustard",
+  ]) {
+    await page.goto(base + "/mydiary" + suffix);
+    assert.deepEqual(await rowAppearance(oilRow), approvedOilRow);
+    await oil.tap();
+    await heading(page, "Sarso Tel").waitFor();
+    await page.goto(base + "/mydiary" + suffix);
+    await rateOf(page, "Sarso Tel", "15 litre tin").tap();
+    await heading(page, "Connect to edit").waitFor();
+    assert.equal(
+      new URL(page.url()).pathname,
+      "/mydiary/" + fixture.ids.oil + "/rate",
+    );
+  }
+  await page.goto(base + "/mydiary?place=rashan/" + fixture.folder);
   let requests = 0;
   const increment = () => {
     requests++;
@@ -614,7 +857,20 @@ async function exerciseHome(base) {
   const search = page.getByRole("searchbox", { name: "Search all products" });
   await search.pressSequentially("chini");
   await heading(page, "Search results").waitFor();
-  assert.equal(await page.locator(".md-row").count(), 2);
+  assert.equal(await search.inputValue(), "chini");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".md-row").length === 2,
+  );
+  assert.deepEqual(
+    (
+      await page
+        .locator(".md-row .md-name-link")
+        .evaluateAll((links) =>
+          links.map((link) => link.getAttribute("aria-label")),
+        )
+    ).sort(),
+    ["Chini, 50 kg bag", "Chini, kg"],
+  );
   assert.equal(requests, 0);
   page.off("request", increment);
   const performance = await page.evaluate(async () => {
@@ -704,9 +960,8 @@ async function exerciseHome(base) {
   );
   await page.goto(base + "/mydiary/" + fixture.ids.mrp + "/rate");
   await page.waitForFunction(
-    () => document.activeElement?.getAttribute("name") === "amount",
+    () => document.activeElement?.getAttribute("name") === "discount",
   );
-  await page.getByLabel("Rate type").selectOption("discount");
   await page.getByLabel("Discount (%)").fill("20");
   assert.match(await page.locator("output").innerText(), /₹400/);
   await shot("10-mrp-rate-editor");
@@ -811,12 +1066,12 @@ try {
       headless: true,
       chromiumSandbox: true,
     });
-    await exercise(base);
-    if (mode === "--phase04") await exerciseHome(base);
+    const approvedOilRow = await exercise(base);
+    if (mode === "--phase04") await exerciseHome(base, approvedOilRow);
     console.log("Fictional screenshots saved in", output);
   }
 } catch (error) {
-  console.error(error.message, error.where ?? "");
+  console.error(error.stack, error.where ?? "");
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();

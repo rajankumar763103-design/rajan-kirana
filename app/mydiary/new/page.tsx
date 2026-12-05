@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ProductForm } from "../_components/controls";
 import { saveProduct } from "../_lib/actions";
 import { getPlaces, getUnits } from "../_lib/data";
-import { placeKey, safeReturn, shopToday } from "../_lib/model";
+import { placeKey, safeReturn } from "../_lib/model";
 
 export default async function AddProduct({
   searchParams,
@@ -29,7 +29,6 @@ export default async function AddProduct({
         selected={selected ? placeKey(selected) : ""}
         other={[]}
         units={units}
-        today={shopToday()}
         from={from}
       />
     </>

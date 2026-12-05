@@ -59,28 +59,30 @@ function cart(entry) {
   );
   const row = node("li", null, "md-row md-tone-" + tone);
   const info = link("", base + "/" + entry.id, "md-name-link");
-  info.append(
-    node("strong", name),
-    node(
-      "small",
-      (entry.unit_label ?? "Unit unknown") +
-        (entry.mrp_enabled ? " · MRP based" : ""),
-    ),
-  );
+  const unit = node("small", entry.unit_label ?? "Unit unknown");
+  if (entry.mrp_enabled) unit.append(node("span", " · MRP based", "md-mrp"));
+  const identity = name + ", " + (entry.unit_label ?? "unit unknown");
+  info.setAttribute("aria-label", identity);
+  info.append(node("strong", name), unit);
   const side = node("div", null, "md-rate-side");
+  const hasRate = entry.amount !== null;
+  const rate = hasRate ? formatMoney.format(entry.amount) : "Add Rate";
+  const rateLink = link(rate, base + "/" + entry.id + "/rate", "md-rate");
+  rateLink.setAttribute(
+    "aria-label",
+    (hasRate ? "Edit rate for " : "Add rate for ") +
+      identity +
+      (hasRate ? ", " + rate : ""),
+  );
   side.append(
-    link(
-      entry.amount === null ? "Add Rate" : formatMoney.format(entry.amount),
-      base + "/" + entry.id + "/rate",
-      "md-rate",
-    ),
+    rateLink,
     node(
       "small",
       entry.purchase_date
         ? formatDate.format(new Date(entry.purchase_date + "T12:00:00Z"))
-        : entry.amount === null
-          ? "No purchase yet"
-          : "Date unknown",
+        : hasRate
+          ? "Date unknown"
+          : "No purchase yet",
     ),
   );
   row.append(info, side);

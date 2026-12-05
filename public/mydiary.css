@@ -430,6 +430,14 @@ body:has(.mydiary)
   font-weight: 680;
   font-size: 0.84rem;
 }
+.md-rate-method {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--md-green);
+  text-decoration: underline;
+}
 .md-history li {
   display: flex;
   align-items: center;

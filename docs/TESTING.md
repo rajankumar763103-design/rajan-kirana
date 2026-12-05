@@ -14,6 +14,8 @@ The isolated server prints its assigned localhost URL. The fictional owner is `o
 
 The Settings password link uses the existing recovery entry point. User management remains in the existing owner-side workflow. The CSV settings link identifies the legacy catalogue tools. The v2 format remains Phase 05.5.
 
+Task 09.1 extends the rehearsal to verify automatic shop dates with the browser set to `Pacific/Honolulu`, ignored date inputs on daily saves, and date-only corrections that keep the original event. It verifies the default MRP discount flow and direct-rate option, checks that metadata edits preserve purchase history, and compares the same row across online and offline views. The form screenshots are in `phase03-regression` when running `--phase04`.
+
 ## myDiary Phase 05.3 browser rehearsal
 
 The daily notebook lives under `/mydiary`. It requires active membership, `MYDIARY_PREVIEW=1`, and an explicit HTTP Supabase configuration on `127.0.0.1` with a port. Keep the existing checkout's hosted configuration out of write tests. The browser harness builds in a temporary directory without `.env.local` and supplies its own loopback Auth and Data API fixture. It runs the actual SQL migrations in disposable PGlite, exercises the existing sign-in page with fictional identities, and opens the v2 write gate only inside that memory database.
@@ -24,7 +26,7 @@ On Node.js 24, pass absolute paths to existing PGlite and Playwright packages an
 node tests/mydiary-browser.mjs /path/to/@electric-sql/pglite /path/to/playwright /private/path/to/screenshots
 ```
 
-The rehearsal covers product and unit search, category navigation and preselection, one-row-per-entry lists, minimal creation, scoped rate editing, stale writes and retained input, MRP estimates, backdated events and correction history, cancel confirmation, return scroll, and authorized archival. It checks the six main screens at 320, 360, and 390 pixels. The same run creates six named screenshots at 390 pixels using fictional records. The existing [database rehearsal](DATABASE.md#isolated-rehearsal) covers the foundation schema and v1 compatibility. The browser fixture uses the real schema and RLS with a local Auth and Data API simulation. Managed Supabase integration, v2 offline sync, and v2 CSV are separate release work.
+The rehearsal covers product and unit search, category navigation and preselection, one-row-per-entry lists, minimal creation, scoped rate editing, stale writes and retained input, MRP estimates, backdated corrections, cancel confirmation, return scroll, and authorized archival. It checks the main screens at 320, 360, and 390 pixels and captures screenshots at 390 pixels using fictional records. The existing [database rehearsal](DATABASE.md#isolated-rehearsal) covers the foundation schema and v1 compatibility. The browser fixture uses the real schema and RLS with a local Auth and Data API simulation. Managed Supabase integration and v2 CSV remain separate release work.
 
 ## Phase 00 checks
 

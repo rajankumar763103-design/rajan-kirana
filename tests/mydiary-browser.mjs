@@ -1,4 +1,4 @@
-/* global fetch, AbortSignal, document, innerWidth, window */
+/* global fetch, AbortSignal, document, innerWidth, window, navigator, caches */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import console from "node:console";
@@ -17,7 +17,7 @@ import {
   startPreviewDatabase,
 } from "../supabase/tests/mydiary-preview.mjs";
 
-const [pglite, playwright, output] = process.argv.slice(2);
+const [pglite, playwright, output, mode] = process.argv.slice(2);
 assert(
   [pglite, playwright, output].every((path) => path && isAbsolute(path)),
   "Pass absolute paths for installed PGlite, installed Playwright, and screenshot output",
@@ -110,8 +110,13 @@ function rateOf(page, name, unit) {
   });
 }
 async function screenshot(page, name) {
+  const folder =
+    mode === "--phase04" && !name.startsWith("phase04-")
+      ? join(output, "phase03-regression")
+      : output;
+  await mkdir(folder, { recursive: true });
   await page.screenshot({
-    path: join(output, name + ".png"),
+    path: join(folder, name.replace(/^phase04-/, "") + ".png"),
     animations: "disabled",
   });
 }
@@ -143,7 +148,8 @@ async function signIn(page, base, name) {
   await page.locator('input[type="email"]').fill(name + "@fixture.invalid");
   await page.locator('input[type="password"]').fill(previewPassword);
   await page.locator('main button[type="submit"]').click();
-  await page.waitForURL("**/diary.html*");
+  await page.waitForURL("**/mydiary/home*");
+  await heading(page, "Home").waitFor();
 }
 
 async function exercise(base) {
@@ -421,18 +427,394 @@ async function exercise(base) {
   );
 }
 
+async function exerciseHome(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const shot = (name) => screenshot(page, "phase04-" + name);
+  const home = base + "/mydiary/home";
+  const settings = base + "/mydiary/settings";
+  await signIn(page, base, "owner");
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  const roots = [
+    "Rashan",
+    "General Items",
+    "Pooja Samagri",
+    "Snacks & Biscuits",
+    "Tobacco Products",
+    "MRP Based Products",
+  ];
+  assert.deepEqual(
+    await page.locator(".md-tile strong").allTextContents(),
+    roots,
+  );
+  assert.deepEqual(await page.locator(".md-bottom a").allTextContents(), [
+    "Home",
+    "Products",
+    "Settings",
+  ]);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await noOverflow(page);
+    const boxes = await page.locator(".md-tile").evaluateAll((tiles) =>
+      tiles.map((tile) => {
+        const { x, y } = tile.getBoundingClientRect();
+        return { x, y };
+      }),
+    );
+    assert.equal(new Set(boxes.map((tile) => tile.x)).size, 2);
+    assert.equal(new Set(boxes.map((tile) => tile.y)).size, 3);
+  }
+  await shot("01-home");
+  await page.getByRole("link", { name: "Products", exact: true }).click();
+  await heading(page, "All Products").waitFor();
+  await shot("02-all-products");
+  await page.goto(base + "/mydiary?place=rashan");
+  await page.getByRole("link", { name: "Oil & Refine" }).waitFor();
+  await shot("03-main-category");
+  await page.goto(base + "/mydiary?place=mrp/" + fixture.rakesh);
+  await heading(page, "Rakesh Masala").waitFor();
+  await page
+    .getByRole("link", { name: "Rakesh Mix, packet", exact: true })
+    .waitFor();
+  await shot("04-rakesh-masala");
+  await page.getByRole("link", { name: "Add Product" }).click();
+  assert.equal(
+    await page.getByLabel("Category or Subcategory").inputValue(),
+    "mrp/" + fixture.rakesh,
+  );
+  await page.goto(settings);
+  await status(page, "Ready offline");
+  await shot("05-settings");
+  const notebook = base + "/mydiary";
+  const product = notebook + "/" + fixture.ids.chiniKg;
+  for (const origin of [
+    home,
+    notebook,
+    notebook + "?place=rashan",
+    notebook + "?place=mrp/" + fixture.rakesh,
+    product,
+    product + "/edit",
+    product + "/rate",
+    notebook + "/new",
+    settings,
+    settings + "/categories",
+    settings + "/remove",
+    settings + "/import-export",
+  ]) {
+    await page.goto(origin);
+    const globalSearch = page.getByRole("searchbox", {
+      name: "Search all products",
+    });
+    await globalSearch.fill("rakesh");
+    await globalSearch.press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("q") === "rakesh");
+    await page
+      .getByRole("link", { name: "Rakesh Mix, packet", exact: true })
+      .waitFor();
+  }
+  await page.goto(settings);
+  await status(page, "Ready offline");
+  const manifest = await (await fetch(base + "/mydiary.webmanifest")).json();
+  const oldManifest = await (await fetch(base + "/diary.webmanifest")).json();
+  assert.equal(manifest.name, "myDiary");
+  assert.equal(manifest.short_name, "myDiary");
+  assert.equal(manifest.scope, oldManifest.scope);
+  assert.equal(manifest.id, oldManifest.id);
+  assert.deepEqual(manifest.icons, oldManifest.icons);
+  assert.match(
+    (
+      await fetch(base + manifest.start_url, { redirect: "manual" })
+    ).headers.get("location"),
+    /mydiary\/home/,
+  );
+  const before = await page.evaluate(async () => {
+    const module = await import("/diary-store.mjs");
+    const current = await module.savedDiary(2);
+    await module.syncDiary();
+    const legacy = await module.savedDiary();
+    const retained = await module.savedDiary(2);
+    return {
+      current,
+      legacyVersion: legacy?.version,
+      retainedVersion: retained?.version,
+    };
+  });
+  assert.equal(before.legacyVersion, 1);
+  assert.equal(before.retainedVersion, 2);
+  const fail = (route) => route.fulfill({ status: 503 });
+  await context.route("**/api/mydiary/snapshot", fail);
+  await page.getByRole("button", { name: "Sync Now" }).click();
+  await status(page, "Sync failed");
+  await context.unroute("**/api/mydiary/snapshot", fail);
+  const old = (route) =>
+    route.fulfill({
+      json: { ...before.current, generatedAt: "2000-01-01T00:00:00Z" },
+    });
+  await context.route("**/api/mydiary/snapshot", old);
+  await page.getByRole("button", { name: "Sync Now" }).click();
+  await status(page, "Sync failed");
+  assert.equal(
+    await page.evaluate(
+      async () =>
+        (await (await import("/diary-store.mjs")).savedDiary(2)).generatedAt,
+    ),
+    before.current.generatedAt,
+  );
+  await context.unroute("**/api/mydiary/snapshot", old);
+  await page.getByRole("button", { name: "Sync Now" }).click();
+  await status(page, "Ready offline");
+  assert.deepEqual(
+    await page.evaluate(async () =>
+      (
+        await Promise.all(
+          (await caches.keys()).map(async (key) =>
+            (await (await caches.open(key)).keys()).map(
+              (request) => new URL(request.url).pathname,
+            ),
+          ),
+        )
+      )
+        .flat()
+        .filter(
+          (path) => path.startsWith("/api/") || path.startsWith("/mydiary/"),
+        ),
+    ),
+    [],
+  );
+
+  await context.setOffline(true);
+  await page.locator("#connectivity").waitFor();
+  await page.goto(home);
+  try {
+    await page.locator(".md-tile").first().waitFor();
+  } catch (error) {
+    console.error(
+      "Offline at",
+      new URL(page.url()).pathname,
+      "content",
+      await page.locator("main").allTextContents(),
+    );
+    throw error;
+  }
+  await shot("08-offline-home");
+  await page.getByRole("link", { name: "Rashan", exact: true }).click();
+  await page.getByRole("link", { name: "Oil & Refine", exact: true }).click();
+  assert.match(await page.locator(".md-row").innerText(), /Sarso Tel/);
+  let requests = 0;
+  const increment = () => {
+    requests++;
+  };
+  page.on("request", increment);
+  const search = page.getByRole("searchbox", { name: "Search all products" });
+  await search.pressSequentially("chini");
+  await heading(page, "Search results").waitFor();
+  assert.equal(await page.locator(".md-row").count(), 2);
+  assert.equal(requests, 0);
+  page.off("request", increment);
+  const performance = await page.evaluate(async () => {
+    const { indexNotebook, findNotebook } = await import("/mydiary-data.mjs");
+    const index = indexNotebook(
+      Array.from({ length: 1500 }, (_, i) => ({
+        display_name: "Fictional item " + i,
+        unit_label: i % 2 ? "kg" : "packet",
+        aliases: ["alias" + i],
+      })),
+    );
+    const intervals = Array.from({ length: 100 }, (_, i) => {
+      const start = window.performance.now();
+      findNotebook(index, "fixture".slice(0, i % 3) || "kg");
+      return window.performance.now() - start;
+    }).sort((a, b) => a - b);
+    return {
+      entries: index.length,
+      p95ms: intervals[94],
+      worstMs: intervals.at(-1),
+    };
+  });
+  console.log("Offline search 100 queries, measured in Chromium:", performance);
+  await page.goto(base + "/mydiary/" + fixture.ids.chiniKg + "/rate");
+  await heading(page, "Connect to edit").waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Save", exact: true }).count(),
+    0,
+  );
+  await page.clock.install();
+  await page.clock.fastForward(72 * 60 * 60 * 1000 + 15000);
+  await page.goto(home);
+  await page
+    .getByText("Offline data is unavailable.", { exact: false })
+    .waitFor();
+  assert.equal(await page.locator(".md-tile").count(), 0);
+  await page.clock.resume();
+  await page.goto(settings);
+  await context.setOffline(false);
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Ready offline" })
+    .waitFor({ timeout: 28000 });
+  console.log("PASS: offline fallback released and recovered after expiry");
+  await page.goto(settings);
+  await status(page, "Ready offline");
+  await page.getByRole("button", { name: "Sign Out", exact: true }).click();
+  await page.waitForURL("**/sign-in");
+  const cleared = await page.evaluate(
+    async () =>
+      (await (await import("/diary-store.mjs")).savedDiary(2)) === null,
+  );
+  assert.equal(cleared, true);
+  await signIn(page, base, "staff");
+  await page.goto(settings);
+  console.log("Checking new account's offline scope");
+  await status(page, "Ready offline");
+  const staffScope = await page.evaluate(
+    async () => (await (await import("/diary-store.mjs")).savedDiary(2)).scope,
+  );
+  assert.notEqual(staffScope, before.current.scope);
+  assert.equal(
+    await page.getByRole("link", { name: "Manage Categories" }).count(),
+    0,
+  );
+  await page.goto(settings + "/remove");
+  assert.equal(await heading(page, "Remove Products").count(), 0);
+  await signIn(page, base, "owner");
+
+  await page.goto(settings + "/categories");
+  await heading(page, "Manage Categories").waitFor();
+  await shot("06-manage-categories");
+  const mrpSummary = page
+    .locator("summary")
+    .filter({ hasText: /^MRP Based Products$/ });
+  await mrpSummary.click();
+  const mrp = mrpSummary.locator("..");
+  const mainForm = mrp.locator("form").first();
+  await mainForm.getByLabel("Main category name").fill("MRP Fixture");
+  await mainForm.getByLabel("Order").fill("0");
+  await mainForm.getByRole("button", { name: "Save" }).click();
+  await status(page, "Category saved.");
+  await page.goto(home);
+  assert.equal(
+    await page.locator(".md-tile strong").first().innerText(),
+    "MRP Fixture",
+  );
+  await page.goto(base + "/mydiary/" + fixture.ids.mrp + "/rate");
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("name") === "amount",
+  );
+  await page.getByLabel("Rate type").selectOption("discount");
+  await page.getByLabel("Discount (%)").fill("20");
+  assert.match(await page.locator("output").innerText(), /₹400/);
+  await shot("10-mrp-rate-editor");
+  await page.goto(base + "/mydiary/" + fixture.ids.chiniBag + "/rate");
+  await heading(page, "Edit Rate").waitFor();
+  await shot("09-quick-rate-editor");
+
+  await page.goto(settings + "/categories");
+  const rashan = page
+    .locator("details")
+    .filter({ has: page.getByText("Rashan", { exact: true }) })
+    .first();
+  await rashan.locator("summary").click();
+  const add = rashan.locator("form").last();
+  await add.getByLabel("New subcategory").fill("Fixture grains");
+  await add.getByRole("button", { name: "Add", exact: true }).click();
+  await status(page, "Category saved.");
+  if ((await rashan.getAttribute("open")) === null)
+    await rashan.locator("summary").click();
+  const grainName = rashan
+    .getByLabel("Subcategory name")
+    .filter({ visible: true });
+  const grain = rashan.locator("form").filter({
+    has: page.locator('input[value="Fixture grains"]'),
+  });
+  assert.equal(await grainName.count(), 2);
+  await grain.getByLabel("Subcategory name").fill("Fixture flour");
+  await grain.getByLabel("Order").fill("0");
+  await grain.getByRole("button", { name: "Save" }).click();
+  await status(page, "Category saved.");
+  await page.goto(notebook + "?place=rashan");
+  assert.equal(
+    await page.locator(".md-folders a").first().innerText(),
+    "Fixture flour",
+  );
+  await page.goto(settings + "/categories");
+  await page.getByText("Remove Subcategories", { exact: true }).click();
+  await page.getByRole("checkbox", { name: /Oil & Refine/ }).check();
+  await page.getByRole("checkbox", { name: /Fixture flour/ }).check();
+  await page.getByRole("button", { name: "Review Removal (2)" }).click();
+  await page.getByText("Remove 2 subcategories?", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Confirm Removal" }).click();
+  await status(page, "Subcategories removed");
+  const kept = await fixture.db.query(
+    "select root_key,folder_id from public.diary_active_locations where entry_id=$1 order by root_key",
+    [fixture.ids.oil],
+  );
+  assert.deepEqual(kept.rows, [
+    { root_key: "general", folder_id: null },
+    { root_key: "rashan", folder_id: null },
+  ]);
+
+  await page.goto(settings + "/remove?q=chini");
+  await page.getByRole("checkbox", { name: "Chini kg", exact: true }).check();
+  await page
+    .getByRole("checkbox", { name: "Chini 50 kg bag", exact: true })
+    .check();
+  await page.getByRole("button", { name: "Review Removal (2)" }).click();
+  await page.getByText("Remove 2 products?", { exact: true }).waitFor();
+  await shot("07-bulk-remove");
+  await page.getByRole("button", { name: "Confirm Removal" }).click();
+  await status(page, "Selected products removed");
+  assert.equal(
+    (
+      await fixture.db.query(
+        "select count(*)::int as count from public.diary_entries where id=any($1::uuid[]) and archived_at is not null",
+        [[fixture.ids.chiniKg, fixture.ids.chiniBag]],
+      )
+    ).rows[0].count,
+    2,
+  );
+  assert(
+    (
+      await fixture.db.query(
+        "select count(*)::int as count from public.diary_purchases where entry_id=any($1::uuid[])",
+        [[fixture.ids.chiniKg, fixture.ids.chiniBag]],
+      )
+    ).rows[0].count >= 2,
+  );
+  assert.deepEqual(pageErrors, []);
+  await context.close();
+  console.log(
+    "PASS: Home grid, category settings, batch archive, manifest, offline reopening, failed/stale sync, upgrade, expiry and account isolation",
+  );
+}
+
 try {
   await mkdir(output, { recursive: true });
   fixture = await startPreviewDatabase(pglite);
   const base = await buildAndStart();
-  browser = await chromium.launch({
-    executablePath:
-      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    headless: true,
-    chromiumSandbox: true,
-  });
-  await exercise(base);
-  console.log("Fictional screenshots saved in", output);
+  if (mode === "--serve") {
+    console.log("Owner preview:", base + "/mydiary/home");
+    await Promise.race([
+      once(process, "SIGTERM"),
+      once(process, "SIGINT"),
+      once(server, "exit"),
+    ]);
+  } else {
+    browser = await chromium.launch({
+      executablePath:
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      headless: true,
+      chromiumSandbox: true,
+    });
+    await exercise(base);
+    if (mode === "--phase04") await exerciseHome(base);
+    console.log("Fictional screenshots saved in", output);
+  }
 } catch (error) {
   console.error(error.message, error.where ?? "");
   process.exitCode = 1;

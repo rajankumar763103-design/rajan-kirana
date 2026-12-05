@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#124932" />
+    <meta name="referrer" content="no-referrer" />
+    <title>myDiary</title>
+    <link rel="manifest" href="/mydiary.webmanifest" />
+    <link rel="stylesheet" href="/mydiary.css" />
+    <script type="module" src="/mydiary-offline.mjs"></script>
+  </head>
+  <body class="md-offline-shell">
+    <div class="mydiary">
+      <header class="md-header">
+        <div class="md-width">
+          <div class="md-brand">
+            <a href="/mydiary/home" aria-label="Rajan Kirana Home"
+              ><img
+                src="/rajan-kirana-logo.webp"
+                alt="Rajan Kirana"
+                width="112"
+                height="48"
+            /></a>
+            <span class="md-indicator md-offline" id="connectivity"
+              ><i aria-hidden="true"></i>Offline</span
+            >
+          </div>
+          <form class="md-search" role="search">
+            <input
+              aria-label="Search all products"
+              type="search"
+              name="q"
+              maxlength="120"
+              placeholder="Search all products"
+            /><button>Search</button>
+          </form>
+        </div>
+      </header>
+      <main class="md-width md-main" id="main"></main>
+      <nav class="md-bottom" aria-label="Notebook">
+        <a href="/mydiary/home">Home</a><a href="/mydiary">Products</a
+        ><a href="/mydiary/settings">Settings</a>
+      </nav>
+    </div>
+  </body>
+</html>

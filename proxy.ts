@@ -8,7 +8,19 @@ import {
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (
-    (path === "/mydiary" || path.startsWith("/mydiary/")) &&
+    path === "/diary.html" &&
+    request.nextUrl.searchParams.get("notebook") === "1" &&
+    notebookPreviewEnabled()
+  ) {
+    return NextResponse.redirect(new URL("/mydiary/home", request.url), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+  if (path === "/diary.html") return NextResponse.next();
+  if (
+    (path === "/mydiary" ||
+      path.startsWith("/mydiary/") ||
+      path === "/api/mydiary/snapshot") &&
     !notebookPreviewEnabled()
   ) {
     return new NextResponse(null, {
@@ -60,5 +72,7 @@ export const config = {
     "/reset-password/:path*",
     "/staff/:path*",
     "/mydiary/:path*",
+    "/diary.html",
+    "/api/mydiary/snapshot",
   ],
 };

@@ -23,6 +23,7 @@ export const shopAccess = cache(async () => {
     status: "active" as const,
     db,
     admin: manager,
+    userId,
   };
 });
 

@@ -19,6 +19,14 @@ export default defineConfig([
     },
   },
   {
+    files: ["public/mydiary-offline.mjs"],
+    languageOptions: {
+      globals: readOnly(
+        "document window navigator location URL clearTimeout setTimeout requestAnimationFrame cancelAnimationFrame",
+      ),
+    },
+  },
+  {
     files: ["public/diary-sw.js"],
     languageOptions: {
       globals: readOnly("self caches Request Response URL fetch"),

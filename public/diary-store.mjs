@@ -1,11 +1,12 @@
+import { olderSnapshot, validNotebook } from "./mydiary-data.mjs";
+
 const database = "rajan-private-diary";
 const signalKey = "rajan-diary-event";
 const blockKey = "rajan-diary-login-state";
 const lifetime = 72 * 60 * 60 * 1000;
 const requestTimeout = 18_000;
 let connection;
-let pending;
-let queued = false;
+const inFlight = new Map();
 const nonce = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
 
 function open() {
@@ -27,12 +28,12 @@ function open() {
 }
 
 // The metadata and snapshot commit in one transaction. Different tabs share it.
-async function access(mode, operation) {
+async function access(mode, operation, stateKey = "state") {
   const db = await open();
   return new Promise((resolve, reject) => {
     const tx = db.transaction("diary", mode);
     const store = tx.objectStore("diary");
-    const read = store.get("state");
+    const read = store.get(stateKey);
     let result;
     read.onsuccess = () => {
       try {
@@ -92,6 +93,8 @@ export async function clearDiary(block = "logout") {
   emit();
   await access("readwrite", (store, state) => {
     store.delete("snapshot");
+    store.delete("snapshot-v2");
+    store.put({ epoch: 0, block }, "state-v2");
     store.put({ epoch: state.epoch + 1, block }, "state");
   });
   emit();
@@ -104,6 +107,7 @@ export async function finishLogin() {
       marker() !== "logout"
     ) {
       store.put({ epoch: state.epoch }, "state");
+      store.put({ epoch: 0 }, "state-v2");
       if (marker() === "login") mark(null);
     }
   });
@@ -122,12 +126,15 @@ export async function sendLogout() {
   return response.ok;
 }
 
-export async function savedDiary() {
+export async function savedDiary(version = 1) {
   if (marker()) return null;
-  const saved = await access("readonly", (store, state) =>
-    !state.block && state.validUntil > Date.now()
-      ? store.get("snapshot")
-      : null,
+  const saved = await access(
+    "readonly",
+    (store, state) =>
+      !state.block && state.validUntil > Date.now()
+        ? store.get(version === 2 ? "snapshot-v2" : "snapshot")
+        : null,
+    version === 2 ? "state-v2" : "state",
   );
   return marker() || !saved?.validUntil || saved.validUntil <= Date.now()
     ? null
@@ -232,106 +239,134 @@ export function validSnapshot(data) {
   );
 }
 
-async function refresh() {
+async function refresh(version) {
   if (!navigator.onLine || marker()) return "offline";
-  const ticket = await access("readwrite", (store, state) => {
-    if (state.block || state.lease?.until > Date.now()) return null;
-    const lease = {
-      id: nonce(),
-      until: Date.now() + requestTimeout + 4000,
-    };
-    store.put({ ...state, lease }, "state");
-    return lease.id;
-  });
+  const v2 = version === 2;
+  const stateKey = v2 ? "state-v2" : "state";
+  const snapshotKey = v2 ? "snapshot-v2" : "snapshot";
+  const ticket = await access(
+    "readwrite",
+    (store, state) => {
+      if (state.block || state.lease?.until > Date.now()) return null;
+      const lease = {
+        id: nonce(),
+        until: Date.now() + requestTimeout + 4000,
+      };
+      store.put({ ...state, lease }, stateKey);
+      return lease.id;
+    },
+    stateKey,
+  );
   if (!ticket) return "busy";
   let changed = false;
   try {
-    const response = await fetch("/api/diary-snapshot", {
-      cache: "no-store",
-      signal: AbortSignal.timeout(requestTimeout),
-      headers: { Accept: "application/json" },
-    });
+    const response = await fetch(
+      v2 ? "/api/mydiary/snapshot" : "/api/diary-snapshot",
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(requestTimeout),
+        headers: { Accept: "application/json" },
+      },
+    );
     if ([401, 403].includes(response.status)) {
-      changed = await access("readwrite", (store, state) => {
-        if (state.lease?.id !== ticket || marker()) return false;
-        store.delete("snapshot");
-        store.put({ epoch: state.epoch + 1, block: "denied" }, "state");
-        return true;
-      });
+      changed = await access(
+        "readwrite",
+        (store, state) => {
+          if (state.lease?.id !== ticket || marker()) return false;
+          store.delete("snapshot");
+          store.delete("snapshot-v2");
+          store.put({ epoch: 0, block: "denied" }, "state");
+          store.put({ epoch: 0, block: "denied" }, "state-v2");
+          return true;
+        },
+        stateKey,
+      );
       return changed ? "denied" : "busy";
     }
     if (!response.ok) return "failed";
     const data = await response.json();
-    if (!validSnapshot(data)) return "failed";
-    const result = await access("readwrite", (store, state) => {
-      if (state.lease?.id !== ticket || state.block || marker()) return "busy";
-      const different = state.scope && state.scope !== data.scope;
-      // A different validated account never inherits the preceding account’s data.
-      if (
-        !different &&
-        ((state.counts?.products && !data.counts.products) ||
-          (state.counts?.rates && !data.counts.rates) ||
-          (state.generatedAt &&
-            Date.parse(data.generatedAt) < Date.parse(state.generatedAt)))
-      )
-        return "failed";
-      const savedAt = Date.now(),
-        validUntil = savedAt + lifetime;
-      store.put({ ...data, savedAt, validUntil }, "snapshot");
-      store.put(
-        {
-          epoch: state.epoch + (different ? 1 : 0),
-          scope: data.scope,
-          counts: data.counts,
-          generatedAt: data.generatedAt,
-          validUntil,
-        },
-        "state",
-      );
-      return "saved";
-    });
+    if (!(v2 ? validNotebook(data) : validSnapshot(data))) return "failed";
+    const result = await access(
+      "readwrite",
+      (store, state) => {
+        if (state.lease?.id !== ticket || state.block || marker())
+          return "busy";
+        const different = state.scope && state.scope !== data.scope;
+        // A different validated account never inherits the preceding account’s data.
+        if (
+          !different &&
+          ((!v2 && state.counts?.products && !data.counts.products) ||
+            (!v2 && state.counts?.rates && !data.counts.rates) ||
+            (state.generatedAt &&
+              olderSnapshot(data.generatedAt, state.generatedAt)))
+        )
+          return "failed";
+        const savedAt = Date.now(),
+          validUntil = savedAt + lifetime;
+        store.put({ ...data, savedAt, validUntil }, snapshotKey);
+        store.put(
+          {
+            epoch: state.epoch + (different ? 1 : 0),
+            scope: data.scope,
+            counts: data.counts,
+            generatedAt: data.generatedAt,
+            validUntil,
+          },
+          stateKey,
+        );
+        return "saved";
+      },
+      stateKey,
+    );
     changed = result === "saved";
     return result;
   } catch {
     return "failed";
   } finally {
-    await access("readwrite", (store, state) => {
-      if (state.lease?.id === ticket) {
-        const { lease, ...rest } = state;
-        void lease;
-        store.put(rest, "state");
-      }
-    }).catch(() => {});
+    await access(
+      "readwrite",
+      (store, state) => {
+        if (state.lease?.id === ticket) {
+          const { lease, ...rest } = state;
+          void lease;
+          store.put(rest, stateKey);
+        }
+      },
+      stateKey,
+    ).catch(() => {});
     if (changed) emit();
   }
 }
 
-export function syncDiary({ afterEdit = false } = {}) {
-  if (pending) {
-    if (afterEdit) queued = true;
-    return pending;
+export function syncDiary({ afterEdit = false, version = 1 } = {}) {
+  const existing = inFlight.get(version);
+  if (existing) {
+    if (afterEdit) existing.queued = true;
+    return existing.job;
   }
-  pending = (async () => {
+  const state = { queued: false };
+  state.job = (async () => {
     let result;
     do {
-      const urgent = afterEdit || queued;
-      queued = false;
+      const urgent = afterEdit || state.queued;
+      state.queued = false;
       const until = Date.now() + requestTimeout + 5000;
       do {
         try {
-          result = await refresh();
+          result = await refresh(version);
         } catch {
           result = "failed";
         }
         if (result !== "busy" || !urgent || Date.now() >= until) break;
         await new Promise((resolve) => setTimeout(resolve, 450));
       } while (Date.now() < until);
-    } while (queued);
+    } while (state.queued);
     return result;
   })().finally(() => {
-    pending = undefined;
+    inFlight.delete(version);
   });
-  return pending;
+  inFlight.set(version, state);
+  return state.job;
 }
 
 export async function diaryBlock() {

@@ -5,11 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   useActionState,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { ActionState } from "../_lib/actions";
+import { useNotebookSync } from "./sync";
 import {
   estimate,
   notebook,
@@ -24,19 +26,57 @@ type Submit = (state: ActionState, data: FormData) => Promise<ActionState>;
 
 export function GlobalSearch() {
   const q = useSearchParams().get("q") ?? "";
+  return <SearchInput key={q} query={q} />;
+}
+
+function SearchInput({ query }: { query: string }) {
+  const [draft, setDraft] = useState(query);
+  const { saved } = useNotebookSync();
+  const index = useMemo(
+    () =>
+      saved?.entries.map((entry) => ({
+        entry,
+        text: [entry.display_name, entry.unit_label, ...entry.aliases]
+          .join(" ")
+          .normalize()
+          .toLowerCase(),
+      })) ?? [],
+    [saved],
+  );
+  const terms = draft.trim().normalize().toLowerCase().split(/\s+/);
+  const suggestions =
+    draft.trim().length >= 2 && draft !== query
+      ? index
+          .filter((row) => terms.every((term) => row.text.includes(term)))
+          .slice(0, 5)
+      : [];
   return (
     <form action={notebook} role="search" className="md-search">
       <input
         aria-label="Search all products"
         type="search"
         name="q"
-        key={q}
-        defaultValue={q}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
         maxLength={120}
         placeholder="Search all products"
         autoComplete="off"
       />
       <button type="submit">Search</button>
+      {suggestions.length > 0 && (
+        <div className="md-local-suggestions" aria-label="Local matches">
+          {suggestions.map(({ entry }) => (
+            <Link
+              key={entry.id}
+              href={notebook + "/" + entry.id}
+              prefetch={false}
+            >
+              {entry.display_name ?? "Name needs review"} ·{" "}
+              {entry.unit_label ?? "Unit unknown"}
+            </Link>
+          ))}
+        </div>
+      )}
     </form>
   );
 }

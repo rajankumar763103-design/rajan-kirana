@@ -1,5 +1,12 @@
 # Progress
 
+## myDiary Task 09 | Phase 05.4 isolated preview complete 2026-12-05
+
+- Added the logo-only Home, six permanent category tiles, local search suggestions, simplified navigation and Settings. Owner/admin controls rename and reorder categories, manage folders, and preview and confirm batch archival. Removing folders preserves entries and promotes affected assignments to the permanent parent as needed.
+- Added the myDiary manifest, shared online/offline styling, and a versioned IndexedDB snapshot with the existing 72-hour expiry. The preview preserves the installed identity and original icons. Background sync and Sync Now retain the last valid copy through transport and stale response failures. Writes require a connection and authorization.
+- Passed lint, formatting, type checking, the isolated production build, the SQL rehearsals, seven unit tests and a fictional Chromium walkthrough at 320, 360 and 390 px. Confirmed global searches from every notebook page and verified folder renaming and order. At 1,500 fictional entries, 100 local index lookups in the final run measured 0.1 ms at the 95th percentile and 0.5 ms maximum. Offline typing sent no search requests. The walkthrough captured ten screenshots outside Git.
+- The [owner preview](TESTING.md#mydiary-phase-054-owner-preview-and-rehearsal) uses a disposable database. The password link uses the existing recovery flow. User management and legacy CSV remain in their existing workflows. Device installation and update, managed Supabase integration, and v2 CSV remain pending. No production access or deployment occurred. Phase 05.5 needs separate approval.
+
 ## myDiary Task 08 | Phase 05.3 daily notebook preview complete 2026-12-05
 
 - Added the isolated online notebook with shared product rows, global name/unit/alias search, category preselection and multiple placements, minimal creation, one-tap rate entry, exact MRP preview, purchase history, corrections, and confirmed owner/admin archival. Successful saves return to the previous query and scroll position.

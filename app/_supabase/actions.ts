@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "./server";
+import { notebookPreviewEnabled } from "./config";
 
 export async function signIn(formData: FormData) {
   const email = formData.get("email");
@@ -25,7 +26,11 @@ export async function signIn(formData: FormData) {
     password,
   });
   if (error) redirect("/sign-in?error=credentials");
-  redirect("/diary.html?session=ready");
+  redirect(
+    notebookPreviewEnabled()
+      ? "/mydiary/home?session=ready"
+      : "/diary.html?session=ready",
+  );
 }
 
 export async function signOut() {

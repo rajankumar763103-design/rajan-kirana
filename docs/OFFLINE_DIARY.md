@@ -1,5 +1,15 @@
 # Local-first purchase diary
 
+## myDiary Phase 05.4 preview
+
+The redesigned notebook runs only with the explicitly enabled loopback configuration. It keeps the original installation ID `/diary.html`, scope `/`, original logo icons and worker URL `/diary-sw.js`. The myDiary manifest sets both displayed names to **myDiary** and uses `/diary.html?notebook=1` as the preview launch URL. The query selects the new Home while the unmodified legacy manifest continues to launch the legacy shell. Existing installations may retain their old icon label or launch URL until the browser refreshes the manifest. Verify the transition on each intended device before cutover.
+
+The v2 snapshot endpoint verifies the account and active membership. It returns a private, no-store response with an opaque shop/account scope, exact rates, known purchase dates, and placement edges. The v1 and v2 format keys coexist in one IndexedDB store. A v1 record is never treated as v2. First use of the new notebook requires a fresh authorized v2 sync. Sign-in attempts, sign-out and authorization denial clear both versions. A replaced or expired session hides saved data. A disconnected device still cannot learn about a server-side revocation until it reconnects or reaches its existing 72-hour authorization limit.
+
+The worker caches the same-origin public shells and assets only. It serves the offline myDiary shell if an online notebook page cannot be reached. The offline shell uses the same visual styles and independent entry layout. It can browse folders and search the saved catalogue without network requests while typing. Online search offers local suggestions after sync and sends one global query when submitted. Sync checks completeness and references, rejects earlier timestamps, and keeps the last valid same-account copy after a failed response. Network status and last successful sync remain separate. **Settings → Sync Data** shows the sync result and provides **Sync Now**. Offline browsing cannot submit product or rate changes.
+
+The sections below describe the deployed v1 diary and remain applicable to that release.
+
 ## On a shop phone
 
 Sign in while online and open the diary. Wait for **Last sync** and **Ready offline** before relying on offline access. With the app open in a secure browser, use **Install app** in Chrome or **Add to Home Screen** in Safari. Open the installed app once online, finish the first sync there, then try it in airplane mode.

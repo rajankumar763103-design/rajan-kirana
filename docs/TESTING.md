@@ -1,5 +1,19 @@
 # Testing
 
+## myDiary Phase 05.4 owner preview and rehearsal
+
+Use the Phase 05.3 loopback harness with `--phase04` for the combined regression, Home, Settings, service-worker and offline checks. Use `--serve` to keep a fresh fictional owner preview running on this Mac.
+
+```sh
+node tests/mydiary-browser.mjs /path/to/@electric-sql/pglite /path/to/playwright /private/path/to/screenshots --phase04
+node tests/mydiary-browser.mjs /path/to/@electric-sql/pglite /path/to/playwright /private/path/to/screenshots --serve
+node --test tests/mydiary-offline.test.mjs
+```
+
+The isolated server prints its assigned localhost URL. The fictional owner is `owner@fixture.invalid` and the fixture password is `fictional-preview-only`. The same password works with `staff@fixture.invalid` for the staff view. Use only these fictional credentials. The server uses a disposable PGlite database, builds without the checkout's `.env.local`, and discards changes when stopped. The simulated browser tests use the real database migrations and RLS behind a fixture Auth/Data API. Real-device installation, OS label updates and live Supabase integration are separate acceptance checks.
+
+The Settings password link uses the existing recovery entry point. User management remains in the existing owner-side workflow. The CSV settings link identifies the legacy catalogue tools. The v2 format remains Phase 05.5.
+
 ## myDiary Phase 05.3 browser rehearsal
 
 The daily notebook lives under `/mydiary`. It requires active membership, `MYDIARY_PREVIEW=1`, and an explicit HTTP Supabase configuration on `127.0.0.1` with a port. Keep the existing checkout's hosted configuration out of write tests. The browser harness builds in a temporary directory without `.env.local` and supplies its own loopback Auth and Data API fixture. It runs the actual SQL migrations in disposable PGlite, exercises the existing sign-in page with fictional identities, and opens the v2 write gate only inside that memory database.

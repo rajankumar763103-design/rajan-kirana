@@ -21,6 +21,9 @@ const rpcNames = new Set([
   "diary_unit_suggestions",
   "diary_snapshot",
   "diary_snapshot_v2",
+  "diary_save_category",
+  "diary_preview_folder_removal",
+  "diary_remove_folders",
 ]);
 const tables = new Set([
   "shop_members",
@@ -51,12 +54,25 @@ async function seed(db, owner, staff) {
     )
   ).rows[0].id;
   const ids = {};
+  const rakesh = (
+    await db.query(
+      "select id from public.diary_folders where seed_key='rakesh'",
+    )
+  ).rows[0].id;
   const purchase = async (key, name, unit, location, amount, day = -1) => {
     const id = randomUUID();
     ids[key] = id;
     await db.query(
-      "select public.diary_add_product($1,$2,$3,$4,false,(now() at time zone 'Asia/Kolkata')::date+$5::int,'direct',$6)",
-      [id, name, unit, JSON.stringify(location), day, amount],
+      "select public.diary_add_product($1,$2,$3,$4,$7,(now() at time zone 'Asia/Kolkata')::date+$5::int,'direct',$6)",
+      [
+        id,
+        name,
+        unit,
+        JSON.stringify(location),
+        day,
+        amount,
+        location.some((place) => place.folder === rakesh),
+      ],
     );
     return id;
   };
@@ -99,6 +115,13 @@ async function seed(db, owner, staff) {
     "dozen",
     [{ root: "mrp" }, { root: "rashan" }],
     null,
+  );
+  await purchase(
+    "rakesh",
+    "Rakesh Mix",
+    "packet",
+    [{ root: "mrp", folder: rakesh }],
+    "74",
   );
   await db.query(
     `select public.diary_record_purchase($1,1,$2,
@@ -163,7 +186,7 @@ async function seed(db, owner, staff) {
     0,
   );
   await db.exec("reset request.jwt.claim.sub");
-  return { ids, folder };
+  return { ids, folder, rakesh };
 }
 
 export async function startPreviewDatabase(packageDir) {
@@ -323,6 +346,9 @@ export async function startPreviewDatabase(packageDir) {
             else if (value.startsWith("eq.")) {
               parameters.push(value.slice(3));
               conditions.push(key + "=$" + parameters.length);
+            } else if (key === "id" && /^in\.\([a-f0-9,-]+\)$/.test(value)) {
+              parameters.push(value.slice(4, -1).split(","));
+              conditions.push("id=any($" + parameters.length + "::uuid[])");
             } else throw new Error("Unsupported fixture comparison");
           }
           const ordered = [

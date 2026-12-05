@@ -1,5 +1,5 @@
 /* Update this version whenever an offline app asset changes. */
-const cacheKey = "rajan-diary-shell-9.1";
+const cacheKey = "rajan-diary-shell-9.2";
 const files = [
   "/diary.html",
   "/diary.css",
@@ -10,6 +10,11 @@ const files = [
   "/diary-icon-192.png",
   "/diary-icon-512.png",
   "/rajan-kirana-logo.webp",
+  "/mydiary-data.mjs",
+  "/mydiary-offline.html",
+  "/mydiary-offline.mjs",
+  "/mydiary.css",
+  "/mydiary.webmanifest",
 ];
 
 self.addEventListener("install", (event) =>
@@ -37,6 +42,29 @@ self.addEventListener("fetch", (event) => {
   const request = event.request,
     url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (
+    request.mode === "navigate" &&
+    (/^\/mydiary(?:\/|$)/.test(url.pathname) ||
+      (url.pathname === "/diary.html" &&
+        url.searchParams.get("notebook") === "1"))
+  ) {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+          if (response.status < 500) return response;
+        } catch {
+          /* Keep the last authorized offline view available. */
+        }
+        return (
+          (await caches.match("/mydiary-offline.html", {
+            cacheName: cacheKey,
+          })) ?? Response.error()
+        );
+      })(),
+    );
+    return;
+  }
   if (files.includes(url.pathname)) {
     event.respondWith(
       caches

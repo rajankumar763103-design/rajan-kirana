@@ -1,5 +1,9 @@
 # Release and rollback
 
+## myDiary badge review
+
+Netlify documents a project-wide **Powered by Netlify badge** toggle when the plan permits it. Visitors can use **Hide this badge** at no cost in their own browser. The latter affects only the current browser and origin. The project's entitlement was left unverified and its settings were left as-is. [Netlify badge help](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/)
+
 ## Hosting decision
 
 Start with **Netlify Free + the existing Supabase Free project**, after owner approval. Checked 2026-12-02. Netlify explicitly allows commercial projects on Free, supports Next.js App Router and server-side functions through its maintained OpenNext adapter, and includes automatic HTTPS. Its 300 monthly credits are shared by production deploys, compute, requests and bandwidth. On a Free account, exhausting the cap can pause projects until the cycle resets. Netlify's published plan guidance describes credit exhaustion as the pause condition. Serverless cold starts and provider terms can still affect availability. [Commercial eligibility](https://www.netlify.com/platform/) [Free credits and pause](https://www.netlify.com/pricing/personal-vs-free/) [Next.js adapter](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) [HTTPS](https://docs.netlify.com/manage/domains/secure-domains-with-https/https-ssl/)

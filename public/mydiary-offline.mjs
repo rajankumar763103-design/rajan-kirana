@@ -176,10 +176,7 @@ function display() {
     return;
   }
   if (home) {
-    main.append(
-      node("h1", "Home", "md-visually-hidden"),
-      link("Add Product", base + "/new", "md-primary md-home-add"),
-    );
+    main.append(node("h1", "Home", "md-visually-hidden"));
     const tiles = node("ul", null, "md-tiles");
     tiles.setAttribute("aria-label", "Main categories");
     for (const root of snapshot.roots) {

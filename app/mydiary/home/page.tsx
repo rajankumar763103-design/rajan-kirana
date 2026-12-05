@@ -16,9 +16,6 @@ export default async function Home() {
   return (
     <>
       <h1 className="md-visually-hidden">Home</h1>
-      <Link href="/mydiary/new" className="md-primary md-home-add">
-        Add Product
-      </Link>
       <ul className="md-tiles" aria-label="Main categories">
         {categories.map((category) => (
           <li key={category.root_key}>

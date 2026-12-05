@@ -16,6 +16,8 @@ The Settings password link uses the existing recovery entry point. User manageme
 
 Task 09.1 extends the rehearsal to verify automatic shop dates with the browser set to `Pacific/Honolulu`, ignored date inputs on daily saves, and date-only corrections that keep the original event. It verifies the default MRP discount flow and direct-rate option, checks that metadata edits preserve purchase history, and compares the same row across online and offline views. The form screenshots are in `phase03-regression` when running `--phase04`.
 
+Task 09.2 uses the same isolated command and adds inline multi-rate editing, validation and stale-batch rollback, saved draft continuity through search, duplicate rows, and folder selection. The migration adds the atomic batch RPC and passes the same sort order to the offline snapshot. The updated form and editing screenshots are saved in `phase03-regression` under the chosen output directory.
+
 ## myDiary Phase 05.3 browser rehearsal
 
 The daily notebook lives under `/mydiary`. It requires active membership, `MYDIARY_PREVIEW=1`, and an explicit HTTP Supabase configuration on `127.0.0.1` with a port. Keep the existing checkout's hosted configuration out of write tests. The browser harness builds in a temporary directory without `.env.local` and supplies its own loopback Auth and Data API fixture. It runs the actual SQL migrations in disposable PGlite, exercises the existing sign-in page with fictional identities, and opens the v2 write gate only inside that memory database.

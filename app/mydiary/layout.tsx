@@ -1,16 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
-import { GlobalSearch } from "./_components/controls";
+import { AddButton, GlobalSearch } from "./_components/controls";
 import { notebook } from "./_lib/model";
 import { notebookMember } from "./_lib/preview";
 import { getSupabaseConfig } from "../_supabase/config";
 import { snapshotScope } from "./_lib/scope";
-import {
-  NotebookSync,
-  OnlineIndicator,
-  SnapshotWarning,
-} from "./_components/sync";
+import { OnlineIndicator, SnapshotWarning } from "./_components/sync";
+import { NotebookRates, RateChanges } from "./_components/inline-rates";
 import "../../public/mydiary.css";
 
 export const metadata = {
@@ -28,7 +25,7 @@ export default async function NotebookLayout({
   return (
     <div className="mydiary" lang="en">
       <Suspense>
-        <NotebookSync scope={scope}>
+        <NotebookRates key={scope} scope={scope}>
           <header className="md-header">
             <div className="md-width">
               <div className="md-brand">
@@ -41,7 +38,10 @@ export default async function NotebookLayout({
                     unoptimized
                   />
                 </Link>
-                <OnlineIndicator />
+                <div className="md-header-actions">
+                  <OnlineIndicator />
+                  <AddButton />
+                </div>
               </div>
               <Suspense>
                 <GlobalSearch />
@@ -52,12 +52,13 @@ export default async function NotebookLayout({
             <SnapshotWarning />
             {children}
           </main>
+          <RateChanges />
           <nav className="md-bottom" aria-label="Notebook">
             <Link href={notebook + "/home"}>Home</Link>
             <Link href={notebook}>Products</Link>
             <Link href={notebook + "/settings"}>Settings</Link>
           </nav>
-        </NotebookSync>
+        </NotebookRates>
       </Suspense>
     </div>
   );

@@ -49,7 +49,9 @@ export const useNotebookSync = () => useContext(Sync);
 export function NotebookSync({
   scope,
   children,
+  preserveDrafts,
 }: {
+  preserveDrafts: boolean;
   scope: string;
   children: ReactNode;
 }) {
@@ -94,7 +96,8 @@ export function NotebookSync({
     const connectivity = () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) void refresh(false);
-      else if (navigator.serviceWorker?.controller) window.location.reload();
+      else if (!preserveDrafts && navigator.serviceWorker?.controller)
+        window.location.reload();
     };
     window.addEventListener("online", connectivity);
     window.addEventListener("offline", connectivity);
@@ -149,7 +152,7 @@ export function NotebookSync({
       clearInterval(watch);
       clearInterval(poll);
     };
-  }, [justSignedIn, notice, path, read, refresh, scope]);
+  }, [justSignedIn, notice, path, preserveDrafts, read, refresh, scope]);
 
   return (
     <Sync.Provider
@@ -164,7 +167,9 @@ export function NotebookSync({
               ? "Opening myDiary…"
               : blocked
                 ? "The shop session changed. Sign in again to open myDiary."
-                : "Offline. Open myDiary again to view the saved catalogue if it is available."}
+                : preserveDrafts
+                  ? "Reconnect to save your pending rate changes."
+                  : "Offline. Open myDiary again to view the saved catalogue if it is available."}
           </p>
         </main>
       )}

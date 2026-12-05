@@ -205,3 +205,62 @@ export async function removeProduct(target: {
   });
   return error ? failure(error) : saved(target.from, "removed");
 }
+
+export type RateDraft = {
+  id: string;
+  revision: number;
+  request: string;
+  mrpEnabled: boolean;
+  mode: "direct" | "discount";
+  amount: string;
+  mrp: string;
+  discount: string;
+  newer: boolean;
+};
+
+export async function saveRates(drafts: RateDraft[]): Promise<ActionState> {
+  const { db } = await notebookMember();
+  if (drafts.length < 1 || drafts.length > 100)
+    return { error: "Save up to 100 changed rates at a time." };
+  const changes = [];
+  for (const draft of drafts) {
+    if (
+      !validId(draft.id) ||
+      !validId(draft.request) ||
+      !Number.isSafeInteger(draft.revision)
+    )
+      return { error: "Reload the catalogue before saving again." };
+    const fields = new FormData();
+    fields.set("mode", draft.mode);
+    fields.set("amount", draft.amount);
+    fields.set("mrp", draft.mrp);
+    fields.set("discount", draft.discount);
+    const price = purchase(fields, draft.mrpEnabled, false);
+    if (!price)
+      return {
+        error:
+          "Check the amounts, MRPs and discounts. Your changes are still here.",
+      };
+    changes.push({
+      entry: draft.id,
+      expected: draft.revision,
+      request: draft.request,
+      ...price,
+      confirm_newer_than_legacy: draft.newer,
+    });
+  }
+  const { error } = await db.rpc("diary_save_rates", { changes });
+  if (error) {
+    if (error.code === "40001")
+      return {
+        error:
+          "A product changed before this batch saved. Cancel and review the latest rates before trying again.",
+      };
+    return {
+      error:
+        "Couldn’t confirm the save. Your changes are still here. Try saving again.",
+    };
+  }
+  revalidatePath(notebook, "layout");
+  return {};
+}

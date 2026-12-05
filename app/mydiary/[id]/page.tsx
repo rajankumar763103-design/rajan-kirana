@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InlineRate } from "../_components/inline-rates";
 import { GuardedForm } from "../_components/controls";
 import { removeProduct } from "../_lib/actions";
 import { getAssignments, getEntry, getHistory, getPlaces } from "../_lib/data";
@@ -58,9 +59,7 @@ export default async function Details({
           <strong>{priceLabel(entry.amount)}</strong>
           <small>{dateLabel(entry.purchase_date, entry.amount !== null)}</small>
         </div>
-        <Link href={withFrom(base + "/rate", from)} className="md-primary">
-          Edit Rate
-        </Link>
+        <InlineRate entry={entry} />
       </section>
       {entry.needs_rate_review && (
         <p className="md-muted">

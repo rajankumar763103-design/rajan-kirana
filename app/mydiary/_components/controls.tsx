@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useActionState,
   useEffect,
@@ -14,6 +14,8 @@ import type { ActionState } from "../_lib/actions";
 import { useNotebookSync } from "./sync";
 import {
   estimate,
+  safeReturn,
+  withFrom,
   notebook,
   placeKey,
   priceLabel,
@@ -24,12 +26,31 @@ import {
 
 type Submit = (state: ActionState, data: FormData) => Promise<ActionState>;
 
+export function AddButton() {
+  const path = usePathname();
+  const params = useSearchParams();
+  if (path === notebook + "/new") return null;
+  const place =
+    path === notebook && !params.get("q") ? params.get("place") : null;
+  const from = safeReturn(path + "?" + params);
+  return (
+    <Link
+      href={withFrom(notebook + "/new", from, place ? { place } : undefined)}
+      className="md-plus"
+      aria-label="Add Product"
+    >
+      +
+    </Link>
+  );
+}
+
 export function GlobalSearch() {
   const q = useSearchParams().get("q") ?? "";
   return <SearchInput key={q} query={q} />;
 }
 
 function SearchInput({ query }: { query: string }) {
+  const router = useRouter();
   const [draft, setDraft] = useState(query);
   const { saved } = useNotebookSync();
   const index = useMemo(
@@ -51,7 +72,16 @@ function SearchInput({ query }: { query: string }) {
           .slice(0, 5)
       : [];
   return (
-    <form action={notebook} role="search" className="md-search">
+    <form
+      action={notebook}
+      role="search"
+      className="md-search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const q = draft.trim();
+        router.push(notebook + (q ? "?" + new URLSearchParams({ q }) : ""));
+      }}
+    >
       <input
         aria-label="Search all products"
         type="search"
@@ -122,9 +152,6 @@ export function ListLink({
         } catch {
           /* browsing still works */
         }
-        // A document entry lets the browser guard Back and Refresh for a dirty form.
-        event.preventDefault();
-        window.location.assign(href);
       }}
     >
       {children}
@@ -431,6 +458,7 @@ export function ProductForm({
   const [name, setName] = useState(entry?.display_name ?? "");
   const [unit, setUnit] = useState(entry?.unit_label ?? "");
   const [primary, setPrimary] = useState(selected);
+  const [showFolder, setShowFolder] = useState(false);
   const [additional, setAdditional] = useState(other);
   const [confirmedRakesh, setConfirmedRakesh] = useState(false);
   const selectedPlaces = places.filter((p) =>
@@ -470,64 +498,89 @@ export function ProductForm({
           <option value={value} key={value} />
         ))}
       </datalist>
-      <label>
-        Category or Subcategory
-        <select
-          name="place"
-          required
-          value={primary}
-          onChange={(event) => {
-            const next = event.target.value;
-            setPrimary(next);
-            setAdditional((values) => values.filter((value) => value !== next));
-          }}
-        >
-          <option value="">Choose a category</option>
-          {places.map((place) => (
-            <option key={placeKey(place)} value={placeKey(place)}>
-              {place.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!entry && (
+        <div className="md-folder-choice">
+          <span>
+            {places.find((place) => placeKey(place) === primary)?.label ??
+              "Choose a folder"}
+          </span>
+          <button
+            type="button"
+            className="md-inline-method"
+            aria-expanded={showFolder}
+            onClick={() => setShowFolder((value) => !value)}
+          >
+            {primary ? "Change" : "Choose"}
+          </button>
+        </div>
+      )}
+      {entry || showFolder ? (
+        <label>
+          Category or Subcategory
+          <select
+            name="place"
+            required
+            value={primary}
+            onChange={(event) => {
+              const next = event.target.value;
+              setPrimary(next);
+              setAdditional((values) =>
+                values.filter((value) => value !== next),
+              );
+              if (!entry && next) setShowFolder(false);
+            }}
+          >
+            <option value="">Choose a category</option>
+            {places.map((place) => (
+              <option key={placeKey(place)} value={placeKey(place)}>
+                {place.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <input type="hidden" name="place" value={primary} />
+      )}
       {!entry && (
         <RateFields
           mrpEnabled={selectedPlaces.some((p) => p.root === "mrp")}
           optional
         />
       )}
-      <details className="md-disclosure">
-        <summary>
-          Additional categories
-          {additional.length ? " (" + additional.length + ")" : ""}
-        </summary>
-        <div className="md-options">
-          {places
-            .filter((place) => placeKey(place) !== primary)
-            .map((place) => {
-              const key = placeKey(place);
-              return (
-                <label key={key} className="md-check">
-                  <input
-                    type="checkbox"
-                    name="otherPlace"
-                    value={key}
-                    checked={additional.includes(key)}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      setAdditional((values) =>
-                        checked
-                          ? [...values, key]
-                          : values.filter((value) => value !== key),
-                      );
-                    }}
-                  />
-                  {place.label}
-                </label>
-              );
-            })}
-        </div>
-      </details>
+      {entry && (
+        <details className="md-disclosure">
+          <summary>
+            Additional categories
+            {additional.length ? " (" + additional.length + ")" : ""}
+          </summary>
+          <div className="md-options">
+            {places
+              .filter((place) => placeKey(place) !== primary)
+              .map((place) => {
+                const key = placeKey(place);
+                return (
+                  <label key={key} className="md-check">
+                    <input
+                      type="checkbox"
+                      name="otherPlace"
+                      value={key}
+                      checked={additional.includes(key)}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setAdditional((values) =>
+                          checked
+                            ? [...values, key]
+                            : values.filter((value) => value !== key),
+                        );
+                      }}
+                    />
+                    {place.label}
+                  </label>
+                );
+              })}
+          </div>
+        </details>
+      )}
       {confirmRakesh && (
         <label className="md-check">
           <input

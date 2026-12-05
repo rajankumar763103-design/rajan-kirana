@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary Task 09.2 | Inline rate changes and simpler product entry 2026-12-05
+
+- Added inline direct and MRP rate editing with an explicit atomic batch save, pinned changed-item count, cancel, and drafts that follow in-app navigation. The database preserves the shop date, history, write gate and revision checks.
+- The header **+** opens Add Product with the current folder preselected where applicable. Multiple assignments remain in Edit Product Details. Duplicate names and units remain independent, ordered by name and then rate recency for online listings and new offline snapshots.
+- The fictional Chromium suite passed draft retention through search and Back, validation, save outage and retry, stale-write rollback, duplicate reordering, and regression checks at 320, 360 and 390 px. Formatting, lint, type checks, the isolated production build, unit tests and the PostgreSQL rehearsal passed. The additive migration remains isolated. Phase 05.5 awaits approval.
+
 ## myDiary Task 09.1 | Simplified purchase entry 2026-12-05
 
 - Daily Add Product and Edit Rate save the database's current `Asia/Kolkata` date. Use purchase history to correct a date. The previous event stays in history, and metadata edits leave purchases intact.

@@ -16,6 +16,7 @@ const rpcNames = new Set([
   "diary_add_product",
   "diary_save_entry",
   "diary_record_purchase",
+  "diary_save_rates",
   "diary_set_archived",
   "diary_purchase_history",
   "diary_unit_suggestions",
@@ -108,6 +109,41 @@ async function seed(db, owner, staff) {
     "120 piece carton",
     [{ root: "snacks" }],
     "410",
+  );
+  await purchase("duplicateOld", "Fixture Twin", "packet", r, "33", -3);
+  await purchase("duplicateNew", "Fixture Twin", "packet", r, "38", -1);
+  await purchase("duplicateUnknown", "Fixture Twin", "packet", r, null);
+  const ordered = [ids.duplicateOld, ids.duplicateNew].sort();
+  const before = await db.query(
+    "select id,revision from public.diary_entries where id=any($1::uuid[]) order by id",
+    [ordered],
+  );
+  const changes = before.rows.map((row, index) => ({
+    entry: row.id,
+    expected: Number(row.revision) - index,
+    request: randomUUID(),
+    rate_mode: "direct",
+    direct_price: "39",
+  }));
+  await db.exec("set role authenticated");
+  try {
+    await assert.rejects(
+      db.query("select public.diary_save_rates($1::jsonb)", [
+        JSON.stringify(changes),
+      ]),
+      { code: "40001" },
+    );
+  } finally {
+    await db.exec("reset role");
+  }
+  assert.deepEqual(
+    (
+      await db.query(
+        "select id,revision from public.diary_entries where id=any($1::uuid[]) order by id",
+        [ordered],
+      )
+    ).rows,
+    before.rows,
   );
   const mrp = await purchase(
     "mrp",
@@ -247,6 +283,7 @@ export async function startPreviewDatabase(packageDir) {
         createHmac("sha256", secret).update(unsigned).digest("base64url");
       accounts.set(email, { token, user, exp });
     }
+    let failBatch = false;
     server = createServer(async (request, response) => {
       const send = (status, data) => {
         response.writeHead(status, {
@@ -290,6 +327,10 @@ export async function startPreviewDatabase(packageDir) {
         if (!path.startsWith(prefix))
           return send(404, { message: "Unknown fixture route" });
         const resource = path.slice(prefix.length);
+        if (resource === "rpc/diary_save_rates" && actor && failBatch) {
+          failBatch = false;
+          return send(503, { message: "Simulated save outage" });
+        }
         const data = await db.transaction(async (tx) => {
           await tx.exec(
             actor ? "set local role authenticated" : "set local role anon",
@@ -306,7 +347,9 @@ export async function startPreviewDatabase(packageDir) {
             )
               throw new Error("Unsupported fixture RPC");
             const values = args.map(([key, value]) =>
-              key === "locations" ? JSON.stringify(value) : value,
+              key === "locations" || key === "changes"
+                ? JSON.stringify(value)
+                : value,
             );
             const signature = args
               .map(([key], index) => key + "=>$" + (index + 1))
@@ -393,6 +436,9 @@ export async function startPreviewDatabase(packageDir) {
       close: async () => {
         await new Promise((resolve) => server.close(resolve));
         await db.close();
+      },
+      failNextRateBatch: () => {
+        failBatch = true;
       },
       db,
     };

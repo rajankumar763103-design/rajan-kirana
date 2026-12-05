@@ -8,11 +8,12 @@ import {
   notebook,
   parsePage,
   placeKey,
-  priceLabel,
   rowTone,
   withFrom,
 } from "./_lib/model";
 import { ListLink, RestoreList } from "./_components/controls";
+
+import { InlineRate } from "./_components/inline-rates";
 
 const notices: Record<string, string> = {
   added: "Product added.",
@@ -68,18 +69,6 @@ export default async function Products({
       )}
       <div className="md-titlebar">
         <h1>{title}</h1>
-        <ListLink
-          href={withFrom(
-            notebook + "/new",
-            href,
-            place ? { place: placeParam } : undefined,
-          )}
-          from={href}
-          className="md-primary"
-          label="Add Product"
-        >
-          Add Product
-        </ListLink>
       </div>
       {q && <p className="md-muted md-query">All categories · “{q}”</p>}
       {notice && (
@@ -122,7 +111,6 @@ export default async function Products({
         <ul className="md-list" aria-label="Products">
           {entries.map((entry) => {
             const name = entryName(entry);
-            const rate = priceLabel(entry.amount);
             const base = notebook + "/" + entry.id;
             return (
               <li className={"md-row md-tone-" + rowTone(name)} key={entry.id}>
@@ -141,26 +129,7 @@ export default async function Products({
                   </small>
                 </ListLink>
                 <div className="md-rate-side">
-                  <ListLink
-                    href={withFrom(base + "/rate", href)}
-                    from={href}
-                    className="md-rate"
-                    label={
-                      entry.amount === null
-                        ? "Add rate for " +
-                          name +
-                          ", " +
-                          (entry.unit_label ?? "unit unknown")
-                        : "Edit rate for " +
-                          name +
-                          ", " +
-                          (entry.unit_label ?? "unit unknown") +
-                          ", " +
-                          rate
-                    }
-                  >
-                    {rate}
-                  </ListLink>
+                  <InlineRate entry={entry} />
                   <small>
                     {dateLabel(entry.purchase_date, entry.amount !== null)}
                   </small>

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ProductForm, PurchaseForm } from "../../_components/controls";
 import { saveProduct, savePurchase } from "../../_lib/actions";
 import {
@@ -32,6 +32,8 @@ export default async function Editor({
   const [{ id, operation }, query] = await Promise.all([params, searchParams]);
   if (operation !== "edit" && operation !== "rate") notFound();
   const from = safeReturn(query.from);
+  if (operation === "rate" && !query.event)
+    redirect(withFrom(notebook + "/" + id, from));
   const entry = await getEntry(id);
   if (operation === "edit") {
     const [assignments, { places }, units] = await Promise.all([
@@ -62,23 +64,15 @@ export default async function Editor({
       </>
     );
   }
-  const history = query.event
-    ? await getHistory(id, parsePage(query.history))
-    : null;
-  const correction = history?.events.find(
+  const history = await getHistory(id, parsePage(query.history));
+  const correction = history.events.find(
     (event) =>
       event.id === query.event && event.kind !== "void" && !event.superseded,
   );
-  if (query.event && !correction) notFound();
+  if (!correction) notFound();
   return (
     <>
-      <h1>
-        {correction
-          ? "Correct Purchase"
-          : entry.amount === null
-            ? "Add Rate"
-            : "Edit Rate"}
-      </h1>
+      <h1>Correct Purchase</h1>
       <div className="md-editor-product">
         <strong>{entryName(entry)}</strong>
         <span>{entry.unit_label ?? "Unit unknown"}</span>
@@ -115,7 +109,7 @@ export default async function Editor({
           })}
           entry={entry}
           correction={correction}
-          today={correction ? shopToday() : undefined}
+          today={shopToday()}
           from={from}
         />
       )}

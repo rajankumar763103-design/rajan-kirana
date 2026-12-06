@@ -1,11 +1,12 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useState,
   type ReactNode,
 } from "react";
@@ -60,15 +61,16 @@ export function NotebookSync({
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [result, setResult] = useState("");
-  const path = usePathname();
   const params = useSearchParams();
   const justSignedIn = params.get("session") === "ready";
-  const [signInReady, setSignInReady] = useState(!justSignedIn);
   const notice = params.get("notice");
   const read = useCallback(async () => {
     const record = await (await loadStore()).savedDiary(2).catch(() => null);
-    setSaved(record?.scope === scope ? record : null);
-    return record?.scope === scope ? record : null;
+    const current = record?.scope === scope ? record : null;
+    setSaved((previous) =>
+      previous?.savedAt === current?.savedAt ? previous : current,
+    );
+    return current;
   }, [scope]);
   const refresh = useCallback(
     async (force: boolean) => {
@@ -89,6 +91,14 @@ export function NotebookSync({
     },
     [read],
   );
+  const onOffline = useEffectEvent(() => {
+    if (!preserveDrafts && navigator.serviceWorker?.controller)
+      window.location.reload();
+  });
+
+  useEffect(() => {
+    if (notice) void refresh(true);
+  }, [notice, refresh]);
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
@@ -96,16 +106,21 @@ export function NotebookSync({
     const connectivity = () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) void refresh(false);
-      else if (!preserveDrafts && navigator.serviceWorker?.controller)
-        window.location.reload();
+      else onOffline();
     };
     window.addEventListener("online", connectivity);
     window.addEventListener("offline", connectivity);
     setOnline(navigator.onLine);
-    const watch = window.setInterval(() => void read().catch(() => {}), 15_000);
+    const watch = window.setInterval(() => void read().catch(() => {}), minute);
     const poll = window.setInterval(() => void refresh(false), 5 * minute);
     const visibility = () => {
-      if (!document.hidden) void read().catch(() => {});
+      if (!document.hidden)
+        void read()
+          .then((record) => {
+            if (!record || Date.now() - record.savedAt > 5 * minute)
+              return refresh(false);
+          })
+          .catch(() => {});
     };
     document.addEventListener("visibilitychange", visibility);
     void (async () => {
@@ -114,7 +129,6 @@ export function NotebookSync({
         if (cancelled) return;
         if (justSignedIn) {
           await store.finishLogin().catch(() => {});
-          if (!cancelled) setSignInReady(true);
           // A reload must not later consume a different sign-in attempt from another tab.
           const url = new URL(location.href);
           url.searchParams.delete("session");
@@ -133,12 +147,12 @@ export function NotebookSync({
               (latest && latest.scope !== scope)
             )
               setBlocked(true);
-            await read();
+            setSaved(latest?.scope === scope ? latest : null);
           })().catch(() => {});
         });
         if (cancelled) return unsubscribe();
-        if (!record || Date.now() - record.savedAt > 25_000 || notice)
-          void refresh(!record || Boolean(notice));
+        if (!record || Date.now() - record.savedAt > 5 * minute)
+          void refresh(false);
       } catch {
         if (!cancelled) setResult("failed");
       }
@@ -152,24 +166,22 @@ export function NotebookSync({
       clearInterval(watch);
       clearInterval(poll);
     };
-  }, [justSignedIn, notice, path, preserveDrafts, read, refresh, scope]);
+  }, [justSignedIn, read, refresh, scope]);
 
   return (
     <Sync.Provider
       value={{ online, saved, result, busy, run: () => void refresh(true) }}
     >
-      {online && !blocked && signInReady ? (
+      {online && !blocked ? (
         children
       ) : (
         <main className="md-width md-main">
           <p className="md-sync-warning">
-            {!signInReady
-              ? "Opening myDiary…"
-              : blocked
-                ? "The shop session changed. Sign in again to open myDiary."
-                : preserveDrafts
-                  ? "Reconnect to save your pending rate changes."
-                  : "Offline. Open myDiary again to view the saved catalogue if it is available."}
+            {blocked
+              ? "The shop session changed. Sign in again to open myDiary."
+              : preserveDrafts
+                ? "Reconnect to save your pending rate changes."
+                : "Offline. Open myDiary again to view the saved catalogue if it is available."}
           </p>
         </main>
       )}
@@ -188,11 +200,19 @@ export function OnlineIndicator() {
 }
 
 export function SnapshotWarning() {
-  const { online, saved, result } = useContext(Sync);
+  const { online, saved, result, busy } = useContext(Sync);
+  if (online && result === "hosting-login")
+    return (
+      <p className="md-sync-warning">
+        Netlify access expired. Open staging in Chrome and sign in again to
+        sync.
+      </p>
+    );
   if (
     online &&
-    result !== "failed" &&
-    (!saved || Date.now() - saved.savedAt < 15 * minute)
+    (busy ||
+      (result !== "failed" &&
+        (!saved || Date.now() - saved.savedAt < 15 * minute)))
   )
     return null;
   return (
@@ -219,11 +239,13 @@ export function SyncDetails() {
       <p role="status">
         {busy
           ? "Syncing…"
-          : result === "failed"
-            ? "Sync failed. Your last valid saved copy is kept."
-            : last
-              ? "Ready offline"
-              : "Offline data unavailable"}
+          : result === "hosting-login"
+            ? "Sign in to Netlify again to sync."
+            : result === "failed"
+              ? "Sync failed. Your last valid saved copy is kept."
+              : last
+                ? "Ready offline"
+                : "Offline data unavailable"}
       </p>
       <p className="md-muted">Last successful sync {last ?? "—"}</p>
       <button className="md-outline" disabled={busy || !online} onClick={run}>

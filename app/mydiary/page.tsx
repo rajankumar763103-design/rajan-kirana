@@ -7,6 +7,7 @@ import {
   listHref,
   notebook,
   parsePage,
+  parsePlace,
   placeKey,
   rowTone,
   withFrom,
@@ -36,14 +37,24 @@ export default async function Products({
   const query = await searchParams;
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 120) : "";
   const page = parsePage(query.page);
-  const { categories, places, subcategories } = await getPlaces();
+  const target = !q && query.place ? parsePlace(query.place) : null;
+  if (query.place && !q && !target) notFound();
+  const [locationData, results] = await Promise.all([
+    q ? null : getPlaces(),
+    browse(q, target, page),
+  ]);
+  const { categories, places, subcategories } = locationData ?? {
+    categories: [],
+    places: [],
+    subcategories: [],
+  };
   const place = q
     ? null
     : (places.find((p) => placeKey(p) === query.place) ?? null);
   if (query.place && !q && !place) notFound();
   const placeParam = place ? placeKey(place) : "";
   const href = listHref({ q, place: placeParam, page });
-  const { entries, more } = await browse(q, place, page);
+  const { entries, more } = results;
   const notice =
     query.notice && Object.hasOwn(notices, query.notice)
       ? notices[query.notice]

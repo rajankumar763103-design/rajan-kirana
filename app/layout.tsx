@@ -14,10 +14,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: text.shopName, template: `%s | ${text.shopName}` },
     description: text.description,
-    manifest:
-      (await notebookMode()).kind === "hosted"
-        ? "/mydiary.webmanifest"
-        : "/diary.webmanifest",
   };
 }
 
@@ -34,6 +30,17 @@ export default async function RootLayout({
   const text = messages[language];
   return (
     <html lang={language}>
+      <head>
+        <link
+          rel="manifest"
+          href={
+            mode.kind === "disabled"
+              ? "/diary.webmanifest"
+              : "/mydiary.webmanifest"
+          }
+          crossOrigin="use-credentials"
+        />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           {text.skipToContent}

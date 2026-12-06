@@ -168,6 +168,7 @@ test("worker precaches public assets and never replaces a navigation denial", as
   const { runInNewContext } = await import("node:vm");
   const handlers = new Map();
   const cached = [];
+  let updated = false;
   let status = 404;
   const FakeRequest = class {
     constructor(url, options) {
@@ -183,6 +184,10 @@ test("worker precaches public assets and never replaces a navigation denial", as
       self: {
         location: { origin: site },
         addEventListener: (name, handler) => handlers.set(name, handler),
+        skipWaiting: async () => {
+          assert(cached.length > 0);
+          updated = true;
+        },
       },
       caches: {
         open: async () => ({ addAll: (requests) => cached.push(...requests) }),
@@ -198,11 +203,12 @@ test("worker precaches public assets and never replaces a navigation denial", as
     },
   });
   await installation;
+  assert(updated);
   assert(cached.some((request) => request.url === "/diary.html"));
   assert(
     cached.every(
       (request) =>
-        request.credentials === "omit" && request.redirect === "error",
+        request.credentials === "same-origin" && request.redirect === "error",
     ),
   );
   async function navigate(path) {

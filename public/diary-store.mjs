@@ -269,6 +269,9 @@ async function refresh(version) {
       },
     );
     if ([401, 403].includes(response.status)) {
+      // The hosting login can reject the request before myDiary sees it.
+      if (v2 && response.headers.get("X-MyDiary-Snapshot") !== "2")
+        return "hosting-login";
       changed = await access(
         "readwrite",
         (store, state) => {

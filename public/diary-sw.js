@@ -1,5 +1,5 @@
 /* Update this version whenever an offline app asset changes. */
-const cacheKey = "rajan-diary-shell-9.5";
+const cacheKey = "rajan-diary-shell-9.6";
 const files = [
   "/diary.html",
   "/diary.css",
@@ -19,18 +19,19 @@ const files = [
 
 self.addEventListener("install", (event) =>
   event.waitUntil(
-    caches.open(cacheKey).then((cache) =>
-      cache.addAll(
+    caches.open(cacheKey).then(async (cache) => {
+      await cache.addAll(
         files.map(
           (url) =>
             new Request(url, {
               cache: "reload",
-              credentials: "omit",
+              credentials: "same-origin",
               redirect: "error",
             }),
         ),
-      ),
-    ),
+      );
+      await self.skipWaiting();
+    }),
   ),
 );
 self.addEventListener("activate", (event) =>
@@ -56,7 +57,7 @@ self.addEventListener("fetch", (event) => {
     const legacy =
       url.pathname === "/diary.html" &&
       url.searchParams.get("notebook") !== "1";
-    // A navigation may promote an installed legacy app. Precaching stays anonymous.
+    // A navigation may promote an installed legacy app. Precaching uses exact static URLs.
     event.respondWith(
       (async () => {
         try {

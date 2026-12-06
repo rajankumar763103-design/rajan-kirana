@@ -12,7 +12,6 @@ import "../../public/mydiary.css";
 
 export const metadata = {
   title: { absolute: "myDiary" },
-  manifest: "/mydiary.webmanifest",
 };
 
 export default async function NotebookLayout({

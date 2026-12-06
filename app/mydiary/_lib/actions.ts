@@ -251,6 +251,7 @@ export async function saveRates(drafts: RateDraft[]): Promise<ActionState> {
   }
   const { error } = await db.rpc("diary_save_rates", { changes });
   if (error) {
+    if (error.code === "55000") return failure(error);
     if (error.code === "40001")
       return {
         error:

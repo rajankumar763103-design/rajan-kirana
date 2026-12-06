@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary Android staging fixes 2026-12-06
+
+- Netlify team protection returned HTML 401 responses to anonymous manifest and shell fetches. The manifest and exact static shell requests now carry same-origin credentials. The worker still leaves private data and mutations on the network. Snapshot sync distinguishes the hosting login challenge from an app authorization denial and stops restarting on each route change.
+- Home tiles now navigate as ordinary links before hydration. Search skips category reads, category and product data load in parallel, and suggestions stop after five matches. The staging RLS migration replaced repeated per-row membership and location checks with the same visibility rules evaluated as a set. On 2,000 fictional entries the category SQL fell from 6.13 s to 96 ms. Legacy and v2 catalogue and history fingerprints matched, and hosted browse still denied unauthorized roles.
+- The staging v2 write fence caused the inline rejection. The private deployment showed the read-only message and kept the draft. In a temporary staging write window the same fictional draft saved once at ₹19.25, retained both prior history rows, and refreshed the list. Both writer fences were closed again. The hosted browser also verified the credentialed manifest link, category navigation, search and Sync Now. Seven focused tests, type checking and targeted lint passed. Production was untouched. Physical Android installation and offline acceptance still need a device retest.
+
 ## myDiary managed staging verification 2026-12-06
 
 - On the private Netlify deployment, verified Staff sign-in, the legacy launch redirect, owner and admin management access, the owner CSV download, the 2,000-entry snapshot, staff management restrictions, disabled and nonmember denials, sign-out, and a rejected staff save with the v2 write fence closed. Reset only the five fictional Auth accounts after independently confirming the staging project identity. Physical-phone PWA acceptance remains open.

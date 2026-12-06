@@ -65,12 +65,13 @@ function SearchInput({ query }: { query: string }) {
     [saved],
   );
   const terms = draft.trim().normalize().toLowerCase().split(/\s+/);
-  const suggestions =
-    draft.trim().length >= 2 && draft !== query
-      ? index
-          .filter((row) => terms.every((term) => row.text.includes(term)))
-          .slice(0, 5)
-      : [];
+  const suggestions = [];
+  if (draft.trim().length >= 2 && draft !== query) {
+    for (const row of index) {
+      if (terms.every((term) => row.text.includes(term))) suggestions.push(row);
+      if (suggestions.length === 5) break;
+    }
+  }
   return (
     <form
       action={notebook}

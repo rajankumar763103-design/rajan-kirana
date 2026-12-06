@@ -3,7 +3,11 @@ import { getSupabaseConfig } from "../../../_supabase/config";
 import { notebookMode } from "../../../_supabase/notebook";
 import { snapshotScope } from "../../../mydiary/_lib/scope";
 
-const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
+const headers = {
+  "Cache-Control": "private, no-store",
+  Vary: "Cookie",
+  "X-MyDiary-Snapshot": "2",
+};
 const failure = (status: number) => Response.json(null, { status, headers });
 
 export async function GET() {

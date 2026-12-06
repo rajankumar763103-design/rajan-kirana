@@ -42,6 +42,7 @@ The disposable Free Supabase project and separate private Free Netlify deploymen
 | 3 | `20261205050300_mydiary_daily_workflow.sql` | Scoped browse and atomic product creation |
 | 4 | `20261205050400_mydiary_inline_rates.sql` | Atomic rate batches and consistent current-rate ordering |
 | 5 | `20261205050500_mydiary_csv_recovery.sql` | Atomic CSV, import keys and the initially open legacy writer fence |
+| 6 | `20261206050600_mydiary_read_performance.sql` | Set-based entry visibility for catalogue reads with the existing role and archive rules |
 
 - [ ] Apply the reviewed sequence only after authorization. Confirm both the migration ledger and expected RLS, views, functions, credentials-free role grants and guards. Verify legacy reads still match the baseline and v2 writes are blocked. The schema changes do not run the backfill.
 - [ ] At the approved final write pause, close the legacy writer fence and verify both writer paths reject changes. Run the separately approved mapping and maintainer backfill while v2 writes are closed. Record the source and destination visibly as separate sets in the private reconciliation log.

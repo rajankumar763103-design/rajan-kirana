@@ -12,14 +12,21 @@ import {
   type Root,
 } from "./model";
 
-export const getPlaces = cache(async () => {
+export const getRoots = cache(async () => {
   const { db } = await notebookMember();
-  const [roots, folders] = await Promise.all([
-    db
+  return readResult(
+    await db
       .from("diary_roots")
       .select("root_key,name")
       .order("sort_order")
       .order("id"),
+  ) as Root[];
+});
+
+export const getPlaces = cache(async () => {
+  const { db } = await notebookMember();
+  const [categories, folders] = await Promise.all([
+    getRoots(),
     db
       .from("diary_folders")
       .select("id,root_key,name,seed_key")
@@ -27,7 +34,6 @@ export const getPlaces = cache(async () => {
       .order("sort_order")
       .order("id"),
   ]);
-  const categories = readResult(roots) as Root[];
   const subcategories = readResult(folders) as Array<{
     id: string;
     root_key: string;

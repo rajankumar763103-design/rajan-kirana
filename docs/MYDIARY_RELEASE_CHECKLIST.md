@@ -56,8 +56,10 @@ The disposable Free Supabase project and separate private Free Netlify deploymen
 
 - [x] Built `f9f2fb5` with Node.js 24 for the original Netlify site. Verified the production environment, publishable Supabase connection and recovery origin.
 - [x] Published `f9f2fb5` read-only on the original site. Verified signed-out route and API boundaries, private cache headers, recovery route and PWA identity. The deployment and rollback IDs were recorded privately. Both write fences remain closed. [Cutover results](PROGRESS.md#mydiary-read-only-production-cutover-2026-12-06)
-- [ ] Confirm production Android sign-in, a familiar product and rate or history, offline reopen and physical legacy worker upgrade. A stale legacy worker can reopen its cached snapshot until reconnect or expiry. Keep the legacy write fence closed.
-- [ ] Open v2 writes only after owner approval with the legacy writer fenced. Verify one owner-approved ordinary purchase, revision behavior, retained history, and a second authorized device's sync. Confirm the old writer still rejects stale clients. Reconcile again and retain receipts. [Hosting and rollback procedures](DEPLOYMENT.md)
+- [x] Owner confirmed production Android sign-in, categories, search and offline reopening.
+- [ ] Verify the physical legacy worker upgrade and 72-hour offline expiry. A stale legacy worker can reopen its cached snapshot until reconnect or expiry. Keep the legacy write fence closed.
+- [x] Enabled myDiary writes with separate owner approval and verified the legacy writer still rejects changes.
+- [ ] Verify one owner-approved ordinary purchase, revision behavior, retained history, and a second authorized device's sync. Reconcile again and retain receipts. [Hosting and rollback procedures](DEPLOYMENT.md)
 
 ## Rollback decision
 

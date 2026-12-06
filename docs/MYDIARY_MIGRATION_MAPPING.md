@@ -61,11 +61,16 @@ Prepare a private manifest only when specifically authorized to read the intende
 3. Reconcile per-entry and per-location edges, aliases, exact decimal inputs/results, null versus zero, pack and unit evidence, undated versus confirmed dates, source audit records and timestamps. A location join can legitimately produce several rows for one entry. All Products, search and the offline entry array must contain each active ID once. Compare the source fingerprint before and after the later isolated rehearsal.
 4. Repeat the proposed mapping against the same input and confirm stable identities, placements and values and zero added history rows. Exercise a changed source or conflicting stored mapping and require a safe stop for review. Require a verified backup and restore rehearsal, role checks, and the documented compatibility and rollback gates before any separate production approval.
 
-## 5. Decisions still open
+## 5. Owner-approved cutover policies
+
+- Preserve uncertain purchase amounts as legacy evidence and leave the daily rate blank until its basis is verified.
+- Create additional pack entries only from confirmed evidence. Keep unconfirmed Rakesh Masala entries directly under MRP Based Products.
+- Preserve independent duplicates, all source products, history and accounts. Leave unknown purchase dates null.
+
+## 6. Decisions still open
 
 | Question | Proposed handling for later review |
 | --- | --- |
-| Which ambiguous packs are independent, and what belongs in Rakesh Masala? | Preserve each source row and list unresolved records privately. Owner evidence determines a separate pack basis and specific Rakesh membership. An ambiguous total stays protected and unconverted. |
 | What is the final destination for legacy leaves under a moved root? | Propose sibling folders under the new permanent main category with the original paths retained. Review collisions, names and associations before migration. |
 | How should dated entries compete with undated legacy rates? | Review the proposed hold rule, stable same-day order, and future-date validation. Never infer dates from edit timestamps. |
 | What display text is used when a legacy entry has no verified Roman name or unit label? | Retain the source and request a display label or approve a clearly marked temporary review state. Avoid inferred transliteration, sizes or quantities. |

@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary cutover preparation 2026-12-06
+
+- Deployed `be34b64` to the existing private fictional staging site. Verified that its packaged server handler served staff Home and the private snapshot from staging Supabase and that the delivered catalogue module returned the expected category and exact fictional rate without a list request. Reused the focused mobile navigation regression. Both staging writer fences are closed.
+- Applied the owner's migration policies to a read-only production projection. Saved an owner-only, checksummed mapping and reconciliation manifest outside Git with exact numeric strings, stable destination identities, source and permission fingerprints, and unresolved display names. Recompute it after the final write pause.
+- Verified production pooler TLS, baseline migration readiness, original rollback deployment and existing Auth and recovery bindings. Hosted opt-in and site bindings await cutover approval. Reused the isolated restore and assisted recovery evidence. The fresh encrypted archive and second-copy verification require the owner's local password prompts. Production records and deployment are unchanged.
+
 ## myDiary online local catalogue and cutover preflight 2026-12-06
 
 - Owner confirmed Android installation, offline reopening, search and navigation on staging. Physical 72-hour expiry and upgrade of an existing legacy installation are unverified. Owner approved assisted account recovery on Free.

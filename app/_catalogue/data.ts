@@ -217,11 +217,3 @@ export const brandDefaults = cache(async () => {
   );
   return rows;
 });
-
-export async function catalogueCounts() {
-  const { db } = await requireMember();
-  const value: { products: number; variants: number } = readResult(
-    await db.rpc("catalogue_counts").single(),
-  );
-  return value;
-}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { messages, setLanguage } from "./language";
 import { displayName } from "./names";
 import { RateSummary } from "./purchase-summary";
-import type { Category, Language, ProductItem } from "./types";
+import type { Language, ProductItem } from "./types";
 
 export function SiteHeader({ language }: { language: Language }) {
   const text = messages[language];
@@ -41,49 +41,6 @@ export function SiteHeader({ language }: { language: Language }) {
 }
 
 export { SearchForm } from "./search-form";
-
-const categoryDesign: Record<string, { icon: string; tone: string }> = {
-  rasan: { icon: "🌾", tone: "wheat" },
-  "daily-use": { icon: "🧺", tone: "mint" },
-  tobacco: { icon: "🍃", tone: "sand" },
-  "snacks-toffee": { icon: "🍬", tone: "peach" },
-  cosmetics: { icon: "🧴", tone: "rose" },
-  "pooja-samagri": { icon: "🪔", tone: "gold" },
-  "general-items": { icon: "📦", tone: "blue" },
-  "rakesh-masala": { icon: "🌶️", tone: "lavender" },
-};
-
-export function CategoryGrid({
-  categories,
-  language,
-}: {
-  categories: readonly Category[];
-  language: Language;
-}) {
-  return (
-    <ul className="category-grid">
-      {categories.map((category) => {
-        const design = categoryDesign[category.slug] ?? {
-          icon: "📦",
-          tone: "mint",
-        };
-        return (
-          <li key={category.slug}>
-            <Link
-              className={`category-link tone-${design.tone}`}
-              href={`/catalogue/${category.slug}`}
-            >
-              <span className="category-icon" aria-hidden="true">
-                {design.icon}
-              </span>
-              <span>{category.name[language]}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 export function ProductSection({
   products,

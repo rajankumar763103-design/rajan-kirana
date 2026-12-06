@@ -1,9 +1,14 @@
 # Progress
 
+## myDiary release closeout 2026-12-07
+
+- The owner confirmed that the controlled purchase synced to a second device. Physical 72-hour expiry and an upgrade from an existing legacy installation remain unverified.
+- Removed the unused legacy category grid, its styles, the uncalled catalogue count wrapper and the unreferenced brand PNG. Consolidated daily use and maintenance into two short guides. Retained the historical progress, approved specification, technical recovery procedures, migrations and both app paths used for compatibility.
+
 ## myDiary production write activation 2026-12-07
 
 - The owner confirmed production Android login, categories, search and offline reopening. Product Name and Unit are available under Categories → Edit details on a product page. Read-only mode blocked saving and left the editor link available.
-- With separate owner approval, enabled myDiary writes and confirmed the legacy writer still rejects changes. Verified the owner’s single controlled purchase became the current rate and advanced one product revision. All 252 entries and placements remained, and legacy data, account state and history matched the pre-write fingerprints. Second-device sync awaits owner confirmation.
+- With separate owner approval, enabled myDiary writes and confirmed the legacy writer still rejects changes. Verified the owner’s single controlled purchase became the current rate and advanced one product revision. All 252 entries and placements remained, and legacy data, account state and history matched the pre-write fingerprints. The owner confirmed second-device sync.
 
 ## myDiary read-only production cutover 2026-12-06
 

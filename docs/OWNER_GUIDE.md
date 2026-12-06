@@ -1,33 +1,16 @@
-# Rajan Kirana · छोटे कामों की गाइड
+# Use myDiary
 
-## रोज़ का काम
+## Find and record a price
 
-- **सामान ढूँढें**: नाम, ब्रांड या बोलचाल का नाम लिखें। सही पैक खोलकर खरीद भाव, मात्रा और पिछला भाव देखें।
-- **भाव बदलें**: सामान खोलें → **भाव बदलें** → सही खरीद रकम भरें → **सेव**। MRP वाली खरीद में उसी मात्रा की MRP और छूट भरें। दुकान का असली भाव लिखें। मिली मात्रा पता न हो तो खाली छोड़ें।
-- **नया सामान**: सही श्रेणी खोलें → **सामान जोड़ें**। नाम और सही पैक भरकर सेव करें। पुराना सामान सुधारना हो तो उसी का पेज खोलें।
-- **कई भाव**: **खरीद भाव** टैब में श्रेणी चुनें। बदले हुए भाव भरें और सेव करें।
+- Open myDiary and sign in with your own shop account. Use Search or tap a category. Check the product’s unit before using its rate.
+- Tap the rate, enter the amount you paid for that unit and tap **Save Changes**. For MRP items, you can enter the MRP and discount. Wait for the saved message. Open **Purchase history** to see earlier rates.
+- To change a name or buying unit, open the product and tap **Edit details** beside **Categories**. To add something new, use **Add Product**. Leave an unverified rate blank.
+- Owners and admins can manage categories, remove products from active lists and use **Settings → Import / Export**. Removing a product keeps its purchase history.
 
-## इंटरनेट और नया फोन
+## Install and use offline
 
-- **आखिरी सिंक** में देखें कि भाव कब डाउनलोड हुए। **ऑफलाइन के लिए तैयार** दिखने पर फोन में सेव भाव खुल सकते हैं। ऑफलाइन भाव पुराने हो सकते हैं। बदलाव सेव करने के लिए इंटरनेट चाहिए।
-- दूसरे फोन का नया भाव चाहिए तो इंटरनेट जोड़कर **अभी सिंक करें** दबाएँ। ऐप 72 घंटे के अंदर एक बार ऑनलाइन खाते की जाँच करता है। उसके बाद इंटरनेट और फिर से सिंक चाहिए।
-- Android में Chrome पर वही दुकान का HTTPS पता खोलें। अपना दुकान वाला खाता इस्तेमाल करें। Chrome के तीन डॉट वाले मेनू से **Install app** या **Add to Home screen** चुनें। इंस्टॉल किए हुए ऐप में एक बार साइन इन करके सिंक पूरा करें। पुराने फोन को देने से पहले **साइन आउट** करें और फोन लॉक रखें।
+1. Open the [shop website](https://rajan-kirana.netlify.app) in Android Chrome and sign in. In Chrome’s menu, choose **Install app** or **Add to Home screen**.
+2. While online, use **Settings → Sync Now** and wait for **Ready offline**. Open the installed app in airplane mode once to check it can reopen.
+3. Offline, use the last synced catalogue to look up rates. Check the last sync and any warning before using a saved rate. The saved catalogue expires after 72 hours. Reconnect and sync to refresh it. Saving edits requires an internet connection.
 
-## पासवर्ड भूल गए
-
-- पासवर्ड भूलने पर मालिक से सीधे बात करें। अपना दुकान वाला ईमेल बताएं। मालिक और देखरेख करने वाले की मदद से भरोसेमंद फोन पर रीसेट लिंक खोलें और नया पासवर्ड खुद रखें।
-- मौजूदा Free सेटअप में अपने-आप रीसेट ईमेल मिलने की सुविधा सीमित है। पासवर्ड या रीसेट लिंक WhatsApp पर न भेजें। फोन खो जाए तो मालिक को तुरंत बताएँ ताकि खाते का दुकान वाला एक्सेस रोका जा सके।
-
-## बैकअप और मदद
-
-- मालिक या एडमिन **सेटिंग्स → बैकअप और CSV** से CSV निजी जगह में डाउनलोड कर सकते हैं। नई CSV पहले जाँचें। पुराना सामान उसी के पेज से बदलें।
-- हर हफ्ते मालिक के Mac पर **पूरा डेटाबेस बैकअप** चलाएँ और उसकी दूसरी एन्क्रिप्टेड कॉपी रखें। पासफ़्रेज़ अलग पासवर्ड मैनेजर में रखें। बड़ी बदलाव वाली फाइल से पहले भी बैकअप लें। [बैकअप के कदम](BACKUP.md)
-- ऐप न खुले तो इंटरनेट देखें और एक बार **अभी सिंक करें** दबाएँ। सेव भाव उपलब्ध हों तो तारीख देखकर काम करें। नए बदलाव पुराने भाव पर लिखने से पहले पुष्टि करें।
-- लगातार सिंक फेल हो, पासवर्ड ईमेल न आए, Supabase रुका हो, फोन खो जाए या पूरा बैकअप वापस लगाना हो तो मालिक या देखरेख करने वाले को बताएँ। डेटा वापस लगाने का काम नई अलग जगह पर जाँचने के बाद ही करें।
-
-
-## पिता और स्टाफ के खाते
-
-- हर व्यक्ति का अपना दुकान वाला खाता हो। मालिक पहले उनका ईमेल पक्का करें। Supabase में **Authentication → Users** में खाता बनाने के बाद उसी User ID को दुकान की सदस्यता में `staff` के रूप में जोड़ें। मालिक/एडमिन की भूमिका केवल जिसे सेटिंग्स और बैकअप सँभालने हैं, उसे दें।
-- पहले मालिक के फोन में **ऑफलाइन के लिए तैयार** आने दें। ऐप बंद करके एयरप्लेन मोड में खोलें, फिर इंटरनेट जोड़कर **अभी सिंक करें** दबाएँ। यह जाँच पूरी होने पर पिता और स्टाफ के फोन में उसी पते से इंस्टॉल करें।
-- होस्ट किया गया ऐप चालू होने के बाद रोज़ दुकान चलाने के लिए MacBook खुला रखना ज़रूरी नहीं। पूरा बैकअप लेने और किसी खाते या होस्टिंग की समस्या में भरोसेमंद कंप्यूटर काम आएगा।
+Use **Settings → Change Password** for password help, or ask the owner for assisted recovery. Tell the owner promptly if a phone is lost.

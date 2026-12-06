@@ -59,7 +59,8 @@ The disposable Free Supabase project and separate private Free Netlify deploymen
 - [x] Owner confirmed production Android sign-in, categories, search and offline reopening.
 - [ ] Verify the physical legacy worker upgrade and 72-hour offline expiry. A stale legacy worker can reopen its cached snapshot until reconnect or expiry. Keep the legacy write fence closed.
 - [x] Enabled myDiary writes with separate owner approval and verified the legacy writer still rejects changes.
-- [ ] Verify one owner-approved ordinary purchase, revision behavior, retained history, and a second authorized device's sync. Reconcile again and retain receipts. [Hosting and rollback procedures](DEPLOYMENT.md)
+- [x] Verified one owner purchase, its current rate and revision, and unchanged legacy history. Recorded the reconciliation privately.
+- [ ] Confirm that the new purchase rate appears after syncing on a second authorized device. [Hosting and rollback procedures](DEPLOYMENT.md)
 
 ## Rollback decision
 

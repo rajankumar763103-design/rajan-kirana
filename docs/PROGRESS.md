@@ -3,7 +3,7 @@
 ## myDiary production write activation 2026-12-07
 
 - The owner confirmed production Android login, categories, search and offline reopening. Product Name and Unit are available under Categories → Edit details on a product page. Read-only mode blocked saving and left the editor link available.
-- With separate owner approval, enabled myDiary writes and confirmed the legacy writer still rejects changes. The post-activation read found 252 entries, 252 placements and no new purchases. The owner’s controlled purchase and second-device sync remain pending.
+- With separate owner approval, enabled myDiary writes and confirmed the legacy writer still rejects changes. Verified the owner’s single controlled purchase became the current rate and advanced one product revision. All 252 entries and placements remained, and legacy data, account state and history matched the pre-write fingerprints. Second-device sync awaits owner confirmation.
 
 ## myDiary read-only production cutover 2026-12-06
 

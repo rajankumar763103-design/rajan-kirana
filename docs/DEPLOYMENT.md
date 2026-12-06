@@ -4,7 +4,7 @@ For the separately approved myDiary cutover, use the [myDiary production release
 
 ## myDiary badge review
 
-Netlify documents a project-wide **Powered by Netlify badge** toggle when the plan permits it. Visitors can use **Hide this badge** at no cost in their own browser. The latter affects only the current browser and origin. The project's entitlement was left unverified and its settings were left as-is. [Netlify badge help](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/)
+The shop's Netlify Free account has project-wide badge removal disabled. The notebook leaves room for the badge on narrow screens. Visitors can still select **Hide this badge** for their own browser and origin. [Netlify badge help](https://docs.netlify.com/manage/projects/powered-by-netlify-badge/)
 
 ## Hosting decision
 

@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary mobile navigation clearance 2026-12-07
+
+- Netlify confirmed the Free account cannot remove the project badge. Reserved space below the notebook navigation on narrow screens and kept the rate-save panel above the navigation. The updated service worker refreshes the cached stylesheet.
+- Verified Home, Products and Settings remained reachable with the live badge at five viewport widths. The focused offline and hosted-mode tests passed.
+
 ## myDiary release closeout 2026-12-07
 
 - The owner confirmed that the controlled purchase synced to a second device. Physical 72-hour expiry and an upgrade from an existing legacy installation remain unverified.

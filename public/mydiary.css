@@ -8,6 +8,7 @@ body:has(.mydiary)
   --md-muted: #526556;
   --md-paper: #f7f8f2;
   --md-border: #dce4d7;
+  --md-bottom-inset: calc(env(safe-area-inset-bottom) + var(--md-badge-space, 0px));
   min-height: 100dvh;
   background: var(--md-paper);
   color: #182c22;
@@ -15,6 +16,12 @@ body:has(.mydiary)
     system-ui,
     -apple-system,
     sans-serif;
+}
+
+@media (max-width: 1100px) {
+  .mydiary {
+    --md-badge-space: 64px;
+  }
 }
 
 .mydiary * {
@@ -500,7 +507,7 @@ body:has(.mydiary)
   font-size: 0.82rem;
 }
 .md-main {
-  padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  padding-bottom: calc(78px + var(--md-bottom-inset));
 }
 .md-home-add {
   width: 100%;
@@ -565,7 +572,7 @@ body:has(.mydiary)
   z-index: 3;
   background: white;
   border-top: 1px solid var(--md-border);
-  padding: 0 max(12px, calc((100vw - 685px) / 2)) env(safe-area-inset-bottom);
+  padding: 0 max(12px, calc((100vw - 685px) / 2)) var(--md-bottom-inset);
 }
 .md-bottom a {
   display: grid;
@@ -716,7 +723,7 @@ body:has(.mydiary)
 .md-rate-message {
   position: fixed;
   z-index: 4;
-  bottom: calc(59px + env(safe-area-inset-bottom));
+  bottom: calc(59px + var(--md-bottom-inset));
   left: 50%;
   transform: translateX(-50%);
   width: min(calc(100% - 24px), 590px);
@@ -735,5 +742,5 @@ body:has(.mydiary)
   font-size: 0.86rem;
 }
 .mydiary:has(.md-batch) .md-main {
-  padding-bottom: 156px;
+  padding-bottom: calc(156px + var(--md-bottom-inset));
 }

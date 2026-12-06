@@ -7,6 +7,7 @@ import { notebookMember } from "./_lib/preview";
 import { getSupabaseConfig } from "../_supabase/config";
 import { snapshotScope } from "./_lib/scope";
 import { OnlineIndicator, SnapshotWarning } from "./_components/sync";
+import { LocalBrowse, LocalBrowseContent } from "./_components/local-browse";
 import { NotebookRates, RateChanges } from "./_components/inline-rates";
 import "../../public/mydiary.css";
 
@@ -25,38 +26,45 @@ export default async function NotebookLayout({
     <div className="mydiary" lang="en">
       <Suspense>
         <NotebookRates key={scope} scope={scope}>
-          <header className="md-header">
-            <div className="md-width">
-              <div className="md-brand">
-                <Link href={notebook + "/home"} aria-label="Rajan Kirana Home">
-                  <Image
-                    alt="Rajan Kirana"
-                    src="/rajan-kirana-logo.webp"
-                    width={112}
-                    height={48}
-                    unoptimized
-                  />
-                </Link>
-                <div className="md-header-actions">
-                  <OnlineIndicator />
-                  <AddButton />
+          <LocalBrowse>
+            <header className="md-header">
+              <div className="md-width">
+                <div className="md-brand">
+                  <Link
+                    href={notebook + "/home"}
+                    aria-label="Rajan Kirana Home"
+                  >
+                    <Image
+                      alt="Rajan Kirana"
+                      src="/rajan-kirana-logo.webp"
+                      width={112}
+                      height={48}
+                      unoptimized
+                    />
+                  </Link>
+                  <div className="md-header-actions">
+                    <OnlineIndicator />
+                    <AddButton />
+                  </div>
                 </div>
+                <Suspense>
+                  <GlobalSearch />
+                </Suspense>
               </div>
-              <Suspense>
-                <GlobalSearch />
-              </Suspense>
-            </div>
-          </header>
-          <main id="main" className="md-width md-main">
-            <SnapshotWarning />
-            {children}
-          </main>
-          <RateChanges />
-          <nav className="md-bottom" aria-label="Notebook">
-            <Link href={notebook + "/home"}>Home</Link>
-            <Link href={notebook}>Products</Link>
-            <Link href={notebook + "/settings"}>Settings</Link>
-          </nav>
+            </header>
+            <main id="main" className="md-width md-main">
+              <SnapshotWarning />
+              <LocalBrowseContent>{children}</LocalBrowseContent>
+            </main>
+            <RateChanges />
+            <nav className="md-bottom" aria-label="Notebook">
+              <Link href={notebook + "/home"}>Home</Link>
+              <Link prefetch={false} href={notebook}>
+                Products
+              </Link>
+              <Link href={notebook + "/settings"}>Settings</Link>
+            </nav>
+          </LocalBrowse>
         </NotebookRates>
       </Suspense>
     </div>

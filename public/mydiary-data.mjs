@@ -114,3 +114,24 @@ export function findNotebook(index, query) {
     .filter((item) => terms.every((term) => item.terms.includes(term)))
     .map((item) => item.entry);
 }
+
+export function browseNotebook(snapshot, index, query, place, page, pageSize) {
+  let entries = snapshot.entries;
+  if (query) entries = findNotebook(index, query);
+  else if (place) {
+    const ids = new Set(
+      snapshot.locations
+        .filter(
+          (edge) =>
+            edge.root_key === place.root && edge.folder_id === place.folder,
+        )
+        .map((edge) => edge.entry_id),
+    );
+    entries = entries.filter((entry) => ids.has(entry.id));
+  }
+  const end = page * pageSize;
+  return {
+    entries: entries.slice(end - pageSize, end),
+    more: entries.length > end,
+  };
+}

@@ -7,7 +7,7 @@ This checklist is for a separately approved production change. The Phase 05.5 im
 - [x] Verified PostgreSQL 17.12 concurrency, expanded-schema custom-format restore, AES-256 incident recovery and read-only projections after fictional writes. [Native rehearsal evidence](TESTING.md#mydiary-native-postgresql-17-safety-rehearsal)
 - [x] Implemented the fail-closed hosted route mode and exercised it in the fictional route harness. A schema push alone cannot release myDiary. [Hosted route release mode](#hosted-route-release-mode)
 - [x] Built the actual Netlify Next.js adapter locally and exercised the generated Edge handler and packaged server handler with fictional configuration. [Adapter verification](PROGRESS.md#mydiary-netlify-adapter-verification-2026-12-05)
-- [x] Verified hosted routes, Auth roles, snapshot, CSV download and read-only save rejection on the private Netlify staging deployment. The installed PWA still needs physical-phone acceptance. [Staging results](PROGRESS.md#mydiary-managed-staging-verification-2026-12-06)
+- [x] Verified hosted routes, Auth roles, snapshot, CSV download and read-only save rejection on the private Netlify staging deployment. The owner confirmed Android installation, offline reopening, search and navigation. Physical 72-hour expiry and legacy installation upgrade remain unverified. [Staging results](PROGRESS.md#mydiary-online-local-catalogue-and-cutover-preflight-2026-12-06)
 - [ ] Exercise real Supabase Auth and PostgREST on an approved non-production project. Verify token renewal and sign-out, role and RLS behavior for owner/admin/staff/disabled/nonmember/anonymous, public-schema RPC discovery and overload resolution, error codes, large CSV payload and snapshot size, private/no-store headers, and migration/catalogue authority. Keep `private` outside exposed schemas and automatic grants disabled. Confirm the managed target's major version, roles, extensions and allowed Auth restore procedure. Exercise email recovery or obtain approval for the supported assisted recovery workflow.
 - [ ] Agree the mapping exceptions and current-rate policy with the owner. Review ambiguous purchase bases, confirmed pack and Rakesh placements, and any legacy names without an approved Roman display name. Agree the maintenance window, fallback policy and physical-phone acceptance, including installed PWA upgrade, offline expiry and old-device behavior.
 
@@ -25,7 +25,7 @@ Keep hosted mode enabled on a post-write read-only rollback candidate. Close wri
 
 ## Managed acceptance infrastructure
 
-The disposable Free Supabase project and separate private Free Netlify deployment are provisioned. Managed Auth, PostgREST, logical restore, packaged handler and hosted browser checks passed. Production email delivery or owner approval for assisted recovery remains a cutover decision. [Staging results](PROGRESS.md#mydiary-managed-staging-verification-2026-12-06)
+The disposable Free Supabase project and separate private Free Netlify deployment are provisioned. Managed Auth, PostgREST, logical restore, packaged handler and hosted browser checks passed. The owner approved assisted recovery on Free. [Staging results](PROGRESS.md#mydiary-managed-staging-verification-2026-12-06)
 
 ## Target and backup
 

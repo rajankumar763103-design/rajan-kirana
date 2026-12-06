@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary online local catalogue and cutover preflight 2026-12-06
+
+- Owner confirmed Android installation, offline reopening, search and navigation on staging. Physical 72-hour expiry and upgrade of an existing legacy installation are unverified. Owner approved assisted account recovery on Free.
+- Online catalogue links and search reuse the authorized IndexedDB snapshot and the existing result UI while sync runs separately. Direct opens and browsers without a usable snapshot retain server-backed browsing. The focused mobile browser check passed category, search and back navigation with list network requests blocked.
+- Read-only production preflight matched the project identity and seven legacy migrations and recorded the original site deployment and main tip privately. The existing encrypted backup image passed its outer checksum and encryption check. A fresh cutover backup, inner archive and second-copy verification, owner mapping decisions, and final source-to-target reconciliation remain pending. No production data, settings or deployment changed.
+
 ## myDiary Android staging fixes 2026-12-06
 
 - Netlify team protection returned HTML 401 responses to anonymous manifest and shell fetches. The manifest and exact static shell requests now carry same-origin credentials. The worker still leaves private data and mutations on the network. Snapshot sync distinguishes the hosting login challenge from an app authorization denial and stops restarting on each route change.

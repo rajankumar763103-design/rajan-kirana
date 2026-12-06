@@ -78,6 +78,7 @@ function SearchInput({ query }: { query: string }) {
       role="search"
       className="md-search"
       onSubmit={(event) => {
+        if (event.defaultPrevented) return;
         event.preventDefault();
         const q = draft.trim();
         router.push(notebook + (q ? "?" + new URLSearchParams({ q }) : ""));

@@ -11,10 +11,10 @@ import {
   type ReactNode,
 } from "react";
 
-type LocalEntry = {
-  id: string;
-  display_name: string | null;
-  unit_label: string | null;
+import type { Entry, Root } from "../_lib/model";
+
+type LocalEntry = Omit<Entry, "revision"> & {
+  revision: string;
   aliases: string[];
 };
 type Saved = {
@@ -23,6 +23,13 @@ type Saved = {
   validUntil: number;
   counts: { entries: number };
   entries: LocalEntry[];
+  roots: Root[];
+  folders: Array<{ id: string; root_key: string; name: string }>;
+  locations: Array<{
+    entry_id: string;
+    root_key: string;
+    folder_id: string | null;
+  }>;
 };
 type Store = {
   savedDiary: (version: number) => Promise<Saved | null>;
@@ -40,6 +47,7 @@ const loadStore = () =>
 const minute = 60_000;
 const Sync = createContext({
   online: true,
+  dirty: false,
   saved: null as Saved | null,
   result: "",
   busy: false,
@@ -170,7 +178,14 @@ export function NotebookSync({
 
   return (
     <Sync.Provider
-      value={{ online, saved, result, busy, run: () => void refresh(true) }}
+      value={{
+        online,
+        dirty: preserveDrafts,
+        saved,
+        result,
+        busy,
+        run: () => void refresh(true),
+      }}
     >
       {online && !blocked ? (
         children

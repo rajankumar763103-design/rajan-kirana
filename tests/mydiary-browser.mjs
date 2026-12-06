@@ -1411,6 +1411,43 @@ async function exerciseLoopbackRoutes(base) {
   console.log("PASS: loopback sign-in, root, legacy shell and v2 start URL");
 }
 
+async function exerciseLocalBrowse(base) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    await signIn(page, base, "staff");
+    const search = page.getByRole("searchbox", { name: "Search all products" });
+    await search.fill("Fixture Twin");
+    await page.getByLabel("Local matches").waitFor();
+    let requests = 0;
+    await page.route(
+      (url) => url.pathname === "/mydiary",
+      (route) => {
+        requests++;
+        return route.abort();
+      },
+    );
+    await page.getByRole("link", { name: "Rashan", exact: true }).click();
+    await heading(page, "Rashan").waitFor();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await heading(page, "Search results").waitFor();
+    assert.equal(await page.locator(".md-row").count(), 3);
+    await page.goBack();
+    await heading(page, "Rashan").waitFor();
+    await page.goBack();
+    await heading(page, "Home").waitFor();
+    assert.equal(requests, 0);
+    console.log(
+      "PASS: saved catalogue powers online category, search and back navigation without list requests",
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await mkdir(output, { recursive: true });
   fixture = await startPreviewDatabase(pglite, { hostedRoles: hosted });
@@ -1433,6 +1470,8 @@ try {
       await exerciseHostedRoutes(base);
     } else if (mode === "--local-routes") {
       await exerciseLoopbackRoutes(base);
+    } else if (mode === "--local-browse") {
+      await exerciseLocalBrowse(base);
     } else {
       const approvedOilRow = await exercise(base);
       if (mode === "--phase04" || mode === "--phase05")

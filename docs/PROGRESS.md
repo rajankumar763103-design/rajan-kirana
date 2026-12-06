@@ -2,6 +2,7 @@
 
 ## myDiary managed staging verification 2026-12-06
 
+- On the private Netlify deployment, verified that a Netlify owner with no app session reached Staff sign-in and that `/diary.html?notebook=1` redirected there. Signed-in hosted checks are pending because the temporary fictional credentials are unavailable.
 - Used one disposable Free Supabase project with fictional records. Verified both migration batches on PostgreSQL 17.12 with TLS hostname verification, the 12-entry ledger, preserved legacy catalogue and history, and disabled automatic grants. Managed Auth and PostgREST passed token renewal, sign-out, role and RLS checks, RPC dispatch, schema exposure and error checks.
 - Verified 2,000-row CSV preview, import and replay rejection, exact rate history, a 2,387,576-byte snapshot and both closed write fences. Assisted Auth recovery passed token redemption, single use and sign-in with the new password.
 - Restored the managed custom archive into a separate logical database in the same Free project. App data, Auth identities, ledger, sequences, grants, RLS and fences reconciled. Verified the restored owner password hash. The restore retained the target's built-in public schema and excluded provider-owned default ACL entries.

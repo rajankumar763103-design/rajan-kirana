@@ -1,5 +1,12 @@
 # Progress
 
+## myDiary read-only production cutover 2026-12-06
+
+- Applied the six reviewed migrations and reconciled all 252 entries and 252 placements against the approved mapping. Legacy products, rates, history, accounts and permissions matched the frozen source. Unverified rates and dates stayed blank, and the backfill created no purchase events.
+- The owner created the post-expansion encrypted archive with `--require-mydiary`. Verified the image and receipt locally and matched both SHA-256 hashes and byte counts in the separate owner-only Drive folder. The rollback deployment and verification records are stored privately.
+- Fast-forwarded `main` and published `f9f2fb5` on the original Netlify site. The live sign-in, recovery, private route and cache checks passed. The existing PWA identity and worker shell version `9.8` were verified. Both production write fences stayed closed.
+- Production Android sign-in and offline acceptance, physical legacy installation upgrade and physical 72-hour expiry await device verification. Enabling writes requires separate owner approval.
+
 ## myDiary fresh production backup check 2026-12-06
 
 - The owner completed the encrypted backup helper. Independently verified the original image’s SHA-256 receipt, encryption and owner-only file permissions. The encrypted image and receipt were copied to a separate owner-only Drive folder. Both provider-computed SHA-256 hashes and byte counts match the originals. Verification details are stored privately outside Git.

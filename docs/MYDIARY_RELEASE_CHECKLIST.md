@@ -8,10 +8,10 @@ This checklist is for a separately approved production change. The Phase 05.5 im
 - [x] Implemented the fail-closed hosted route mode and exercised it in the fictional route harness. A schema push alone cannot release myDiary. [Hosted route release mode](#hosted-route-release-mode)
 - [x] Built the actual Netlify Next.js adapter locally and exercised the generated Edge handler and packaged server handler with fictional configuration. [Adapter verification](PROGRESS.md#mydiary-netlify-adapter-verification-2026-12-05)
 - [x] Verified hosted routes, Auth roles, snapshot, CSV download and read-only save rejection on the private Netlify staging deployment. The owner confirmed Android installation, offline reopening, search and navigation. Physical 72-hour expiry and legacy installation upgrade remain unverified. [Staging results](PROGRESS.md#mydiary-online-local-catalogue-and-cutover-preflight-2026-12-06)
-- [ ] Exercise real Supabase Auth and PostgREST on an approved non-production project. Verify token renewal and sign-out, role and RLS behavior for owner/admin/staff/disabled/nonmember/anonymous, public-schema RPC discovery and overload resolution, error codes, large CSV payload and snapshot size, private/no-store headers, and migration/catalogue authority. Keep `private` outside exposed schemas and automatic grants disabled. Confirm the managed target's major version, roles, extensions and allowed Auth restore procedure. Exercise email recovery or obtain approval for the supported assisted recovery workflow.
+- [x] Verified managed Supabase Auth, PostgREST, role and RLS boundaries, large CSV and snapshot, assisted recovery and isolated archive restore on the approved Free staging project. [Managed staging results](PROGRESS.md#mydiary-managed-staging-verification-2026-12-06)
 - [x] Record owner policy for uncertain rates, packs, unconfirmed Rakesh placements, duplicate entries, source preservation and unknown dates. [Approved mapping policies](MYDIARY_MIGRATION_MAPPING.md#5-owner-approved-cutover-policies)
 - [x] Owner approved **Name needs review** for the three legacy entries without a verified Roman display name.
-- [ ] Agree the cutover window and fallback policy. Physical legacy PWA upgrade and 72-hour offline expiry remain unverified.
+- [x] Owner paused edits and approved the read-only cutover under the recorded rollback procedure. Physical legacy PWA upgrade and 72-hour offline expiry remain unverified.
 
 ## Hosted route release mode
 
@@ -31,10 +31,10 @@ The disposable Free Supabase project and separate private Free Netlify deploymen
 
 ## Target and backup
 
-- [ ] Record the exact release commit, existing GitHub `main` tip and Netlify deployment ID. Verify the intended Supabase project by name and reference independently of the local link. Confirm TLS verification on the session pooler and the administrator connection's archive coverage. Keep connection details, backup receipts and reconciliation fingerprints private.
+- [x] Recorded the release commit, previous GitHub `main` tip and both Netlify deployment IDs. Independently verified the production Supabase project and confirmed pooler TLS and archive coverage. Connection details, backup receipts and reconciliation fingerprints are stored privately.
 - [x] Preflight matched the production ledger through `20261202090100`, all expected active seed categories and the six pending files in the read-only dry run. Recheck the target and ledger at cutover. Any discrepancy in the ledger, object names, grants or expected seed categories stops the run.
 - [x] Verified the fresh pre-expansion encrypted custom-format backup and its owner-only second copy. The backup helper read the full archive and checked legacy and Auth inventory. The two encrypted copies and their receipts match by SHA-256. [Backup procedure](BACKUP.md)
-- [ ] Pause edits at the approved cutover window and recheck the source against the backup baseline. If it changed, refresh the encrypted backup and verify its second copy before migration. Retain provider recovery details, the ledger and approved mapping evidence separately. After expansion, use `--require-mydiary` for the pre-activation checkpoint and any incident backup. Record which restore rehearsal matches each checkpoint.
+- [x] Owner paused edits. Frozen source and permissions matched the verified pre-expansion baseline before migration. The isolated legacy and expanded-schema restore rehearsals cover the respective checkpoints. Keep using `--require-mydiary` for subsequent full production backups.
 
 ## Migration and reconciliation
 
@@ -47,15 +47,16 @@ The disposable Free Supabase project and separate private Free Netlify deploymen
 | 5 | `20261205050500_mydiary_csv_recovery.sql` | Atomic CSV, import keys and the initially open legacy writer fence |
 | 6 | `20261206050600_mydiary_read_performance.sql` | Set-based entry visibility for catalogue reads with the existing role and archive rules |
 
-- [ ] Apply the reviewed sequence only after authorization. Confirm both the migration ledger and expected RLS, views, functions, credentials-free role grants and guards. Verify legacy reads still match the baseline and v2 writes are blocked. The schema changes do not run the backfill.
-- [ ] At the approved final write pause, close the legacy writer fence and verify both writer paths reject changes. Run the separately approved mapping and maintainer backfill while v2 writes are closed. Record the source and destination visibly as separate sets in the private reconciliation log.
-- [ ] Capture a consistent read. Compare legacy product, variant, alias, unit, MRP, rate, archive, history and membership fingerprints. Reconcile each source-to-entry mapping and active/archived count, independent duplicate entries, location edges, unknown versus explicit zero amounts, exact MRP and discount inputs, date provenance, and flagged records. Confirm no unexplained duplicate identifiers, orphans, missing events or fabricated dates. Record expected parent placements and exceptions approved by the owner. Halt on conflicting evidence. [Mapping and verification](MYDIARY_MIGRATION_MAPPING.md)
-- [ ] Verify the post-expansion encrypted checkpoint and private second copy before publishing or accepting writes.
+- [x] Applied the six authorized migrations and verified the ledger, RLS, role grants and writer guards. Legacy reads matched the frozen baseline.
+- [x] Closed the legacy writer fence and verified both write paths reject changes. Ran the approved backfill with v2 writes closed and recorded both datasets privately.
+- [x] Reconciled all 252 entries and 252 placements row by row to the approved manifest. Legacy data and permissions matched, with no generated purchase events. [Mapping and verification](MYDIARY_MIGRATION_MAPPING.md)
+- [x] Verified the post-expansion encrypted checkpoint and owner-only second copies of the image and SHA-256 receipt before publishing.
 
 ## Release and acceptance
 
-- [ ] Build and test the approved clean revision with Node.js 24 and the existing Netlify project settings. Verify environment availability without printing values; configure the publishable Supabase connection and final Auth recovery origin as documented. Keep the production database login and elevated Supabase keys outside the application.
-- [ ] Publish the approved read-only candidate to the existing site after authorization. Record commit/deployment IDs, migration versions and PWA worker/manifest identity. Check signed-out pages, account and staff role boundaries, private cache protections, exact duplicate/name/unit behavior, v2 CSV access, sign-in recovery and offline catalogue status on the owner's phone. A stale legacy worker may reopen a previously valid snapshot until reconnect or expiry. Verify its upgrade and keep its write path fenced.
+- [x] Built `f9f2fb5` with Node.js 24 for the original Netlify site. Verified the production environment, publishable Supabase connection and recovery origin.
+- [x] Published `f9f2fb5` read-only on the original site. Verified signed-out route and API boundaries, private cache headers, recovery route and PWA identity. The deployment and rollback IDs were recorded privately. Both write fences remain closed. [Cutover results](PROGRESS.md#mydiary-read-only-production-cutover-2026-12-06)
+- [ ] Confirm production Android sign-in, a familiar product and rate or history, offline reopen and physical legacy worker upgrade. A stale legacy worker can reopen its cached snapshot until reconnect or expiry. Keep the legacy write fence closed.
 - [ ] Open v2 writes only after owner approval with the legacy writer fenced. Verify one owner-approved ordinary purchase, revision behavior, retained history, and a second authorized device's sync. Confirm the old writer still rejects stale clients. Reconcile again and retain receipts. [Hosting and rollback procedures](DEPLOYMENT.md)
 
 ## Rollback decision

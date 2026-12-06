@@ -2,7 +2,7 @@
 
 ## myDiary fresh production backup check 2026-12-06
 
-- The owner completed the encrypted backup helper. Independently verified the original image’s SHA-256 receipt, encryption and owner-only file permissions. The second private copy remains to be verified.
+- The owner completed the encrypted backup helper. Independently verified the original image’s SHA-256 receipt, encryption and owner-only file permissions. The encrypted image and receipt were copied to a separate owner-only Drive folder. Both provider-computed SHA-256 hashes and byte counts match the originals. Verification details are stored privately outside Git.
 - The read-only post-backup projection matched the approved mapping rows, source and permission fingerprints, and production ledger. GitHub main, the original Netlify rollback deployment and the private staging candidate still match the preflight records. Production remained unchanged.
 
 ## myDiary mobile navigation preflight 2026-12-06

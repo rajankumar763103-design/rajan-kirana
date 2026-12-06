@@ -1,5 +1,12 @@
 # Progress
 
+## myDiary managed staging verification 2026-12-06
+
+- Used one disposable Free Supabase project with fictional records. Verified both migration batches on PostgreSQL 17.12 with TLS hostname verification, the 12-entry ledger, preserved legacy catalogue and history, and disabled automatic grants. Managed Auth and PostgREST passed token renewal, sign-out, role and RLS checks, RPC dispatch, schema exposure and error checks.
+- Verified 2,000-row CSV preview, import and replay rejection, exact rate history, a 2,387,576-byte snapshot and both closed write fences. Assisted Auth recovery passed token redemption, single use and sign-in with the new password.
+- Restored the managed custom archive into a separate logical database in the same Free project. App data, Auth identities, ledger, sequences, grants, RLS and fences reconciled. Verified the restored owner password hash. The restore retained the target's built-in public schema and excluded provider-owned default ACL entries.
+- Deployed `f58d932` to a separate Free Netlify site with team login required for all deploys. Anonymous traffic received HTTP 401. The same packaged handler passed 12 role/status and private-cache checks locally against managed Supabase. Hosted checks behind Netlify owner sign-in remain open. [Release checklist](MYDIARY_RELEASE_CHECKLIST.md)
+
 ## myDiary Netlify adapter verification 2026-12-05
 
 - Fixed hosted Proxy routing when the Edge runtime lacks the serverless site variables. Proxy uses the canonical site URL and ID sealed into the Netlify production artifact. Server routes also verify Netlify's runtime site URL and ID.

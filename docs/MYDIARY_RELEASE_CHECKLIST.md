@@ -25,7 +25,7 @@ Keep hosted mode enabled on a post-write read-only rollback candidate. Close wri
 
 ## Managed acceptance infrastructure
 
-The Supabase management inventory showed one active project matching the protected existing link. The owner approved staging-only migrations and sequential rehearsal on one disposable Free project. Automatic approval review declined creating a separate project. Provisioning a disposable target is the remaining prerequisite for managed checks and private hosted acceptance. [Supabase Free project limits](https://supabase.com/docs/guides/platform/billing-faq#how-many-free-projects-can-i-have)
+The disposable Free Supabase project and separate private Free Netlify deployment are provisioned. Managed Auth, PostgREST, logical restore and packaged handler checks passed. Hosted in-app acceptance still requires Netlify owner sign-in. Production email delivery or owner approval for assisted recovery remains a cutover decision. [Staging results](PROGRESS.md#mydiary-managed-staging-verification-2026-12-06)
 
 ## Target and backup
 

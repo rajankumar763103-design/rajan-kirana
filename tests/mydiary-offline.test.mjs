@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  browseNotebook,
   findNotebook,
   indexNotebook,
   olderSnapshot,
@@ -76,4 +77,34 @@ test("searches names, aliases and units once per entry and compares timestamps b
       "2031-01-01T00:00:00.003022Z",
     ),
   );
+});
+
+test("local pages preserve snapshot order, category placement and the next-page signal", () => {
+  const data = fixture();
+  const [first] = data.entries;
+  const second = { ...first, id: id(9) };
+  const third = { ...first, id: id(10) };
+  data.entries.push(second, third);
+  data.locations.push({
+    entry_id: third.id,
+    root_key: "rashan",
+    folder_id: null,
+  });
+  const index = indexNotebook(data.entries);
+
+  assert.deepEqual(browseNotebook(data, index, "sugar", null, 2, 1), {
+    entries: [second],
+    more: true,
+  });
+  assert.deepEqual(
+    browseNotebook(data, index, "", { root: "rashan", folder: null }, 2, 1),
+    {
+      entries: [third],
+      more: false,
+    },
+  );
+  assert.deepEqual(browseNotebook(data, index, "", null, 4, 1), {
+    entries: [],
+    more: false,
+  });
 });

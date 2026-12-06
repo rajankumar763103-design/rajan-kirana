@@ -1,33 +1,6 @@
+import { HomeCategories } from "../_components/home-categories";
 import { getRoots } from "../_lib/data";
-import { listHref } from "../_lib/model";
-
-const illustrations: Record<string, string> = {
-  rashan: "🍚",
-  general: "🛍️",
-  pooja: "🪔",
-  snacks: "🍪",
-  tobacco: "🚬",
-  mrp: "🏷️",
-};
 
 export default async function Home() {
-  const categories = await getRoots();
-  return (
-    <>
-      <h1 className="md-visually-hidden">Home</h1>
-      <ul className="md-tiles" aria-label="Main categories">
-        {categories.map((category) => (
-          <li key={category.root_key}>
-            <a
-              className={"md-tile md-tile-" + category.root_key}
-              href={listHref({ place: category.root_key })}
-            >
-              <span aria-hidden="true">{illustrations[category.root_key]}</span>
-              <strong>{category.name}</strong>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
+  return <HomeCategories categories={await getRoots()} />;
 }

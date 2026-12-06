@@ -108,30 +108,52 @@ export function indexNotebook(entries) {
   }));
 }
 
-export function findNotebook(index, query) {
+export function findNotebook(index, query, offset = 0, limit = Infinity) {
   const terms = folded(query).split(/\s+/).filter(Boolean);
-  return index
-    .filter((item) => terms.every((term) => item.terms.includes(term)))
-    .map((item) => item.entry);
+  const matches = [];
+  let skipped = 0;
+  for (const item of index) {
+    if (!terms.every((term) => item.terms.includes(term))) continue;
+    if (skipped < offset) {
+      skipped++;
+      continue;
+    }
+    matches.push(item.entry);
+    if (matches.length === limit) break;
+  }
+  return matches;
 }
 
 export function browseNotebook(snapshot, index, query, place, page, pageSize) {
-  let entries = snapshot.entries;
-  if (query) entries = findNotebook(index, query);
-  else if (place) {
-    const ids = new Set(
-      snapshot.locations
-        .filter(
-          (edge) =>
-            edge.root_key === place.root && edge.folder_id === place.folder,
-        )
-        .map((edge) => edge.entry_id),
-    );
-    entries = entries.filter((entry) => ids.has(entry.id));
+  const offset = (page - 1) * pageSize;
+  if (query) {
+    const matches = findNotebook(index, query, offset, pageSize + 1);
+    return {
+      entries: matches.slice(0, pageSize),
+      more: matches.length > pageSize,
+    };
   }
-  const end = page * pageSize;
-  return {
-    entries: entries.slice(end - pageSize, end),
-    more: entries.length > end,
-  };
+  if (!place) {
+    return {
+      entries: snapshot.entries.slice(offset, offset + pageSize),
+      more: snapshot.entries.length > offset + pageSize,
+    };
+  }
+  const ids = new Set();
+  for (const edge of snapshot.locations) {
+    if (edge.root_key === place.root && edge.folder_id === place.folder)
+      ids.add(edge.entry_id);
+  }
+  const entries = [];
+  let skipped = 0;
+  for (const entry of snapshot.entries) {
+    if (!ids.has(entry.id)) continue;
+    if (skipped < offset) {
+      skipped++;
+      continue;
+    }
+    if (entries.length === pageSize) return { entries, more: true };
+    entries.push(entry);
+  }
+  return { entries, more: false };
 }

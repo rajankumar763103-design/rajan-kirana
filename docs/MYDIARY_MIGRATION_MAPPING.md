@@ -66,6 +66,7 @@ Prepare a private manifest only when specifically authorized to read the intende
 - Preserve uncertain purchase amounts as legacy evidence and leave the daily rate blank until its basis is verified.
 - Create additional pack entries only from confirmed evidence. Keep unconfirmed Rakesh Masala entries directly under MRP Based Products.
 - Preserve independent duplicates, all source products, history and accounts. Leave unknown purchase dates null.
+- For the three entries without a verified Roman display name, keep the original source names and aliases and use the existing **Name needs review** display.
 
 ## 6. Decisions still open
 
@@ -73,5 +74,4 @@ Prepare a private manifest only when specifically authorized to read the intende
 | --- | --- |
 | What is the final destination for legacy leaves under a moved root? | Propose sibling folders under the new permanent main category with the original paths retained. Review collisions, names and associations before migration. |
 | How should dated entries compete with undated legacy rates? | Review the proposed hold rule, stable same-day order, and future-date validation. Never infer dates from edit timestamps. |
-| What display text is used when a legacy entry has no verified Roman name or unit label? | Retain the source and request a display label or approve a clearly marked temporary review state. Avoid inferred transliteration, sizes or quantities. |
 | Who can correct another person's purchase, and what is the CSV v1 support window? | Preserve the existing member and admin boundaries during testing. Confirm correction policy and a reviewed CSV conversion or compatibility window before cutover. |

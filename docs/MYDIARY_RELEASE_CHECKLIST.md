@@ -10,7 +10,8 @@ This checklist is for a separately approved production change. The Phase 05.5 im
 - [x] Verified hosted routes, Auth roles, snapshot, CSV download and read-only save rejection on the private Netlify staging deployment. The owner confirmed Android installation, offline reopening, search and navigation. Physical 72-hour expiry and legacy installation upgrade remain unverified. [Staging results](PROGRESS.md#mydiary-online-local-catalogue-and-cutover-preflight-2026-12-06)
 - [ ] Exercise real Supabase Auth and PostgREST on an approved non-production project. Verify token renewal and sign-out, role and RLS behavior for owner/admin/staff/disabled/nonmember/anonymous, public-schema RPC discovery and overload resolution, error codes, large CSV payload and snapshot size, private/no-store headers, and migration/catalogue authority. Keep `private` outside exposed schemas and automatic grants disabled. Confirm the managed target's major version, roles, extensions and allowed Auth restore procedure. Exercise email recovery or obtain approval for the supported assisted recovery workflow.
 - [x] Record owner policy for uncertain rates, packs, unconfirmed Rakesh placements, duplicate entries, source preservation and unknown dates. [Approved mapping policies](MYDIARY_MIGRATION_MAPPING.md#5-owner-approved-cutover-policies)
-- [ ] Resolve entries without an approved Roman display label or approve their existing review placeholder. Agree the cutover window and fallback policy. Physical legacy PWA upgrade and 72-hour offline expiry remain unverified.
+- [x] Owner approved **Name needs review** for the three legacy entries without a verified Roman display name.
+- [ ] Agree the cutover window and fallback policy. Physical legacy PWA upgrade and 72-hour offline expiry remain unverified.
 
 ## Hosted route release mode
 

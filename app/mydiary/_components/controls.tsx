@@ -5,12 +5,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useActionState,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { ActionState } from "../_lib/actions";
+import { findNotebook } from "../../../public/mydiary-data.mjs";
 import { useNotebookSync } from "./sync";
 import {
   estimate,
@@ -52,26 +52,15 @@ export function GlobalSearch() {
 function SearchInput({ query }: { query: string }) {
   const router = useRouter();
   const [draft, setDraft] = useState(query);
-  const { saved } = useNotebookSync();
-  const index = useMemo(
-    () =>
-      saved?.entries.map((entry) => ({
-        entry,
-        text: [entry.display_name, entry.unit_label, ...entry.aliases]
-          .join(" ")
-          .normalize()
-          .toLowerCase(),
-      })) ?? [],
-    [saved],
-  );
-  const terms = draft.trim().normalize().toLowerCase().split(/\s+/);
-  const suggestions = [];
-  if (draft.trim().length >= 2 && draft !== query) {
-    for (const row of index) {
-      if (terms.every((term) => row.text.includes(term))) suggestions.push(row);
-      if (suggestions.length === 5) break;
-    }
-  }
+  const { saved, searchIndex, result } = useNotebookSync();
+  const suggestions =
+    saved &&
+    saved.validUntil > Date.now() &&
+    result !== "hosting-login" &&
+    draft.trim().length >= 2 &&
+    draft !== query
+      ? findNotebook(searchIndex, draft, 0, 5)
+      : [];
   return (
     <form
       action={notebook}
@@ -97,7 +86,7 @@ function SearchInput({ query }: { query: string }) {
       <button type="submit">Search</button>
       {suggestions.length > 0 && (
         <div className="md-local-suggestions" aria-label="Local matches">
-          {suggestions.map(({ entry }) => (
+          {suggestions.map((entry) => (
             <Link
               key={entry.id}
               href={notebook + "/" + entry.id}

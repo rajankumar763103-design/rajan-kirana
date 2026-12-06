@@ -7,10 +7,12 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
 
+import { indexNotebook } from "../../../public/mydiary-data.mjs";
 import type { Entry, Root } from "../_lib/model";
 
 type LocalEntry = Omit<Entry, "revision"> & {
@@ -49,6 +51,7 @@ const Sync = createContext({
   online: true,
   dirty: false,
   saved: null as Saved | null,
+  searchIndex: [] as ReturnType<typeof indexNotebook<LocalEntry>>,
   result: "",
   busy: false,
   run: () => {},
@@ -66,6 +69,10 @@ export function NotebookSync({
 }) {
   const [online, setOnline] = useState(true);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const searchIndex = useMemo(
+    () => (saved ? indexNotebook(saved.entries) : []),
+    [saved],
+  );
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [result, setResult] = useState("");
@@ -182,6 +189,7 @@ export function NotebookSync({
         online,
         dirty: preserveDrafts,
         saved,
+        searchIndex,
         result,
         busy,
         run: () => void refresh(true),

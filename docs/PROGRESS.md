@@ -1,5 +1,12 @@
 # Progress
 
+## myDiary mobile navigation preflight 2026-12-06
+
+- Home, category lists and search now use the same authorized snapshot and share one search index. Suggestions and result pages stop scanning as soon as they have enough matches. Background sync and the server-backed path for cold starts, expired snapshots and writes remain in place.
+- The focused mobile Chromium run used 4× CPU throttling and blocked Home and list requests. It measured 122 ms for the category, 44 ms for search and 39 ms for Home from click to heading. Back restored each view. The local pagination test, type checking and targeted lint passed.
+- Deployed to the private Netlify staging site and verified the deployed package against the fictional 2,000-entry catalogue. Bounded pages, category order, suggestions and the saved rate matched the previous results. The site still rejects unauthenticated traffic. The mobile timings are from the isolated browser test.
+- The owner approved **Name needs review** for the three entries. Updated and rechecked the private manifest checksum. The existing December 3 encrypted backup remains recovery evidence. The fresh production backup and second-copy verification still require the owner’s Terminal prompts.
+
 ## myDiary cutover preparation 2026-12-06
 
 - Deployed `be34b64` to the existing private fictional staging site. Verified that its packaged server handler served staff Home and the private snapshot from staging Supabase and that the delivered catalogue module returned the expected category and exact fictional rate without a list request. Reused the focused mobile navigation regression. Both staging writer fences are closed.

@@ -10,6 +10,7 @@ import { createServer as httpServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import process from "node:process";
+import { performance } from "node:perf_hooks";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath, URL } from "node:url";
 import {
@@ -1422,26 +1423,41 @@ async function exerciseLocalBrowse(base) {
     const search = page.getByRole("searchbox", { name: "Search all products" });
     await search.fill("Fixture Twin");
     await page.getByLabel("Local matches").waitFor();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     let requests = 0;
     await page.route(
-      (url) => url.pathname === "/mydiary",
+      (url) => ["/mydiary", "/mydiary/home"].includes(url.pathname),
       (route) => {
         requests++;
         return route.abort();
       },
     );
+    const categoryStart = performance.now();
     await page.getByRole("link", { name: "Rashan", exact: true }).click();
     await heading(page, "Rashan").waitFor();
+    const categoryMs = Math.round(performance.now() - categoryStart);
+    const searchStart = performance.now();
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await heading(page, "Search results").waitFor();
+    const searchMs = Math.round(performance.now() - searchStart);
     assert.equal(await page.locator(".md-row").count(), 3);
+    const homeStart = performance.now();
+    await page
+      .getByRole("navigation", { name: "Notebook" })
+      .getByRole("link", { name: "Home", exact: true })
+      .click();
+    await heading(page, "Home").waitFor();
+    const homeMs = Math.round(performance.now() - homeStart);
+    await page.goBack();
+    await heading(page, "Search results").waitFor();
     await page.goBack();
     await heading(page, "Rashan").waitFor();
     await page.goBack();
     await heading(page, "Home").waitFor();
     assert.equal(requests, 0);
     console.log(
-      "PASS: saved catalogue powers online category, search and back navigation without list requests",
+      `PASS: 4× CPU throttle, no Home or list requests. Click-to-heading category ${categoryMs} ms, search ${searchMs} ms, Home ${homeMs} ms; Back restored each view.`,
     );
   } finally {
     await context.close();

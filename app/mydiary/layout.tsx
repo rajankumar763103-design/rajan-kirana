@@ -31,6 +31,7 @@ export default async function NotebookLayout({
               <div className="md-width">
                 <div className="md-brand">
                   <Link
+                    prefetch={false}
                     href={notebook + "/home"}
                     aria-label="Rajan Kirana Home"
                   >
@@ -58,7 +59,9 @@ export default async function NotebookLayout({
             </main>
             <RateChanges />
             <nav className="md-bottom" aria-label="Notebook">
-              <Link href={notebook + "/home"}>Home</Link>
+              <Link prefetch={false} href={notebook + "/home"}>
+                Home
+              </Link>
               <Link prefetch={false} href={notebook}>
                 Products
               </Link>

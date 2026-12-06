@@ -1,0 +1,31 @@
+import { listHref, type Root } from "../_lib/model";
+
+const illustrations: Record<string, string> = {
+  rashan: "🍚",
+  general: "🛍️",
+  pooja: "🪔",
+  snacks: "🍪",
+  tobacco: "🚬",
+  mrp: "🏷️",
+};
+
+export function HomeCategories({ categories }: { categories: Root[] }) {
+  return (
+    <>
+      <h1 className="md-visually-hidden">Home</h1>
+      <ul className="md-tiles" aria-label="Main categories">
+        {categories.map((category) => (
+          <li key={category.root_key}>
+            <a
+              className={"md-tile md-tile-" + category.root_key}
+              href={listHref({ place: category.root_key })}
+            >
+              <span aria-hidden="true">{illustrations[category.root_key]}</span>
+              <strong>{category.name}</strong>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

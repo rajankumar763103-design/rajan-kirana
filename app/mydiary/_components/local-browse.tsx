@@ -5,14 +5,10 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
-import {
-  browseNotebook,
-  indexNotebook,
-} from "../../../public/mydiary-data.mjs";
+import { browseNotebook } from "../../../public/mydiary-data.mjs";
 import {
   listHref,
   notebook,
@@ -20,6 +16,7 @@ import {
   parsePage,
   parsePlace,
 } from "../_lib/model";
+import { HomeCategories } from "./home-categories";
 import { ProductList } from "./product-list";
 import { useNotebookSync } from "./sync";
 
@@ -29,20 +26,17 @@ export function LocalBrowseContent({ children }: { children: ReactNode }) {
   return useContext(BrowseContent) ?? children;
 }
 
+const home = notebook + "/home";
 const historyKey = "myDiaryLocalBrowse";
 
 export function LocalBrowse({ children }: { children: ReactNode }) {
-  const { saved, online, dirty, result } = useNotebookSync();
+  const { saved, searchIndex, online, dirty, result } = useNotebookSync();
   const path = usePathname();
   const params = useSearchParams();
   const current = path + (params.size ? "?" + params : "");
   const [local, setLocal] = useState<string | null>(null);
-  const active = path === notebook && current === local;
+  const active = current === local;
   const snapshot = saved && online && result !== "hosting-login" ? saved : null;
-  const index = useMemo(
-    () => (snapshot ? indexNotebook(snapshot.entries) : []),
-    [snapshot],
-  );
 
   useEffect(() => {
     const restore = (event: PopStateEvent) =>
@@ -67,7 +61,8 @@ export function LocalBrowse({ children }: { children: ReactNode }) {
   function open(href: string) {
     if (!snapshot || snapshot.validUntil <= Date.now() || dirty) return false;
     const url = new URL(href, location.href);
-    if (url.origin !== location.origin || url.pathname !== notebook || url.hash)
+    if (url.origin !== location.origin || url.hash) return false;
+    if (url.pathname !== notebook && (url.pathname !== home || url.search))
       return false;
     if (
       [...url.searchParams.keys()].some(
@@ -113,10 +108,12 @@ export function LocalBrowse({ children }: { children: ReactNode }) {
 
   let content: ReactNode;
   if (active) {
-    if (snapshot && snapshot.validUntil > Date.now()) {
+    if (snapshot && snapshot.validUntil > Date.now() && path === home) {
+      content = <HomeCategories categories={snapshot.roots} />;
+    } else if (snapshot && snapshot.validUntil > Date.now()) {
       const { entries, more } = browseNotebook(
         snapshot,
-        index,
+        searchIndex,
         q,
         target,
         page,

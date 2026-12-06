@@ -1,5 +1,11 @@
 # Progress
 
+## Post-launch ecosystem audit 2026-12-07
+
+- Verified that the production Netlify site uses only the production Supabase project. Its current and previous myDiary deployments are ready on the same site. The private staging site uses the separate fictional project with 2,000 catalogue entries, five test accounts and an isolated restore database. Permanent removal of the two staging resources awaits owner approval.
+- GitHub now has only `main`, with no active pull requests or Actions workflows. Removed six merged branch names after recording their exact tips privately. The Mac checkout is on `main`. Pruned one stale worktree record and moved nine generated local items to Mac Trash.
+- Kept both verified encrypted production backup sets and their SHA-256 receipts in the owner-only Drive folder. Separate local production backups, rollback records, essential migrations and recovery tools were retained. No matching Drive test artifacts were found.
+
 ## myDiary mobile navigation clearance 2026-12-07
 
 - Netlify confirmed the Free account cannot remove the project badge. Reserved space below the notebook navigation on narrow screens and kept the rate-save panel above the navigation. The updated service worker refreshes the cached stylesheet.

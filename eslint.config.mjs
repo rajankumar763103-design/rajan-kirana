@@ -11,7 +11,7 @@ export default defineConfig([
   javascript.configs.recommended,
   ...typescript.configs.recommended,
   {
-    files: ["public/diary.mjs", "public/diary-store.mjs"],
+    files: ["public/diary.mjs", "public/diary-store*.mjs"],
     languageOptions: {
       globals: readOnly(
         "indexedDB localStorage window Event crypto fetch AbortSignal navigator setTimeout clearTimeout document URLSearchParams location history setInterval isSecureContext",

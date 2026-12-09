@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Language } from "../_catalogue/types";
 
-const modulePath = "/diary-store.mjs";
+const modulePath = "/diary-store-v2.mjs";
 type Store = {
   clearDiary: (reason: "login" | "logout" | "denied") => Promise<void>;
   syncDiary: (options?: { afterEdit?: boolean }) => Promise<string>;

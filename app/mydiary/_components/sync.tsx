@@ -43,7 +43,7 @@ type Store = {
   diaryBlock: () => Promise<string | null>;
   onDiaryChange: (listener: () => void) => () => void;
 };
-const modulePath = "/diary-store.mjs";
+const modulePath = "/diary-store-v2.mjs";
 const loadStore = () =>
   import(/* webpackIgnore: true */ modulePath) as Promise<Store>;
 const minute = 60_000;

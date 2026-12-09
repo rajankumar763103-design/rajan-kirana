@@ -1419,11 +1419,56 @@ async function exerciseLocalBrowse(base) {
   });
   try {
     const page = await context.newPage();
+    await page.goto(base + "/mydiary.webmanifest");
+    const reset = await page.evaluate(async () => {
+      const database = "rajan-private-diary";
+      const open = (version) => window.indexedDB.open(database, version);
+      const old = open(1);
+      old.onupgradeneeded = () => {
+        const store = old.result.createObjectStore("diary");
+        const validUntil = Date.now() + 3600_000;
+        store.put({ validUntil }, "state");
+        store.put({ validUntil, block: "denied" }, "state-v2");
+        store.put({ validUntil, products: ["Before reset"] }, "snapshot");
+        store.put({ validUntil, entries: ["Before reset"] }, "snapshot-v2");
+      };
+      await new Promise((resolve, reject) => {
+        old.onsuccess = () => {
+          old.result.close();
+          resolve();
+        };
+        old.onerror = () => reject(old.error);
+      });
+      const store = await import("/diary-store-v2.mjs");
+      await store.savedDiary(2);
+      return await new Promise((resolve, reject) => {
+        const current = open(2);
+        current.onsuccess = () => {
+          const db = current.result;
+          const transaction = db.transaction("diary", "readonly");
+          const records = transaction.objectStore("diary");
+          const legacy = records.get("snapshot");
+          const notebook = records.get("snapshot-v2");
+          const access = records.get("state-v2");
+          transaction.oncomplete = () => {
+            resolve([
+              legacy.result ?? null,
+              notebook.result ?? null,
+              access.result.block,
+            ]);
+            db.close();
+          };
+          transaction.onerror = () => reject(transaction.error);
+        };
+        current.onerror = () => reject(current.error);
+      });
+    });
+    assert.deepEqual(reset, [null, null, "denied"]);
     await signIn(page, base, "owner");
     const modeButton = page.getByRole("button", { name: "Online mode" });
     assert.equal(await modeButton.getAttribute("aria-pressed"), "false");
     await page.waitForFunction(async () => {
-      const store = await import("/diary-store.mjs");
+      const store = await import("/diary-store-v2.mjs");
       return Boolean(await store.savedDiary(2));
     });
     const search = page.getByRole("searchbox", { name: "Search all products" });
@@ -1520,7 +1565,7 @@ async function exerciseLocalBrowse(base) {
     await save.click();
     await status(page, "Changes saved.");
     await page.waitForFunction(async () => {
-      const store = await import("/diary-store.mjs");
+      const store = await import("/diary-store-v2.mjs");
       const saved = await store.savedDiary(2);
       return saved?.entries.some(
         (entry) =>

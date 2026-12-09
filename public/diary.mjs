@@ -6,7 +6,7 @@ import {
   savedDiary,
   sendLogout,
   syncDiary,
-} from "./diary-store.mjs";
+} from "./diary-store-v2.mjs";
 import {
   makeIndex,
   packingText,

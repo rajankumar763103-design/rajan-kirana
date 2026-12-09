@@ -5,7 +5,7 @@ import {
   syncDiary,
   onDiaryChange,
   diaryBlock,
-} from "./diary-store.mjs";
+} from "./diary-store-v2.mjs";
 import { browseNotebook, indexNotebook } from "./mydiary-data.mjs";
 
 const base = "/mydiary";

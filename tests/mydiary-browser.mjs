@@ -10,7 +10,6 @@ import { createServer as httpServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import process from "node:process";
-import { performance } from "node:perf_hooks";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath, URL } from "node:url";
 import {
@@ -401,7 +400,6 @@ async function exercise(base) {
   assert.equal(newDirect.mode, "direct");
   assert.equal(newDirect.amount, "52.75");
   await page.getByLabel("Search all products").fill("haldi 100");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
   await heading(page, "Search results").waitFor();
   assert.equal(await page.locator(".md-row").count(), 1);
   assert.match(await page.locator(".md-row").innerText(), /Haldi 100g/);
@@ -481,23 +479,25 @@ async function exercise(base) {
     .waitFor();
   await page.goBack();
   await page.waitForURL("**/mydiary?q=chini");
+  await kg.tap();
   assert.equal(await kgAmount.inputValue(), "51");
 
   await page.getByLabel("Search all products").fill("masala");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.waitForURL("**/mydiary?q=masala");
+  await heading(page, "Search results").waitFor();
   await page
     .getByRole("button", { name: "Save Changes (2)", exact: true })
     .waitFor();
-  await rateOf(page, "Masala Mix", "dozen").tap();
-  const discount = page.getByRole("textbox", {
-    name: "Discount for Masala Mix, dozen",
+  await page
+    .getByRole("button", { name: /Edit MRP for Masala Mix, dozen/ })
+    .tap();
+  const mrpInput = page.getByRole("textbox", {
+    name: "MRP for Masala Mix, dozen",
   });
   assert.equal(
-    await discount.evaluate((field) => document.activeElement === field),
+    await mrpInput.evaluate((field) => document.activeElement === field),
     true,
   );
-  await discount.fill("101");
+  await mrpInput.fill("invalid");
   await page
     .getByRole("button", { name: "Save Changes (3)", exact: true })
     .click();
@@ -505,12 +505,11 @@ async function exercise(base) {
     .getByRole("alert")
     .filter({ hasText: "Check the amounts" })
     .waitFor();
-  assert.equal(await discount.inputValue(), "101");
+  assert.equal(await mrpInput.inputValue(), "invalid");
   assert.equal((await purchaseHistory("Chini")).length, 2);
-  await discount.fill("12.5");
+  await mrpInput.fill("550");
   await page
-    .locator("output")
-    .getByText("Rate ₹437.5", { exact: true })
+    .getByRole("button", { name: /Edit rate for Masala Mix, dozen, ₹440/ })
     .waitFor();
   await screenshot(page, "05-inline-mrp");
   fixture.failNextRateBatch();
@@ -521,17 +520,17 @@ async function exercise(base) {
     .getByRole("alert")
     .filter({ hasText: "Couldn’t confirm the save" })
     .waitFor();
-  assert.equal(await discount.inputValue(), "12.5");
+  assert.equal(await mrpInput.inputValue(), "550");
   assert.equal((await purchaseHistory("Chini")).length, 2);
   await page
     .getByRole("button", { name: "Save Changes (3)", exact: true })
     .click();
   await status(page, "Changes saved.");
-  await page.waitForURL("**/mydiary?q=masala");
+  await heading(page, "Search results").waitFor();
   assert.equal((await purchaseHistory("Masala Mix")).at(-1).shop_today, true);
   assert.equal(
     Number((await purchaseHistory("Masala Mix")).at(-1).amount),
-    437.5,
+    440,
   );
   const savedChini = await purchaseHistory("Chini");
   assert.equal(savedChini.length, 4);
@@ -569,6 +568,11 @@ async function exercise(base) {
   await page
     .getByRole("link", { name: "Chini, 50 kg bag", exact: true })
     .click();
+  const historyLink = page.getByRole("link", {
+    name: "Purchase history",
+    exact: true,
+  });
+  if (await historyLink.isVisible()) await historyLink.click();
   await page
     .getByRole("link", { name: "Correct", exact: true })
     .first()
@@ -619,9 +623,9 @@ async function exercise(base) {
   assert.equal(Number(newMrp.discount), 12.5);
   assert.equal(Number(newMrp.amount), 437.45625);
   await page.goto(base + "/mydiary?q=Fixture+Rakesh+Special");
-  assert.equal(
+  assert.match(
     await rateOf(page, "Fixture Rakesh Special", "packet").innerText(),
-    "₹437.46",
+    /₹437\.46/,
   );
   await page.goto(base + "/mydiary/new?place=mrp");
   await page.getByLabel("Product Name").fill("Fixture MRP Rate Unknown");
@@ -632,7 +636,6 @@ async function exercise(base) {
   await page.goto(base + "/mydiary/new?place=mrp");
   await page.getByLabel("Product Name").fill("Fixture MRP With Direct Rate");
   await page.getByLabel("Unit", { exact: true }).fill("packet");
-  await page.getByRole("button", { name: "Enter a direct rate" }).tap();
   await page.getByLabel(/Purchase Rate/).fill("31");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await status(page, "Product added.");
@@ -675,6 +678,7 @@ async function exercise(base) {
     .getByRole("link", { name: "Fixture New besan, 26 kg sack", exact: true })
     .click();
   assert.match(await page.locator(".md-assigned").innerText(), /General Items/);
+  if (await historyLink.isVisible()) await historyLink.click();
   page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "Remove Product", exact: true })
@@ -814,8 +818,6 @@ async function exerciseHome(base, approvedOilRow) {
       name: "Search all products",
     });
     await globalSearch.fill("rakesh");
-    await globalSearch.press("Enter");
-    await page.waitForURL((url) => url.searchParams.get("q") === "rakesh");
     await page
       .getByRole("link", { name: "Rakesh Mix, packet", exact: true })
       .waitFor();
@@ -891,8 +893,8 @@ async function exerciseHome(base, approvedOilRow) {
   );
 
   await context.setOffline(true);
-  await page.locator("#connectivity").waitFor();
   await page.goto(home);
+  await page.locator("#connectivity").waitFor();
   try {
     await page.locator(".md-tile").first().waitFor();
   } catch (error) {
@@ -925,11 +927,8 @@ async function exerciseHome(base, approvedOilRow) {
     await heading(page, "Sarso Tel").waitFor();
     await page.goto(base + "/mydiary" + suffix);
     await rateOf(page, "Sarso Tel", "15 litre tin").tap();
-    await heading(page, "Connect to edit").waitFor();
-    assert.equal(
-      new URL(page.url()).pathname,
-      "/mydiary/" + fixture.ids.oil + "/rate",
-    );
+    await status(page, "Connect to the internet to edit or sync.");
+    assert.equal(new URL(page.url()).pathname, "/mydiary");
   }
   await page.goto(base + "/mydiary?q=Fixture+Twin");
   await heading(page, "Search results").waitFor();
@@ -1049,13 +1048,14 @@ async function exerciseHome(base, approvedOilRow) {
     "MRP Fixture",
   );
   await page.goto(base + "/mydiary?q=Masala+Mix");
-  await rateOf(page, "Masala Mix", "dozen").tap();
   await page
-    .getByRole("textbox", { name: "Discount for Masala Mix, dozen" })
-    .fill("20");
+    .getByRole("button", { name: /Edit MRP for Masala Mix, dozen/ })
+    .tap();
   await page
-    .locator("output")
-    .getByText("Rate ₹400", { exact: true })
+    .getByRole("textbox", { name: "MRP for Masala Mix, dozen" })
+    .fill("600");
+  await page
+    .getByRole("button", { name: /Edit rate for Masala Mix, dozen, ₹480/ })
     .waitFor();
   await shot("10-inline-mrp");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -1414,50 +1414,221 @@ async function exerciseLoopbackRoutes(base) {
 
 async function exerciseLocalBrowse(base) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    serviceWorkers: "block",
+    viewport: { width: 320, height: 844 },
+    hasTouch: true,
   });
   try {
     const page = await context.newPage();
-    await signIn(page, base, "staff");
+    await signIn(page, base, "owner");
+    const modeButton = page.getByRole("button", { name: "Online mode" });
+    assert.equal(await modeButton.getAttribute("aria-pressed"), "false");
+    await page.waitForFunction(async () => {
+      const store = await import("/diary-store.mjs");
+      return Boolean(await store.savedDiary(2));
+    });
     const search = page.getByRole("searchbox", { name: "Search all products" });
-    await search.fill("Fixture Twin");
-    await page.getByLabel("Local matches").waitFor();
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    let requests = 0;
-    await page.route(
-      (url) => ["/mydiary", "/mydiary/home"].includes(url.pathname),
-      (route) => {
-        requests++;
-        return route.abort();
-      },
+    assert.equal(
+      await page.getByRole("button", { name: "Search", exact: true }).count(),
+      0,
     );
-    const categoryStart = performance.now();
-    await page.getByRole("link", { name: "Rashan", exact: true }).click();
-    await heading(page, "Rashan").waitFor();
-    const categoryMs = Math.round(performance.now() - categoryStart);
-    const searchStart = performance.now();
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    let requests = 0;
+    const count = (request) => {
+      if (["fetch", "xhr", "document"].includes(request.resourceType()))
+        requests++;
+    };
+    page.on("request", count);
+    await search.pressSequentially("rAk");
     await heading(page, "Search results").waitFor();
-    const searchMs = Math.round(performance.now() - searchStart);
-    assert.equal(await page.locator(".md-row").count(), 3);
-    const homeStart = performance.now();
+    await page.getByRole("link", { name: "Rakesh Mix, packet" }).waitFor();
+    await search.fill("");
     await page
-      .getByRole("navigation", { name: "Notebook" })
-      .getByRole("link", { name: "Home", exact: true })
-      .click();
-    await heading(page, "Home").waitFor();
-    const homeMs = Math.round(performance.now() - homeStart);
+      .getByRole("link", { name: "MRP Based Products", exact: true })
+      .tap();
+    await heading(page, "MRP Based Products").waitFor();
+    const folder = page.getByRole("link", {
+      name: "Rakesh Masala",
+      exact: true,
+    });
+    await folder.waitFor();
+    assert.deepEqual(
+      await page.locator(".md-name-link strong").allTextContents(),
+      ["Masala Mix", "Rakesh Mix"],
+    );
+    await folder.tap();
+    await heading(page, "Rakesh Masala").waitFor();
+    assert.deepEqual(
+      await page.locator(".md-name-link strong").allTextContents(),
+      ["Rakesh Mix"],
+    );
     await page.goBack();
-    await heading(page, "Search results").waitFor();
+    await heading(page, "MRP Based Products").waitFor();
+    await page.getByRole("link", { name: "Masala Mix, dozen" }).tap();
+    await heading(page, "Masala Mix").waitFor();
     await page.goBack();
-    await heading(page, "Rashan").waitFor();
-    await page.goBack();
-    await heading(page, "Home").waitFor();
+    await heading(page, "MRP Based Products").waitFor();
     assert.equal(requests, 0);
+    page.off("request", count);
+
+    await search.fill("MASALA");
+    await heading(page, "Search results").waitFor();
+    const card = page.locator(".md-row").filter({ hasText: "Masala Mix" });
+    const mrp = card.getByRole("button", { name: /Edit MRP/ });
+    const editMrp = card.getByRole("textbox", {
+      name: "MRP for Masala Mix, dozen",
+    });
+    const amount = card.getByRole("textbox", {
+      name: "Purchase rate for Masala Mix, dozen",
+    });
+    const save = page.getByRole("button", {
+      name: "Save Changes (1)",
+      exact: true,
+    });
+    assert.match(await mrp.innerText(), /₹500/);
+    await mrp.tap();
+    await editMrp.fill("550");
+    await card.getByRole("button", { name: /₹440/ }).waitFor();
+    assert.equal(await modeButton.getAttribute("aria-pressed"), "true");
+    await noOverflow(page);
+    await context.setOffline(true);
+    await save.click();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Connect to the internet" })
+      .waitFor();
+    assert.equal(await editMrp.inputValue(), "550");
+    await context.setOffline(false);
+    fixture.failNextRateBatch();
+    await save.click();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Couldn’t confirm the save" })
+      .waitFor();
+    assert.equal(await editMrp.inputValue(), "550");
+    assert.equal((await purchaseHistory("Masala Mix")).length, 1);
+    await save.click();
+    await status(page, "Changes saved.");
+    await page
+      .locator('button[aria-label="Online mode"][aria-pressed="false"]')
+      .waitFor();
+    assert.equal(
+      Number((await purchaseHistory("Masala Mix")).at(-1).amount),
+      440,
+    );
+    await modeButton.click();
+    await card.getByRole("button", { name: /Edit rate for/ }).tap();
+    await amount.fill("385");
+    await save.click();
+    await status(page, "Changes saved.");
+    await page.waitForFunction(async () => {
+      const store = await import("/diary-store.mjs");
+      const saved = await store.savedDiary(2);
+      return saved?.entries.some(
+        (entry) =>
+          entry.display_name === "Masala Mix" &&
+          Number(entry.remembered_discount) === 30,
+      );
+    });
+    assert.equal(await modeButton.getAttribute("aria-pressed"), "true");
+    await mrp.tap();
+    await editMrp.fill("");
+    await save.click();
+    await status(page, "Changes saved.");
+    await mrp.filter({ hasText: "—" }).waitFor();
+    const dated = await purchaseHistory("Masala Mix");
+    assert.equal(dated.length, 3);
+    await card.getByRole("button", { name: /Edit rate for/ }).tap();
+    await amount.fill("");
+    await save.click();
+    await status(page, "Changes saved.");
+    await card.getByRole("button", { name: /Add rate for/ }).waitFor();
+    assert.deepEqual(await purchaseHistory("Masala Mix"), dated);
+    await modeButton.click();
+
+    await search.fill("");
+    await page.getByRole("link", { name: "Add Product", exact: true }).tap();
+    await heading(page, "Add Product").waitFor();
+    await page.getByText("MRP Based Products", { exact: true }).waitFor();
+    await page.getByLabel("Product Name").fill("Rakesh Fictional");
+    await page.getByRole("button", { name: "Save", exact: true }).tap();
+    await status(page, "Product added.");
+    const [entry] = (
+      await fixture.db.query(
+        "select unit_label,amount,remembered_mrp,remembered_discount from diary_catalogue where display_name=$1",
+        ["Rakesh Fictional"],
+      )
+    ).rows;
+    assert.deepEqual(entry, {
+      unit_label: null,
+      amount: null,
+      remembered_mrp: null,
+      remembered_discount: null,
+    });
+    assert.deepEqual(await purchaseHistory("Rakesh Fictional"), []);
+    await search.fill("rAk");
+    await page
+      .getByRole("link", { name: "Rakesh Fictional, unit unknown" })
+      .waitFor();
+    await noOverflow(page);
+    await search.fill("");
+    await page.getByRole("link", { name: "Add Product", exact: true }).tap();
+    await page.getByLabel("Product Name").fill("Rakesh Fictional");
+    await page.getByLabel("Purchase Rate", { exact: true }).fill("0");
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Save", exact: true }).tap();
+    assert.equal(
+      await page.getByLabel("Product Name").inputValue(),
+      "Rakesh Fictional",
+    );
+    assert.equal(
+      await page.getByLabel("Purchase Rate", { exact: true }).inputValue(),
+      "0",
+    );
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "Save", exact: true }).tap();
+    await status(page, "Product added.");
+    assert.equal(
+      Number((await purchaseHistory("Rakesh Fictional"))[0].amount),
+      0,
+    );
+
+    await page.getByRole("link", { name: "Settings", exact: true }).tap();
+    await page
+      .getByRole("link", { name: "Manage Categories", exact: true })
+      .tap();
+    const mainCategory = page.locator("details").filter({
+      has: page.locator("summary", {
+        hasText: /^(MRP Fixture|MRP Based Products)$/,
+      }),
+    });
+    await mainCategory.locator("summary").tap();
+    const categoryForm = mainCategory.locator("form").first();
+    for (const name of ["MRP Fixture", "MRP Based Products"]) {
+      await categoryForm.getByLabel("Main category name").fill(name);
+      assert.equal(await modeButton.getAttribute("aria-pressed"), "true");
+      await categoryForm
+        .getByRole("button", { name: "Save", exact: true })
+        .tap();
+      await page
+        .locator('button[aria-label="Online mode"][aria-pressed="false"]')
+        .waitFor();
+      assert.equal(
+        await categoryForm.getByLabel("Main category name").inputValue(),
+        name,
+      );
+    }
+
+    await context.setOffline(true);
+    await page.goto(base + "/mydiary/home");
+    await page.locator("#connectivity").waitFor();
+    await search.pressSequentially("Rakesh");
+    const duplicates = page.getByRole("link", {
+      name: "Rakesh Fictional, unit unknown",
+    });
+    await duplicates.first().waitFor();
+    assert.equal(await duplicates.count(), 2);
+    await noOverflow(page);
     console.log(
-      `PASS: 4× CPU throttle, no Home or list requests. Click-to-heading category ${categoryMs} ms, search ${searchMs} ms, Home ${homeMs} ms; Back restored each view.`,
+      "PASS: request-free search and navigation, folder rollup, MRP edits and cleared prices, save retry, optional creation and offline reopen at 320 px.",
     );
   } finally {
     await context.close();

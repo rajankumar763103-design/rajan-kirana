@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+import { useNotebookSync } from "./sync";
 import { useActionState, useState } from "react";
 import { removeFolders, removeProducts, saveCategory } from "../_lib/admin";
 
@@ -18,17 +20,50 @@ export function CategoryForm({
   order: number;
   label: string;
 }) {
+  const { beginEdit, complete } = useNotebookSync();
+  const [draftName, setDraftName] = useState(name ?? "");
+  const [draftOrder, setDraftOrder] = useState(String(order));
   const [state, action, pending] = useActionState(
-    saveCategory.bind(null, { root, id, revision }),
+    async (previous: { error?: string; saved?: boolean }, data: FormData) => {
+      try {
+        const result = await saveCategory(
+          { root, id, revision },
+          previous,
+          data,
+        );
+        if (result.saved) {
+          if (revision === null) {
+            setDraftName("");
+            setDraftOrder(String(order + 1));
+          }
+          await complete();
+        }
+        return result;
+      } catch (error) {
+        unstable_rethrow(error);
+        return {
+          error:
+            "Couldn’t confirm the save. Your changes are still here. Try again.",
+        };
+      }
+    },
     {},
   );
   return (
-    <form action={action} className="md-category-form">
+    <form
+      action={action}
+      className="md-category-form"
+      onChange={beginEdit}
+      onSubmit={(event) => {
+        if (!beginEdit()) event.preventDefault();
+      }}
+    >
       <label>
         {label}
         <input
           name="name"
-          defaultValue={name}
+          value={draftName}
+          onChange={(event) => setDraftName(event.target.value)}
           placeholder="Subcategory name"
           required
           maxLength={160}
@@ -38,7 +73,8 @@ export function CategoryForm({
         Order
         <input
           name="order"
-          defaultValue={order}
+          value={draftOrder}
+          onChange={(event) => setDraftOrder(event.target.value)}
           type="number"
           min={0}
           max={999999}
@@ -48,6 +84,11 @@ export function CategoryForm({
       <button className="md-outline" disabled={pending}>
         {revision === null ? "Add" : "Save"}
       </button>
+      {state.saved && !pending && (
+        <p className="md-notice" role="status">
+          Category saved.
+        </p>
+      )}
       {state.error && (
         <p className="md-error" role="alert">
           {state.error}

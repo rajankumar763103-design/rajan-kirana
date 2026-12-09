@@ -8,7 +8,9 @@ body:has(.mydiary)
   --md-muted: #526556;
   --md-paper: #f7f8f2;
   --md-border: #dce4d7;
-  --md-bottom-inset: calc(env(safe-area-inset-bottom) + var(--md-badge-space, 0px));
+  --md-bottom-inset: calc(
+    env(safe-area-inset-bottom) + var(--md-badge-space, 0px)
+  );
   min-height: 100dvh;
   background: var(--md-paper);
   color: #182c22;
@@ -73,22 +75,12 @@ body:has(.mydiary)
   text-decoration: none;
 }
 .md-search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 7px;
   padding-bottom: 13px;
 }
 .md-search input {
+  width: 100%;
   min-width: 0;
   background: #f5f7f2;
-}
-.md-search button {
-  padding-inline: 12px;
-  border: 1px solid #cedbcf;
-  border-radius: 9px;
-  background: #ecf4ec;
-  color: var(--md-green);
-  font-weight: 700;
 }
 .md-main {
   padding-block: 20px 36px;
@@ -162,12 +154,23 @@ body:has(.mydiary)
   margin-top: 6px;
 }
 .md-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
 }
-.md-chips a,
+.md-chips a {
+  min-height: 54px;
+  align-content: center;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  border: 1px solid var(--md-border);
+  border-radius: 10px;
+  background: #ecf4ec;
+  font-size: 0.96rem;
+  font-weight: 750;
+  text-decoration: none;
+}
 .md-assigned li {
   min-height: 40px;
   align-content: center;
@@ -337,16 +340,6 @@ body:has(.mydiary)
   font: inherit;
   font-size: 16px;
 }
-.md-optional {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--md-muted);
-}
-.md-label-line {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
 .md-form input:not([type="checkbox"]),
 .md-form select {
   font-weight: 500;
@@ -482,6 +475,12 @@ body:has(.mydiary)
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-height: 44px;
+  border: 1px solid var(--md-border);
+  border-radius: 9px;
+  padding: 0 9px;
+  background: #fff;
+  cursor: pointer;
   font-size: 0.85rem;
   font-weight: 690;
   color: var(--md-green);
@@ -640,19 +639,6 @@ body:has(.mydiary)
   border-radius: 9px;
   padding: 11px;
 }
-.md-local-suggestions {
-  grid-column: 1/-1;
-  background: #f5f7f2;
-  border: 1px solid var(--md-border);
-  border-radius: 9px;
-  padding: 4px;
-}
-.md-local-suggestions a {
-  display: block;
-  padding: 7px 8px;
-  min-height: 38px;
-  text-decoration: none;
-}
 
 .md-header-actions,
 .md-folder-choice {
@@ -692,6 +678,34 @@ body:has(.mydiary)
 .md-inline-rate output {
   font-size: 0.76rem;
   font-weight: 700;
+}
+.md-price-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 5px;
+  width: clamp(162px, 50vw, 212px);
+}
+.md-row-mrp .md-inline-rate,
+.md-detail-rate .md-inline-rate:has(.md-price-pair) {
+  max-width: none;
+}
+.md-price-pair > * {
+  min-width: 0;
+}
+.md-price-pair .md-rate {
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.76rem, 3.6vw, 1rem);
+}
+.md-price-pair .md-rate span,
+.md-edit-price span {
+  color: #41594a;
+  font-size: 0.65rem;
+  line-height: 1.1;
+}
+.mydiary .md-price-pair .md-rate:nth-child(2) {
+  background: #f8fbf4;
+  min-height: 49px;
 }
 .md-inline-rate label:not(.md-inline-legacy) {
   display: grid;

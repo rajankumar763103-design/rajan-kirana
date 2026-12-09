@@ -47,9 +47,13 @@ const modulePath = "/diary-store.mjs";
 const loadStore = () =>
   import(/* webpackIgnore: true */ modulePath) as Promise<Store>;
 const minute = 60_000;
+const connectMessage = "Connect to the internet to edit or sync.";
 const Sync = createContext({
-  online: true,
-  dirty: false,
+  online: false,
+  connected: true,
+  beginEdit: (): boolean => false,
+  toggle: () => {},
+  complete: async () => false,
   saved: null as Saved | null,
   searchIndex: [] as ReturnType<typeof indexNotebook<LocalEntry>>,
   result: "",
@@ -61,13 +65,13 @@ export const useNotebookSync = () => useContext(Sync);
 export function NotebookSync({
   scope,
   children,
-  preserveDrafts,
 }: {
-  preserveDrafts: boolean;
   scope: string;
   children: ReactNode;
 }) {
-  const [online, setOnline] = useState(true);
+  const [connected, setConnected] = useState(true);
+  const [mode, setMode] = useState<"offline" | "auto" | "manual">("offline");
+  const [connectionMessage, setConnectionMessage] = useState("");
   const [saved, setSaved] = useState<Saved | null>(null);
   const searchIndex = useMemo(
     () => (saved ? indexNotebook(saved.entries) : []),
@@ -89,7 +93,7 @@ export function NotebookSync({
   }, [scope]);
   const refresh = useCallback(
     async (force: boolean) => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) return "offline";
       setBusy(true);
       try {
         const outcome = await (
@@ -98,42 +102,79 @@ export function NotebookSync({
         setResult(outcome);
         if (outcome === "denied") window.location.replace("/sign-in");
         await read();
+        return outcome;
       } catch {
         setResult("failed");
+        return "failed";
       } finally {
         setBusy(false);
       }
     },
     [read],
   );
-  const onOffline = useEffectEvent(() => {
-    if (!preserveDrafts && navigator.serviceWorker?.controller)
-      window.location.reload();
+  function beginEdit() {
+    if (!navigator.onLine) {
+      setConnectionMessage(connectMessage);
+      return false;
+    }
+    setConnectionMessage("");
+    setMode((previous) => (previous === "manual" ? previous : "auto"));
+    return true;
+  }
+
+  const complete = useCallback(async () => {
+    if ((await refresh(true)) !== "saved") return false;
+    setMode((previous) => (previous === "auto" ? "offline" : previous));
+    return true;
+  }, [refresh]);
+
+  const maySync = useEffectEvent((record = saved) => {
+    if (
+      mode === "manual" ||
+      (!record &&
+        mode === "offline" &&
+        result !== "hosting-login" &&
+        result !== "denied")
+    )
+      void refresh(false);
   });
 
   useEffect(() => {
-    if (notice) void refresh(true);
-  }, [notice, refresh]);
+    if (notice) void complete();
+  }, [notice, complete]);
+
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(
+      () => {
+        setSaved((current) => (current === saved ? null : current));
+      },
+      Math.max(0, saved.validUntil - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [saved]);
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
     const connectivity = () => {
-      setOnline(navigator.onLine);
-      if (navigator.onLine) void refresh(false);
-      else onOffline();
+      setConnected(navigator.onLine);
+      if (navigator.onLine) {
+        setConnectionMessage("");
+        maySync();
+      }
     };
     window.addEventListener("online", connectivity);
     window.addEventListener("offline", connectivity);
-    setOnline(navigator.onLine);
+    setConnected(navigator.onLine);
     const watch = window.setInterval(() => void read().catch(() => {}), minute);
-    const poll = window.setInterval(() => void refresh(false), 5 * minute);
+    const poll = window.setInterval(() => maySync(), 5 * minute);
     const visibility = () => {
       if (!document.hidden)
         void read()
           .then((record) => {
             if (!record || Date.now() - record.savedAt > 5 * minute)
-              return refresh(false);
+              maySync(record);
           })
           .catch(() => {});
     };
@@ -166,8 +207,7 @@ export function NotebookSync({
           })().catch(() => {});
         });
         if (cancelled) return unsubscribe();
-        if (!record || Date.now() - record.savedAt > 5 * minute)
-          void refresh(false);
+        if (justSignedIn || !record) maySync(record);
       } catch {
         if (!cancelled) setResult("failed");
       }
@@ -186,45 +226,70 @@ export function NotebookSync({
   return (
     <Sync.Provider
       value={{
-        online,
-        dirty: preserveDrafts,
+        online: connected && mode !== "offline",
+        connected,
+        beginEdit,
+        toggle() {
+          if (!navigator.onLine) {
+            setConnectionMessage(connectMessage);
+            return;
+          }
+          setConnectionMessage("");
+          if (mode !== "offline") setMode("offline");
+          else {
+            setMode("manual");
+            void refresh(false);
+          }
+        },
+        complete,
         saved,
         searchIndex,
         result,
         busy,
-        run: () => void refresh(true),
+        run() {
+          if (beginEdit()) void complete();
+        },
       }}
     >
-      {online && !blocked ? (
-        children
-      ) : (
+      {blocked ? (
         <main className="md-width md-main">
           <p className="md-sync-warning">
-            {blocked
-              ? "The shop session changed. Sign in again to open myDiary."
-              : preserveDrafts
-                ? "Reconnect to save your pending rate changes."
-                : "Offline. Open myDiary again to view the saved catalogue if it is available."}
+            The shop session changed. Sign in again to open myDiary.
           </p>
         </main>
+      ) : (
+        <>
+          {connectionMessage && (
+            <p className="md-width md-sync-warning" role="status">
+              {connectionMessage}
+            </p>
+          )}
+          {children}
+        </>
       )}
     </Sync.Provider>
   );
 }
 
 export function OnlineIndicator() {
-  const { online } = useContext(Sync);
+  const { online, toggle } = useContext(Sync);
   return (
-    <span className={"md-indicator" + (online ? "" : " md-offline")}>
+    <button
+      type="button"
+      className={"md-indicator" + (online ? "" : " md-offline")}
+      onClick={toggle}
+      aria-pressed={online}
+      aria-label="Online mode"
+    >
       <i aria-hidden="true" />
       {online ? "Online" : "Offline"}
-    </span>
+    </button>
   );
 }
 
 export function SnapshotWarning() {
-  const { online, saved, result, busy } = useContext(Sync);
-  if (online && result === "hosting-login")
+  const { connected, saved, result, busy } = useContext(Sync);
+  if (connected && result === "hosting-login")
     return (
       <p className="md-sync-warning">
         Netlify access expired. Open staging in Chrome and sign in again to
@@ -232,10 +297,8 @@ export function SnapshotWarning() {
       </p>
     );
   if (
-    online &&
-    (busy ||
-      (result !== "failed" &&
-        (!saved || Date.now() - saved.savedAt < 15 * minute)))
+    busy ||
+    (saved && result !== "failed" && Date.now() - saved.savedAt < 15 * minute)
   )
     return null;
   return (
@@ -248,7 +311,7 @@ export function SnapshotWarning() {
 }
 
 export function SyncDetails() {
-  const { online, saved, busy, run, result } = useContext(Sync);
+  const { connected, saved, busy, run, result } = useContext(Sync);
   const last = saved
     ? new Intl.DateTimeFormat("en-IN", {
         dateStyle: "medium",
@@ -271,7 +334,11 @@ export function SyncDetails() {
                 : "Offline data unavailable"}
       </p>
       <p className="md-muted">Last successful sync {last ?? "—"}</p>
-      <button className="md-outline" disabled={busy || !online} onClick={run}>
+      <button
+        className="md-outline"
+        disabled={busy || !connected}
+        onClick={run}
+      >
         Sync Now
       </button>
     </section>

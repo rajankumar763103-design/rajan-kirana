@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary live search and price cards 2026-12-09
+
+- Added local live search, offline-first browsing with an Online toggle, and parent category lists that include subcategory products once. Add Product uses the current folder or defaults to the first main category.
+- Added separate inline purchase rate and MRP boxes. Saving a blank price keeps prior purchase history. The migration supports products and purchases with an unknown unit.
+- Passed the local production build, lint, type checking, 17 focused unit tests and the 320 px browser regression against fictional data. The production migration and deployment await approval.
+
 ## Post-launch ecosystem audit 2026-12-07
 
 - Verified that the production Netlify site uses only the production Supabase project. Its current and previous myDiary deployments are ready on the same site. The private staging site uses the separate fictional project with 2,000 catalogue entries, five test accounts and an isolated restore database. Permanent removal of the two staging resources awaits owner approval.

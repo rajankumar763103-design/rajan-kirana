@@ -27,23 +27,29 @@
                 height="48"
             /></a>
             <div class="md-header-actions">
-              <span class="md-indicator md-offline" id="connectivity"
-                ><i aria-hidden="true"></i>Offline</span
+              <button
+                type="button"
+                class="md-indicator md-offline"
+                id="connectivity"
+                aria-label="Online mode"
+                aria-pressed="false"
               >
+                <i aria-hidden="true"></i>Offline
+              </button>
               <a href="/mydiary/new" class="md-plus" aria-label="Add Product"
                 >+</a
               >
             </div>
           </div>
-          <form class="md-search" role="search">
+          <div class="md-search" role="search">
             <input
               aria-label="Search all products"
               type="search"
               name="q"
               maxlength="120"
               placeholder="Search all products"
-            /><button>Search</button>
-          </form>
+            />
+          </div>
         </div>
       </header>
       <main class="md-width md-main" id="main"></main>

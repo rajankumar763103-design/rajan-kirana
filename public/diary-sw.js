@@ -1,5 +1,5 @@
 /* Update this version whenever an offline app asset changes. */
-const cacheKey = "rajan-diary-shell-9.9";
+const cacheKey = "rajan-diary-shell-9.10";
 const files = [
   "/diary.html",
   "/diary.css",

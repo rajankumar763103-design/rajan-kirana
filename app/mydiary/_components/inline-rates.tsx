@@ -11,7 +11,13 @@ import {
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { saveRates, type RateDraft } from "../_lib/actions";
-import { entryName, estimate, priceLabel, type Entry } from "../_lib/model";
+import {
+  discountFor,
+  entryName,
+  estimatedInput,
+  priceLabel,
+  type Entry,
+} from "../_lib/model";
 import { NotebookSync, useNotebookSync } from "./sync";
 
 const Rates = createContext<{
@@ -72,9 +78,7 @@ export function NotebookRates({
         epoch,
       }}
     >
-      <NotebookSync scope={scope} preserveDrafts={dirty}>
-        {children}
-      </NotebookSync>
+      <NotebookSync scope={scope}>{children}</NotebookSync>
     </Rates.Provider>
   );
 }
@@ -86,7 +90,11 @@ export function RateChanges() {
   const [feedback, setFeedback] = useState("");
   const count = Object.keys(drafts).length;
   async function submit() {
-    if (busy || !navigator.onLine) return;
+    if (busy) return;
+    if (!sync.beginEdit()) {
+      setFeedback("Connect to the internet before saving.");
+      return;
+    }
     setFeedback("");
     setBusy(true);
     try {
@@ -96,7 +104,10 @@ export function RateChanges() {
         clear();
         setFeedback("Changes saved.");
         router.refresh();
-        sync.run();
+        if (!(await sync.complete()))
+          setFeedback(
+            "Changes saved. Sync Data in Settings to refresh the offline copy.",
+          );
       }
     } catch {
       setFeedback(
@@ -147,135 +158,180 @@ export function InlineRate({ entry }: { entry: Entry }) {
   return <RateEditor key={epoch + "/" + entry.revision} entry={entry} />;
 }
 
+function sameNumber(value: string, initial: string) {
+  const text = value.trim();
+  return (
+    text === initial ||
+    (Boolean(initial) &&
+      /^\d+(?:\.\d*)?$|^\.\d+$/.test(text) &&
+      Number(text) === Number(initial))
+  );
+}
+
 function RateEditor({ entry }: { entry: Entry }) {
   const { drafts, update, busy } = useContext(Rates);
-  const [open, setOpen] = useState(false);
+  const sync = useNotebookSync();
+  const [open, setOpen] = useState<"amount" | "mrp" | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const name = entryName(entry);
   const unit = entry.unit_label ?? "unit unknown";
   const label = priceLabel(entry.amount);
   const initialAmount =
     entry.amount === null ? "" : label.replace(/[₹,\s]/g, "");
-  const initialMrp = String(entry.remembered_mrp ?? "");
-  const mode = entry.mrp_enabled ? "discount" : "direct";
-  const [activeMode, setActiveMode] = useState<RateDraft["mode"]>(mode);
+  const initialMrp = entry.mrp_enabled
+    ? String(entry.remembered_mrp ?? "")
+    : "";
+  const initialDiscount = entry.mrp_enabled
+    ? String(entry.remembered_discount ?? "")
+    : "";
   const draft = drafts[entry.id];
   const values = draft ?? {
-    mode: activeMode,
+    mode: entry.mrp_enabled ? ("direct-prices" as const) : ("direct" as const),
     amount: initialAmount,
     mrp: initialMrp,
-    discount: "",
+    discount: initialDiscount,
     newer: false,
   };
-  function change(next: Partial<typeof values>) {
-    const changed = { ...values, ...next };
-    const amountChanged = changed.amount.trim() !== initialAmount;
+
+  function change(next: typeof values) {
     const dirty =
-      changed.newer ||
-      changed.mrp !== initialMrp ||
-      (changed.mode === "discount" ? changed.discount !== "" : amountChanged);
+      !sameNumber(next.amount, initialAmount) ||
+      !sameNumber(next.mrp, initialMrp) ||
+      !sameNumber(next.discount, initialDiscount);
     update(
       entry.id,
       dirty
         ? {
-            ...changed,
+            ...next,
             id: entry.id,
             revision: draft?.revision ?? entry.revision,
-            mrpEnabled: entry.mrp_enabled,
             request: crypto.randomUUID(),
           }
         : undefined,
     );
   }
-  if (!open && !draft)
+
+  function changePrice(field: "amount" | "mrp", value: string) {
+    if (!entry.mrp_enabled) {
+      change({ ...values, amount: value });
+      return;
+    }
+    if (field === "amount") {
+      change({
+        ...values,
+        mode: value.trim() ? "direct-prices" : "clear",
+        amount: value,
+        discount:
+          value.trim() && values.mrp.trim() && !sameNumber(value, values.amount)
+            ? discountFor(values.mrp, value)
+            : values.discount,
+      });
+      return;
+    }
+
+    const rate = estimatedInput(value, values.discount);
+    const mrpChanged = !sameNumber(value, initialMrp);
+    if (rate !== null && mrpChanged) {
+      change({ ...values, mode: "discount", mrp: value, amount: rate });
+    } else {
+      const amount = values.mode === "discount" ? initialAmount : values.amount;
+      change({
+        ...values,
+        mode: sameNumber(amount, initialAmount)
+          ? "prices"
+          : amount.trim()
+            ? "direct-prices"
+            : "clear",
+        mrp: value,
+        amount,
+      });
+    }
+  }
+
+  function editBox(field: "amount" | "mrp") {
+    const mrp = field === "mrp";
+    const fieldName = mrp ? "MRP" : "Purchase rate";
+    const value = values[field];
+    const aria = fieldName + " for " + name + ", " + unit;
+    if (open === field)
+      return (
+        <label className="md-edit-price">
+          {entry.mrp_enabled && <span>{fieldName}</span>}
+          <input
+            ref={input}
+            aria-label={aria}
+            inputMode="decimal"
+            maxLength={14}
+            value={value}
+            onChange={(event) => changePrice(field, event.target.value)}
+          />
+        </label>
+      );
+
+    // Invalid input remains visible for correction rather than being formatted as money.
+    const displayed = value.trim()
+      ? /^\d*\.?\d+$/.test(value.trim())
+        ? priceLabel(value.trim())
+        : value
+      : entry.mrp_enabled
+        ? "—"
+        : "Add Rate";
     return (
       <button
         type="button"
         className="md-rate"
         aria-label={
-          (entry.amount === null ? "Add rate for " : "Edit rate for ") +
-          name +
-          ", " +
-          unit +
-          (entry.amount === null ? "" : ", " + label)
+          mrp
+            ? "Edit " + aria + ", " + displayed
+            : (value.trim() ? "Edit rate for " : "Add rate for ") +
+              name +
+              ", " +
+              unit +
+              (value.trim() ? ", " + displayed : "")
         }
         onClick={() => {
-          flushSync(() => setOpen(true));
+          if (entry.mrp_enabled && entry.remembered_discount === undefined) {
+            sync.run();
+            return;
+          }
+          sync.beginEdit();
+          flushSync(() => setOpen(field));
           input.current?.focus();
           input.current?.select();
         }}
       >
-        {label}
+        {entry.mrp_enabled && <span>{fieldName}</span>}
+        <strong>{displayed}</strong>
       </button>
     );
-  if (!entry.unit_label) return <small>Set the unit in Product Details.</small>;
-  const discount = values.mode === "discount";
+  }
+
   return (
     <fieldset className="md-inline-rate" disabled={busy}>
-      {entry.mrp_enabled && (!initialMrp || discount) && (
-        <label>
-          MRP
-          <input
-            ref={!initialMrp && discount ? input : undefined}
-            inputMode="decimal"
-            maxLength={14}
-            value={values.mrp}
-            onChange={(event) => change({ mrp: event.target.value })}
-          />
-        </label>
+      {entry.mrp_enabled ? (
+        <div className="md-price-pair">
+          {editBox("amount")}
+          {editBox("mrp")}
+        </div>
+      ) : (
+        editBox("amount")
       )}
-      <label>
-        {discount ? "Discount (%)" : "Purchase rate"}
-        <input
-          ref={initialMrp || !discount ? input : undefined}
-          inputMode="decimal"
-          maxLength={discount ? 8 : 14}
-          aria-label={
-            (discount ? "Discount for " : "Purchase rate for ") +
-            name +
-            ", " +
-            unit
-          }
-          value={discount ? values.discount : values.amount}
-          onChange={(event) =>
-            change(
-              discount
-                ? { discount: event.target.value }
-                : { amount: event.target.value },
-            )
-          }
-        />
-      </label>
-      {discount && (
-        <output>Rate {estimate(values.mrp, values.discount) ?? "—"}</output>
-      )}
-      {entry.mrp_enabled && (
-        <button
-          type="button"
-          className="md-inline-method"
-          onClick={() => {
-            const next = discount ? "direct" : "discount";
-            flushSync(() => {
-              setActiveMode(next);
-              change({ mode: next });
-            });
-            input.current?.focus();
-            input.current?.select();
-          }}
-        >
-          {discount ? "Direct rate" : "Use discount"}
-        </button>
-      )}
-      {entry.amount !== null && !entry.purchase_date && (
-        <label className="md-inline-legacy">
-          <input
-            type="checkbox"
-            checked={values.newer}
-            onChange={(event) => change({ newer: event.target.checked })}
-          />
-          Newer than undated rate
-        </label>
-      )}
+      {draft &&
+        entry.amount !== null &&
+        !entry.purchase_date &&
+        draft.amount.trim() &&
+        draft.mode !== "prices" && (
+          <label className="md-inline-legacy">
+            <input
+              type="checkbox"
+              checked={values.newer}
+              onChange={(event) =>
+                change({ ...values, newer: event.target.checked })
+              }
+            />
+            Newer than undated rate
+          </label>
+        )}
     </fieldset>
   );
 }

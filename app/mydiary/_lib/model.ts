@@ -7,6 +7,7 @@ export type Entry = {
   purchase_date: string | null;
   mrp_enabled: boolean;
   remembered_mrp: string | number | null;
+  remembered_discount?: string | number | null;
   legacy_rate_at: string | null;
   needs_rate_review: boolean;
 };
@@ -37,6 +38,13 @@ export type History = {
 
 export const notebook = "/mydiary";
 export const pageSize = 40;
+export const productNotices: Record<string, string> = {
+  added: "Product added.",
+  updated: "Product updated.",
+  rate: "Purchase saved.",
+  corrected: "Correction saved.",
+  removed: "Product removed from the active list.",
+};
 export const validId = (s: string) =>
   /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
 export const placeKey = ({ root, folder }: Location) =>
@@ -97,12 +105,16 @@ export const shopToday = () =>
     day: "2-digit",
   }).format(new Date());
 
+const purchaseDate = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeZone: "Asia/Kolkata",
+});
+
 export function dateLabel(value: string | null, hasRate = true) {
-  if (!value) return hasRate ? "Date unknown" : "No purchase yet";
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(value.length === 10 ? value + "T12:00:00Z" : value));
+  if (!value) return hasRate ? "Date unknown" : "No current rate";
+  return purchaseDate.format(
+    new Date(value.length === 10 ? value + "T12:00:00Z" : value),
+  );
 }
 
 export function decimal(value: string, places: number, limit: number) {
@@ -120,25 +132,48 @@ function scaled(value: string, places: number) {
   return BigInt((whole || "0") + fraction.padEnd(places, "0").slice(0, places));
 }
 
-export function estimate(mrp: string, discount: string) {
+function discountedCents(mrp: string, discount: string) {
   const money = decimal(mrp, 2, 9999999999.99);
   const percent = decimal(discount, 4, 100);
   if (money === null || percent === null) return null;
-  const fullPercentage = BigInt(1000000);
-  return formatCents(
-    (scaled(money, 2) * (fullPercentage - scaled(percent, 4)) +
-      BigInt(500000)) /
-      fullPercentage,
+  return (
+    (scaled(money, 2) * (BigInt(1_000_000) - scaled(percent, 4)) +
+      BigInt(500_000)) /
+    BigInt(1_000_000)
   );
 }
 
+export function estimate(mrp: string, discount: string) {
+  const cents = discountedCents(mrp, discount);
+  return cents === null ? null : formatCents(cents);
+}
+
+export function estimatedInput(mrp: string, discount: string) {
+  const cents = discountedCents(mrp, discount);
+  return cents === null ? null : (Number(cents) / 100).toFixed(2);
+}
+
+export function discountFor(mrp: string, amount: string) {
+  const price = decimal(mrp, 2, 9999999999.99);
+  const rate = decimal(amount, 2, 9999999999.99);
+  if (price === null || rate === null) return "";
+  const base = scaled(price, 2);
+  const paid = scaled(rate, 2);
+  if (!base || paid > base) return "";
+  const percentage =
+    ((base - paid) * BigInt(1_000_000) + base / BigInt(2)) / base;
+  return (Number(percentage) / 10_000).toFixed(4);
+}
+
+const rupees = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
 function formatCents(cents: bigint) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(Number(cents) / 100);
+  return rupees.format(Number(cents) / 100);
 }
 
 export function priceLabel(amount: Entry["amount"]) {

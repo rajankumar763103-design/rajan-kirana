@@ -35,13 +35,12 @@ function placements(data: FormData) {
   return parsed.length <= 20 && parsed.every((p) => p !== null) ? parsed : null;
 }
 
-function purchase(data: FormData, mrp: boolean, optional: boolean) {
+function purchase(data: FormData, mrp: boolean) {
   const mode = mrp && field(data, "mode") !== "direct" ? "discount" : "direct";
   const rateText = mode === "direct" ? field(data, "amount").trim() : "";
   const mrpText = mrp ? field(data, "mrp").trim() : "";
   const discountText =
     mode === "discount" ? field(data, "discount").trim() : "";
-  if (optional && !rateText && !mrpText && !discountText) return {};
   const rate = mode === "direct" ? decimal(rateText, 2, 9999999999.99) : null;
   const price = mrpText ? decimal(mrpText, 2, 9999999999.99) : null;
   const discount = mode === "discount" ? decimal(discountText, 4, 100) : null;
@@ -56,6 +55,33 @@ function purchase(data: FormData, mrp: boolean, optional: boolean) {
     direct_price: rate,
     entered_mrp: price,
     entered_discount: discount,
+  };
+}
+
+type RateMode = "direct" | "discount" | "direct-prices" | "prices" | "clear";
+
+function cardPrices(
+  mode: RateMode,
+  amount: string,
+  mrp: string,
+  discount: string,
+) {
+  const rate = amount.trim() ? decimal(amount, 2, 9999999999.99) : null;
+  const price = mrp.trim() ? decimal(mrp, 2, 9999999999.99) : null;
+  const percent = discount.trim() ? decimal(discount, 4, 100) : null;
+  const direct = mode === "direct" || mode === "direct-prices";
+  if (
+    (direct && rate === null) ||
+    (mrp.trim() && price === null) ||
+    (discount.trim() && percent === null) ||
+    (mode === "discount" && (price === null || percent === null))
+  )
+    return null;
+  return {
+    rate_mode: mode,
+    direct_price: direct ? rate : null,
+    entered_mrp: price,
+    entered_discount: percent,
   };
 }
 
@@ -119,28 +145,38 @@ export async function saveProduct(
   const name = field(data, "name");
   const unit = field(data, "unit");
   const locations = placements(data);
-  if (
-    !name.trim() ||
-    name.length > 250 ||
-    !unit.trim() ||
-    unit.length > 120 ||
-    !locations
-  ) {
-    return { error: "Enter a product name and unit, and choose a category." };
+  if (!name.trim() || name.length > 250 || unit.length > 120 || !locations) {
+    return { error: "Enter a product name and choose a category." };
   }
   const args = {
     entry: target.id,
     name,
-    unit,
+    unit: unit.trim() ? unit : null,
     locations,
     confirm_rakesh: data.has("confirmRakesh"),
   };
   if (target.revision === null) {
-    const price = purchase(
-      data,
-      locations.some((p) => p.root === "mrp"),
-      true,
-    );
+    const special = locations.some((p) => p.root === "mrp");
+    const amount = field(data, "amount").trim();
+    const mrp = special ? field(data, "mrp").trim() : "";
+    const discount = special ? field(data, "discount").trim() : "";
+    const useDiscount =
+      special && field(data, "mode") === "discount" && mrp && discount;
+    const price =
+      amount || mrp || discount
+        ? cardPrices(
+            useDiscount
+              ? "discount"
+              : amount
+                ? special
+                  ? "direct-prices"
+                  : "direct"
+                : "prices",
+            amount,
+            mrp,
+            discount,
+          )
+        : {};
     if (!price) return { error: "Check the purchase rate, MRP and discount." };
     const { error } = await db.rpc("diary_add_product", { ...args, ...price });
     return error ? failure(error) : saved(target.from, "added");
@@ -159,7 +195,7 @@ export async function savePurchase(
 ): Promise<ActionState> {
   const { db } = await notebookMember();
   if (!validId(target.id)) notFound();
-  const price = purchase(data, target.mrp, false);
+  const price = purchase(data, target.mrp);
   if (!price) return { error: "Check the purchase rate, MRP and discount." };
   // Daily purchases use the database's shop date at save time.
   const date = target.correction ? field(data, "date") : "";
@@ -210,8 +246,7 @@ export type RateDraft = {
   id: string;
   revision: number;
   request: string;
-  mrpEnabled: boolean;
-  mode: "direct" | "discount";
+  mode: RateMode;
   amount: string;
   mrp: string;
   discount: string;
@@ -230,12 +265,12 @@ export async function saveRates(drafts: RateDraft[]): Promise<ActionState> {
       !Number.isSafeInteger(draft.revision)
     )
       return { error: "Reload the catalogue before saving again." };
-    const fields = new FormData();
-    fields.set("mode", draft.mode);
-    fields.set("amount", draft.amount);
-    fields.set("mrp", draft.mrp);
-    fields.set("discount", draft.discount);
-    const price = purchase(fields, draft.mrpEnabled, false);
+    const price = cardPrices(
+      draft.mode,
+      draft.amount,
+      draft.mrp,
+      draft.discount,
+    );
     if (!price)
       return {
         error:

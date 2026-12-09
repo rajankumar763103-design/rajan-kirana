@@ -6,12 +6,13 @@ import {
   onDiaryChange,
   diaryBlock,
 } from "./diary-store.mjs";
-import { findNotebook, indexNotebook } from "./mydiary-data.mjs";
+import { browseNotebook, indexNotebook } from "./mydiary-data.mjs";
 
 const base = "/mydiary";
 const main = document.querySelector("main");
 const search = document.querySelector("input");
-const searchForm = document.querySelector("form");
+const indicator = document.querySelector("#connectivity");
+const add = document.querySelector(".md-plus");
 const icons = {
   rashan: "🍚",
   general: "🛍️",
@@ -35,6 +36,8 @@ let snapshot,
   indexDate,
   expiry,
   refreshStatus = "",
+  manual = false,
+  connectionMessage = "",
   limit = 40,
   scheduled;
 
@@ -57,32 +60,56 @@ function cart(entry) {
     (hash, char) => (hash * 31 + char.codePointAt(0)) % 5,
     0,
   );
-  const row = node("li", null, "md-row md-tone-" + tone);
+  const row = node(
+    "li",
+    null,
+    "md-row md-tone-" + tone + (entry.mrp_enabled ? " md-row-mrp" : ""),
+  );
   const info = link("", base + "/" + entry.id, "md-name-link");
   const unit = node("small", entry.unit_label ?? "Unit unknown");
-  if (entry.mrp_enabled) unit.append(node("span", " · MRP based", "md-mrp"));
   const identity = name + ", " + (entry.unit_label ?? "unit unknown");
   info.setAttribute("aria-label", identity);
   info.append(node("strong", name), unit);
   const side = node("div", null, "md-rate-side");
   const hasRate = entry.amount !== null;
-  const rate = hasRate ? formatMoney.format(entry.amount) : "Add Rate";
-  const rateLink = link(rate, base + "/" + entry.id + "/rate", "md-rate");
-  rateLink.setAttribute(
-    "aria-label",
-    (hasRate ? "Edit rate for " : "Add rate for ") +
-      identity +
-      (hasRate ? ", " + rate : ""),
-  );
+  function rateBox(field, amount) {
+    const rate =
+      amount != null
+        ? formatMoney.format(amount)
+        : entry.mrp_enabled
+          ? "—"
+          : "Add Rate";
+    const button = node("button", null, "md-rate");
+    button.type = "button";
+    button.setAttribute(
+      "aria-label",
+      (entry.mrp_enabled
+        ? "Edit " + field.toLowerCase() + " for "
+        : hasRate
+          ? "Edit rate for "
+          : "Add rate for ") +
+        identity +
+        ", " +
+        rate,
+    );
+    if (entry.mrp_enabled) button.append(node("span", field));
+    button.append(node("strong", rate));
+    button.onclick = () => void connectToEdit();
+    return button;
+  }
+  const rate = rateBox("Purchase rate", entry.amount);
+  const boxes = entry.mrp_enabled ? node("div", null, "md-price-pair") : rate;
+  if (entry.mrp_enabled)
+    boxes.append(rate, rateBox("MRP", entry.remembered_mrp));
   side.append(
-    rateLink,
+    boxes,
     node(
       "small",
       entry.purchase_date
         ? formatDate.format(new Date(entry.purchase_date + "T12:00:00Z"))
         : hasRate
           ? "Date unknown"
-          : "No purchase yet",
+          : "No current rate",
     ),
   );
   row.append(info, side);
@@ -92,12 +119,23 @@ function cart(entry) {
 function display() {
   const url = new URL(location.href);
   const offline = !navigator.onLine;
-  const indicator = document.querySelector("#connectivity");
-  indicator.classList.toggle("md-offline", offline);
+  const online = manual && !offline;
+  indicator.classList.toggle("md-offline", !online);
+  indicator.setAttribute("aria-pressed", String(online));
+  const dot = node("i");
+  dot.setAttribute("aria-hidden", "true");
   indicator.replaceChildren(
-    node("i"),
-    document.createTextNode(offline ? "Offline" : "Online"),
+    dot,
+    document.createTextNode(online ? "Online" : "Offline"),
   );
+  const place = url.searchParams.get("place");
+  add.href =
+    base +
+    "/new" +
+    (place
+      ? "?" +
+        new window.URLSearchParams({ place, from: url.pathname + url.search })
+      : "");
   const path = url.pathname;
   const query = search.value.trim();
   const settings = !query && path === base + "/settings";
@@ -114,6 +152,12 @@ function display() {
       "md-sync-warning",
     ),
   );
+
+  if (connectionMessage) {
+    const message = node("p", connectionMessage, "md-sync-warning");
+    message.setAttribute("role", "status");
+    main.append(message);
+  }
 
   if (settings) {
     main.append(node("h1", "Settings"), node("h2", "Sync Data"));
@@ -203,28 +247,34 @@ function display() {
   );
   const product =
     !query && snapshot.entries.find((entry) => path === base + "/" + entry.id);
-  let matches = snapshot.entries;
-  let title = "All Products";
-  if (query) {
-    title = "Search results";
-    matches = findNotebook(index, query);
-  } else if (product) {
-    title = product.display_name ?? "Product";
-    matches = [product];
-  } else if (root) {
-    title = folderId ? (folder?.name ?? "Subcategory unavailable") : root.name;
-    const ids = new Set(
-      snapshot.locations
-        .filter(
-          (location) =>
-            location.root_key === rootKey &&
-            location.folder_id === (folderId || null),
-        )
-        .map((location) => location.entry_id),
-    );
-    matches = matches.filter((entry) => ids.has(entry.id));
-  }
+  const target =
+    !query && root ? { root: rootKey, folder: folderId || null } : null;
+  const { entries, more: hasMore } = browseNotebook(
+    snapshot,
+    index,
+    query,
+    target,
+    1,
+    limit,
+  );
+  const matches = product ? [product] : entries;
+  const title = query
+    ? "Search results"
+    : product
+      ? (product.display_name ?? "Product")
+      : folderId
+        ? (folder?.name ?? "Subcategory unavailable")
+        : (root?.name ?? "All Products");
   main.append(node("h1", title));
+  if (!root && !product && !query) {
+    const categories = node("nav", null, "md-chips");
+    categories.setAttribute("aria-label", "Main categories");
+    for (const category of snapshot.roots)
+      categories.append(
+        link(category.name, base + "?place=" + category.root_key),
+      );
+    main.append(categories);
+  }
   if (root && !folderId && !query) {
     const folders = node("nav", null, "md-chips md-folders");
     for (const child of snapshot.folders.filter(
@@ -237,7 +287,7 @@ function display() {
   }
   const rows = node("ul", null, "md-list");
   rows.setAttribute("aria-label", "Products");
-  rows.append(...matches.slice(0, limit).map(cart));
+  rows.append(...matches.map(cart));
   main.append(rows);
   if (!matches.length)
     main.append(
@@ -249,7 +299,7 @@ function display() {
         "md-empty",
       ),
     );
-  if (matches.length > limit) {
+  if (!product && hasMore) {
     const more = node("button", "Show more", "md-outline");
     more.onclick = () => {
       limit += 40;
@@ -311,11 +361,64 @@ search.addEventListener("input", () => {
   cancelAnimationFrame(scheduled);
   scheduled = requestAnimationFrame(localSearch);
 });
-searchForm.addEventListener("submit", (event) => {
-  event.preventDefault();
+function connectToEdit() {
+  connectionMessage = navigator.onLine
+    ? "Reopen myDiary to edit and save."
+    : "Connect to the internet to edit or sync.";
+  display();
+}
+
+indicator.onclick = () => {
+  if (!navigator.onLine) {
+    void connectToEdit();
+    return;
+  }
+  connectionMessage = "";
+  manual = !manual;
+  if (manual) void syncNow();
+  else display();
+};
+
+document.addEventListener("click", (event) => {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey
+  )
+    return;
+  const anchor = event.target.closest("a[href]");
+  if (!anchor) return;
+  const url = new URL(anchor.href);
+  if (url.origin !== location.origin || !url.pathname.startsWith(base)) return;
+  if (anchor === add) {
+    if (!navigator.onLine) {
+      event.preventDefault();
+      void connectToEdit();
+    }
+    return;
+  }
+  if (url.pathname === base || url.pathname.startsWith(base + "/")) {
+    event.preventDefault();
+    window.history.pushState(null, "", url);
+    connectionMessage = "";
+    search.value = url.searchParams.get("q") ?? "";
+    localSearch();
+    window.scrollTo(0, 0);
+  }
+});
+window.addEventListener("popstate", () => {
+  search.value = new URL(location.href).searchParams.get("q") ?? "";
   localSearch();
 });
-window.addEventListener("online", () => void syncNow());
+window.addEventListener("online", async () => {
+  if ((await diaryBlock().catch(() => null)) === "logout")
+    await sendLogout().catch(() => {});
+  connectionMessage = "";
+  await load();
+});
 window.addEventListener("offline", () => void load());
 window.addEventListener("pageshow", () => void load());
 document.addEventListener("visibilitychange", () => {

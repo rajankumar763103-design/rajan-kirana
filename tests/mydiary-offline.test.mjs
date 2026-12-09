@@ -79,17 +79,32 @@ test("searches names, aliases and units once per entry and compares timestamps b
   );
 });
 
+test("ranks case-insensitive name prefixes before other name matches and aliases", () => {
+  const [entry] = fixture().entries;
+  const matching = [
+    { ...entry, display_name: "A Chini", aliases: [] },
+    { ...entry, display_name: "B Sugar", aliases: ["chini"] },
+    { ...entry, display_name: "Chini Fine", aliases: [] },
+  ];
+  const index = indexNotebook(matching);
+  assert.deepEqual(findNotebook(index, "cHiNi"), [
+    matching[2],
+    matching[0],
+    matching[1],
+  ]);
+  assert.deepEqual(findNotebook(index, "chini", 1, 1), [matching[0]]);
+});
+
 test("local pages preserve snapshot order, category placement and the next-page signal", () => {
   const data = fixture();
   const [first] = data.entries;
   const second = { ...first, id: id(9) };
   const third = { ...first, id: id(10) };
   data.entries.push(second, third);
-  data.locations.push({
-    entry_id: third.id,
-    root_key: "rashan",
-    folder_id: null,
-  });
+  data.locations.push(
+    { entry_id: first.id, root_key: "mrp", folder_id: null },
+    { entry_id: third.id, root_key: "rashan", folder_id: null },
+  );
   const index = indexNotebook(data.entries);
 
   assert.deepEqual(browseNotebook(data, index, "sugar", null, 2, 1), {
@@ -103,6 +118,12 @@ test("local pages preserve snapshot order, category placement and the next-page 
       more: false,
     },
   );
+  for (const folder of [null, id(7)]) {
+    assert.deepEqual(
+      browseNotebook(data, index, "", { root: "mrp", folder }, 1, 10),
+      { entries: [first], more: false },
+    );
+  }
   assert.deepEqual(browseNotebook(data, index, "", null, 4, 1), {
     entries: [],
     more: false,

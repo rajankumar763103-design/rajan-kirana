@@ -1,13 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense, type ReactNode } from "react";
-import { AddButton, GlobalSearch } from "./_components/controls";
+import { AddButton } from "./_components/controls";
 import { notebook } from "./_lib/model";
 import { notebookMember } from "./_lib/preview";
 import { getSupabaseConfig } from "../_supabase/config";
 import { snapshotScope } from "./_lib/scope";
 import { OnlineIndicator, SnapshotWarning } from "./_components/sync";
-import { LocalBrowse, LocalBrowseContent } from "./_components/local-browse";
+import {
+  GlobalSearch,
+  LocalBrowse,
+  LocalBrowseContent,
+} from "./_components/local-browse";
 import { NotebookRates, RateChanges } from "./_components/inline-rates";
 import "../../public/mydiary.css";
 
@@ -65,7 +69,9 @@ export default async function NotebookLayout({
               <Link prefetch={false} href={notebook}>
                 Products
               </Link>
-              <Link href={notebook + "/settings"}>Settings</Link>
+              <Link prefetch={false} href={notebook + "/settings"}>
+                Settings
+              </Link>
             </nav>
           </LocalBrowse>
         </NotebookRates>

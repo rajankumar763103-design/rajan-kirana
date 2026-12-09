@@ -1,15 +1,7 @@
 import { notFound } from "next/navigation";
 import { browse, getPlaces } from "./_lib/data";
-import { parsePage, parsePlace, placeKey } from "./_lib/model";
+import { parsePage, parsePlace, placeKey, productNotices } from "./_lib/model";
 import { ProductList } from "./_components/product-list";
-
-const notices: Record<string, string> = {
-  added: "Product added.",
-  updated: "Product updated.",
-  rate: "Purchase saved.",
-  corrected: "Correction saved.",
-  removed: "Product removed from the active list.",
-};
 
 export default async function Products({
   searchParams,
@@ -40,8 +32,8 @@ export default async function Products({
     : (places.find((p) => placeKey(p) === query.place) ?? null);
   if (query.place && !q && !place) notFound();
   const notice =
-    query.notice && Object.hasOwn(notices, query.notice)
-      ? notices[query.notice]
+    query.notice && Object.hasOwn(productNotices, query.notice)
+      ? productNotices[query.notice]
       : "";
   return (
     <ProductList

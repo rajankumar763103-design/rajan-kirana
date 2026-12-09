@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  unstable_rethrow,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import {
   useActionState,
   useEffect,
@@ -10,10 +15,10 @@ import {
   type ReactNode,
 } from "react";
 import type { ActionState } from "../_lib/actions";
-import { findNotebook } from "../../../public/mydiary-data.mjs";
 import { useNotebookSync } from "./sync";
 import {
   estimate,
+  estimatedInput,
   safeReturn,
   withFrom,
   notebook,
@@ -35,70 +40,13 @@ export function AddButton() {
   const from = safeReturn(path + "?" + params);
   return (
     <Link
+      prefetch={false}
       href={withFrom(notebook + "/new", from, place ? { place } : undefined)}
       className="md-plus"
       aria-label="Add Product"
     >
       +
     </Link>
-  );
-}
-
-export function GlobalSearch() {
-  const q = useSearchParams().get("q") ?? "";
-  return <SearchInput key={q} query={q} />;
-}
-
-function SearchInput({ query }: { query: string }) {
-  const router = useRouter();
-  const [draft, setDraft] = useState(query);
-  const { saved, searchIndex, result } = useNotebookSync();
-  const suggestions =
-    saved &&
-    saved.validUntil > Date.now() &&
-    result !== "hosting-login" &&
-    draft.trim().length >= 2 &&
-    draft !== query
-      ? findNotebook(searchIndex, draft, 0, 5)
-      : [];
-  return (
-    <form
-      action={notebook}
-      role="search"
-      className="md-search"
-      onSubmit={(event) => {
-        if (event.defaultPrevented) return;
-        event.preventDefault();
-        const q = draft.trim();
-        router.push(notebook + (q ? "?" + new URLSearchParams({ q }) : ""));
-      }}
-    >
-      <input
-        aria-label="Search all products"
-        type="search"
-        name="q"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        maxLength={120}
-        placeholder="Search all products"
-        autoComplete="off"
-      />
-      <button type="submit">Search</button>
-      {suggestions.length > 0 && (
-        <div className="md-local-suggestions" aria-label="Local matches">
-          {suggestions.map((entry) => (
-            <Link
-              key={entry.id}
-              href={notebook + "/" + entry.id}
-              prefetch={false}
-            >
-              {entry.display_name ?? "Name needs review"} ·{" "}
-              {entry.unit_label ?? "Unit unknown"}
-            </Link>
-          ))}
-        </div>
-      )}
-    </form>
   );
 }
 
@@ -193,7 +141,21 @@ export function GuardedForm({
   inline?: boolean;
 }) {
   const router = useRouter();
-  const [state, submit, pending] = useActionState(action, {});
+  const { beginEdit, connected } = useNotebookSync();
+  const [state, submit, pending] = useActionState(
+    async (previous: ActionState, data: FormData) => {
+      try {
+        return await action(previous, data);
+      } catch (error) {
+        unstable_rethrow(error);
+        return {
+          error:
+            "Couldn’t confirm the save. Your changes are still here. Try again.",
+        };
+      }
+    },
+    {},
+  );
   const [dirty, setDirty] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const permitExit = useRef(false);
@@ -245,9 +207,12 @@ export function GuardedForm({
       ref={form}
       action={submit}
       className={inline ? "md-remove" : "md-form"}
-      onChange={() => setDirty(true)}
+      onChange={() => {
+        setDirty(true);
+        beginEdit();
+      }}
       onSubmit={(event) => {
-        if (!navigator.onLine || (confirm && !window.confirm(confirm)))
+        if ((confirm && !window.confirm(confirm)) || !beginEdit())
           event.preventDefault();
       }}
     >
@@ -257,7 +222,11 @@ export function GuardedForm({
           {state.error}
         </p>
       )}
-      <OnlineNotice />
+      {!connected && (
+        <p role="alert" className="md-error">
+          Connect to the internet before saving.
+        </p>
+      )}
       <div className="md-actions">
         <button
           type="submit"
@@ -283,25 +252,6 @@ export function GuardedForm({
       </div>
     </form>
   );
-}
-
-function OnlineNotice() {
-  const [offline, setOffline] = useState(false);
-  useEffect(() => {
-    const check = () => setOffline(!navigator.onLine);
-    check();
-    window.addEventListener("online", check);
-    window.addEventListener("offline", check);
-    return () => {
-      window.removeEventListener("online", check);
-      window.removeEventListener("offline", check);
-    };
-  }, []);
-  return offline ? (
-    <p role="alert" className="md-error">
-      Connect to the internet before saving.
-    </p>
-  ) : null;
 }
 
 function RateFields({
@@ -338,6 +288,63 @@ function RateFields({
     input?.select();
   }, [activeMode, focus]);
   const calculated = activeMode === "discount" ? estimate(mrp, discount) : null;
+  if (optional)
+    return (
+      <>
+        <label>
+          Purchase Rate
+          <input
+            name="amount"
+            inputMode="decimal"
+            maxLength={14}
+            placeholder="₹"
+            value={
+              activeMode === "discount"
+                ? (estimatedInput(mrp, discount) ?? amount)
+                : amount
+            }
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setMode("direct");
+            }}
+          />
+        </label>
+        {mrpEnabled && (
+          <>
+            <input type="hidden" name="mode" value={activeMode} />
+            <label>
+              MRP
+              <input
+                name="mrp"
+                inputMode="decimal"
+                maxLength={14}
+                placeholder="₹"
+                value={mrp}
+                onChange={(event) => setMrp(event.target.value)}
+              />
+            </label>
+            <label>
+              Discount (%)
+              <input
+                name="discount"
+                inputMode="decimal"
+                maxLength={8}
+                value={discount}
+                onChange={(event) => {
+                  setDiscount(event.target.value);
+                  setMode("discount");
+                }}
+              />
+            </label>
+            {calculated && (
+              <output aria-live="polite" className="md-estimate">
+                Calculated rate <strong>{calculated}</strong>
+              </output>
+            )}
+          </>
+        )}
+      </>
+    );
   return (
     <>
       {mrpEnabled && (
@@ -352,7 +359,7 @@ function RateFields({
               maxLength={14}
               value={mrp}
               onChange={(event) => setMrp(event.target.value)}
-              required={!optional && activeMode === "discount"}
+              required={activeMode === "discount"}
               placeholder="₹"
             />
           </label>
@@ -360,16 +367,13 @@ function RateFields({
       )}
       {activeMode === "direct" ? (
         <label>
-          <span className="md-label-line">
-            {optional ? "Purchase Rate" : "New purchase rate"}
-            {optional && <span className="md-optional">optional</span>}
-          </span>
+          New purchase rate
           <input
             ref={rateInput}
             name="amount"
             inputMode="decimal"
             maxLength={14}
-            required={!optional}
+            required
             placeholder="₹"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
@@ -385,7 +389,7 @@ function RateFields({
               name="discount"
               inputMode="decimal"
               maxLength={8}
-              required={!optional}
+              required
               value={discount}
               onChange={(event) => setDiscount(event.target.value)}
             />
@@ -477,7 +481,6 @@ export function ProductForm({
         <input
           name="unit"
           list="mydiary-units"
-          required
           maxLength={120}
           placeholder="e.g. kg or 50 kg bag"
           value={unit}
@@ -521,7 +524,6 @@ export function ProductForm({
               if (!entry && next) setShowFolder(false);
             }}
           >
-            <option value="">Choose a category</option>
             {places.map((place) => (
               <option key={placeKey(place)} value={placeKey(place)}>
                 {place.label}

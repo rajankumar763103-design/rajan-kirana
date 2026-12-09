@@ -26,6 +26,7 @@ export function ProductList({
   entries,
   more,
   notice = "",
+  onPage,
 }: {
   q: string;
   page: number;
@@ -35,6 +36,7 @@ export function ProductList({
   entries: Entry[];
   more: boolean;
   notice?: string;
+  onPage?: (page: number) => void;
 }) {
   const placeParam = place ? placeKey(place) : "";
   const href = listHref({ q, place: placeParam, page });
@@ -110,7 +112,14 @@ export function ProductList({
             const name = entryName(entry);
             const base = notebook + "/" + entry.id;
             return (
-              <li className={"md-row md-tone-" + rowTone(name)} key={entry.id}>
+              <li
+                className={
+                  "md-row md-tone-" +
+                  rowTone(name) +
+                  (entry.mrp_enabled ? " md-row-mrp" : "")
+                }
+                key={entry.id}
+              >
                 <ListLink
                   href={withFrom(base, href)}
                   from={href}
@@ -118,12 +127,7 @@ export function ProductList({
                   label={name + ", " + (entry.unit_label ?? "unit unknown")}
                 >
                   <strong>{name}</strong>
-                  <small>
-                    {entry.unit_label ?? "Unit unknown"}
-                    {entry.mrp_enabled && (
-                      <span className="md-mrp"> · MRP based</span>
-                    )}
-                  </small>
+                  <small>{entry.unit_label ?? "Unit unknown"}</small>
                 </ListLink>
                 <div className="md-rate-side">
                   <InlineRate entry={entry} />
@@ -144,23 +148,42 @@ export function ProductList({
       )}
       {(page > 1 || more) && (
         <nav className="md-pagination" aria-label="Product pages">
-          {page > 1 && (
-            <Link
-              prefetch={false}
-              href={listHref({ q, place: placeParam, page: page - 1 })}
-            >
-              Previous
-            </Link>
-          )}
+          {page > 1 &&
+            (onPage ? (
+              <button
+                type="button"
+                className="md-outline"
+                onClick={() => onPage(page - 1)}
+              >
+                Previous
+              </button>
+            ) : (
+              <Link
+                prefetch={false}
+                href={listHref({ q, place: placeParam, page: page - 1 })}
+              >
+                Previous
+              </Link>
+            ))}
           <span>Page {page}</span>
-          {more && page < 9999 && (
-            <Link
-              prefetch={false}
-              href={listHref({ q, place: placeParam, page: page + 1 })}
-            >
-              Next
-            </Link>
-          )}
+          {more &&
+            page < 9999 &&
+            (onPage ? (
+              <button
+                type="button"
+                className="md-outline"
+                onClick={() => onPage(page + 1)}
+              >
+                Next
+              </button>
+            ) : (
+              <Link
+                prefetch={false}
+                href={listHref({ q, place: placeParam, page: page + 1 })}
+              >
+                Next
+              </Link>
+            ))}
         </nav>
       )}
     </>

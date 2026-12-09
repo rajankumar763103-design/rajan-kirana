@@ -4,7 +4,7 @@ type Searchable = {
   aliases: string[];
 };
 
-type Index<T> = Array<{ entry: T; terms: string }>;
+type Index<T> = Array<{ entry: T; name: string; terms: string }>;
 
 export function indexNotebook<T extends Searchable>(entries: T[]): Index<T>;
 

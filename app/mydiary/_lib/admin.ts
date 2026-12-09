@@ -7,6 +7,7 @@ import { validId } from "./model";
 
 type Result = {
   error?: string;
+  saved?: boolean;
   preview?: {
     ids: string[];
     count: number;
@@ -56,7 +57,9 @@ export async function saveCategory(
     label,
     ordering: Number(order),
   });
-  return error ? message(error) : done("/categories", "category-saved");
+  if (error) return message(error);
+  revalidatePath(settings + "/categories");
+  return { saved: true };
 }
 
 function idsFrom(form: FormData, limit: number) {

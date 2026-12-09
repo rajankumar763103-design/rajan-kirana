@@ -68,6 +68,8 @@ export function validNotebook(data) {
         nullableText(entry.display_name) &&
         nullableText(entry.unit_label) &&
         decimal(entry.amount) &&
+        decimal(entry.remembered_mrp ?? null) &&
+        decimal(entry.remembered_discount ?? null) &&
         date(entry.purchase_date) &&
         typeof entry.mrp_enabled === "boolean" &&
         Array.isArray(entry.aliases) &&
@@ -100,6 +102,7 @@ const folded = (value) => value.normalize().trim().toLowerCase();
 export function indexNotebook(entries) {
   return entries.map((entry) => ({
     entry,
+    name: folded(entry.display_name ?? ""),
     terms: folded(
       [entry.display_name, entry.unit_label, ...entry.aliases]
         .filter(Boolean)
@@ -109,19 +112,25 @@ export function indexNotebook(entries) {
 }
 
 export function findNotebook(index, query, offset = 0, limit = Infinity) {
-  const terms = folded(query).split(/\s+/).filter(Boolean);
-  const matches = [];
-  let skipped = 0;
-  for (const item of index) {
-    if (!terms.every((term) => item.terms.includes(term))) continue;
-    if (skipped < offset) {
-      skipped++;
-      continue;
+  const phrase = folded(query);
+  const terms = phrase.split(/\s+/).filter(Boolean);
+  const starting = [];
+  const containing = [];
+  const aliases = [];
+  const end = offset + limit;
+  for (const { entry, name, terms: searchable } of index) {
+    if (name.startsWith(phrase)) starting.push(entry);
+    else if (name.includes(phrase)) {
+      if (containing.length < end) containing.push(entry);
+    } else if (
+      aliases.length < end &&
+      terms.every((term) => searchable.includes(term))
+    ) {
+      aliases.push(entry);
     }
-    matches.push(item.entry);
-    if (matches.length === limit) break;
+    if (starting.length >= end) break;
   }
-  return matches;
+  return starting.concat(containing, aliases).slice(offset, end);
 }
 
 export function browseNotebook(snapshot, index, query, place, page, pageSize) {
@@ -141,7 +150,10 @@ export function browseNotebook(snapshot, index, query, place, page, pageSize) {
   }
   const ids = new Set();
   for (const edge of snapshot.locations) {
-    if (edge.root_key === place.root && edge.folder_id === place.folder)
+    if (
+      edge.root_key === place.root &&
+      (place.folder === null || edge.folder_id === place.folder)
+    )
       ids.add(edge.entry_id);
   }
   const entries = [];

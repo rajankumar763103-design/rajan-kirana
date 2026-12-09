@@ -15,7 +15,8 @@ export default async function AddProduct({
     getUnits(),
   ]);
   const from = safeReturn(query.from);
-  const selected = places.find((place) => placeKey(place) === query.place);
+  const selected =
+    places.find((place) => placeKey(place) === query.place) ?? places[0];
   return (
     <>
       <h1>Add Product</h1>

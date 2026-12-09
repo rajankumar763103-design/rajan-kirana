@@ -158,7 +158,6 @@ function readRow(cells: string[], line: number, encoded = true): ImportRow {
     discount,
     current_rate,
     mode,
-    unit,
     legacy_rate_at,
   } = fields;
   if (purchase_date && !day(purchase_date))
@@ -174,7 +173,6 @@ function readRow(cells: string[], line: number, encoded = true): ImportRow {
   if (mode !== null && mode !== "direct" && mode !== "discount")
     throw new CsvError("rate", line, "mode");
   if (
-    (!unit && (current_rate || purchase_date)) ||
     (purchase_date && (legacy_rate_at || !current_rate || !mode)) ||
     (!current_rate && (direct_rate || discount || mode)) ||
     (mode !== "direct" && direct_rate) ||

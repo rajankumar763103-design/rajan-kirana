@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -28,6 +29,7 @@ import { HomeCategories } from "./home-categories";
 import { InlineRate } from "./inline-rates";
 import { ProductList } from "./product-list";
 import { useNotebookSync } from "./sync";
+import { SettingsContent } from "./settings";
 
 const Browse = createContext({
   content: undefined as ReactNode,
@@ -66,6 +68,7 @@ export function GlobalSearch() {
 }
 
 const home = notebook + "/home";
+const settings = notebook + "/settings";
 const historyKey = "myDiaryLocalBrowse";
 const productId = (path: string) => {
   const id = path.slice(notebook.length + 1);
@@ -126,7 +129,9 @@ function ProductPreview({ entry, from }: { entry: Entry; from: string }) {
             <Link
               className="md-text-link"
               prefetch={false}
-              href={withFrom(base + "/edit", from)}
+              href={withFrom(base + "/edit", from, {
+                revision: String(entry.revision),
+              })}
             >
               Edit details
             </Link>
@@ -150,10 +155,17 @@ function SearchResults({
   initialPage: number;
   notice: string;
 }) {
-  const { saved, searchIndex, result } = useNotebookSync();
-  const [page, setPage] = useState(initialPage);
-  if (!saved || saved.validUntil <= Date.now() || result === "hosting-login")
-    return <p role="status">Search is available after the catalogue syncs.</p>;
+  const { saved, searchIndex, busy } = useNotebookSync();
+  const [selection, setSelection] = useState({ query, page: initialPage });
+  const page = query === selection.query ? selection.page : 1;
+  if (!saved || saved.validUntil <= Date.now())
+    return (
+      <p role="status">
+        {busy
+          ? "Loading the catalogue…"
+          : "Offline catalogue unavailable. Connect to refresh it."}
+      </p>
+    );
 
   const { entries, more } = browseNotebook(
     saved,
@@ -177,16 +189,21 @@ function SearchResults({
       }))}
       more={more}
       onPage={(next) => {
-        setPage(next);
+        setSelection({ query, page: next });
         window.scrollTo(0, 0);
       }}
     />
   );
 }
 
-export function LocalBrowse({ children }: { children: ReactNode }) {
-  const { saved, searchIndex, connected, online, beginEdit, result } =
-    useNotebookSync();
+export function LocalBrowse({
+  admin,
+  children,
+}: {
+  admin: boolean;
+  children: ReactNode;
+}) {
+  const { saved, searchIndex, connected, beginEdit } = useNotebookSync();
   const path = usePathname();
   const params = useSearchParams();
   const current = path + (params.size ? "?" + params : "");
@@ -194,12 +211,9 @@ export function LocalBrowse({ children }: { children: ReactNode }) {
   const [input, setInput] = useState({ url: "", value: "" });
   const draft = current === input.url ? input.value : (params.get("q") ?? "");
   const q = draft.trim().slice(0, 120);
-  const browsing = path === notebook || path === home;
+  const browsing = path === notebook || path === home || path === settings;
   const id = productId(path);
-  const snapshot =
-    saved && saved.validUntil > Date.now() && result !== "hosting-login"
-      ? saved
-      : null;
+  const snapshot = saved && saved.validUntil > Date.now() ? saved : null;
 
   useEffect(() => {
     const restore = (event: PopStateEvent) => {
@@ -213,11 +227,11 @@ export function LocalBrowse({ children }: { children: ReactNode }) {
     if (!snapshot || url.origin !== location.origin || url.hash) return false;
     if (
       url.pathname !== notebook &&
-      (url.pathname !== home || url.search) &&
+      ((url.pathname !== home && url.pathname !== settings) || url.search) &&
       !(
-        (!online || !connected) &&
-        productId(url.pathname) &&
-        [...url.searchParams.keys()].every((key) => key === "from")
+        snapshot.entries.some(
+          (entry) => entry.id === productId(url.pathname),
+        ) && [...url.searchParams.keys()].every((key) => key === "from")
       )
     )
       return false;
@@ -256,65 +270,86 @@ export function LocalBrowse({ children }: { children: ReactNode }) {
     ? productNotices[noticeKey]
     : "";
   const startPage = parsePage(params.get("page") ?? undefined);
-  const target = parsePlace(params.get("place") ?? "");
-  const root = snapshot?.roots.find((item) => item.root_key === target?.root);
-  const folder = snapshot?.folders.find((item) => item.id === target?.folder);
-  const place =
-    target && root && (!target.folder || folder)
+  const rawPlace = params.get("place") ?? "";
+  const hasPlace = Boolean(rawPlace);
+  const entry = id && snapshot?.entries.find((item) => item.id === id);
+  const detailFrom = safeReturn(params.get("from") ?? undefined);
+  const places = useMemo(() => {
+    const target = parsePlace(rawPlace);
+    const root = snapshot?.roots.find((item) => item.root_key === target?.root);
+    const folder = snapshot?.folders.find((item) => item.id === target?.folder);
+    return target && root && (!target.folder || folder)
       ? {
           ...target,
           label: folder ? root.name + " / " + folder.name : root.name,
           isRakesh: false,
         }
       : null;
-
-  let content: ReactNode;
-  const entry = id && snapshot?.entries.find((item) => item.id === id);
-  if (entry && (current === local || !connected)) {
-    content = (
-      <ProductPreview
-        entry={{ ...entry, revision: Number(entry.revision) }}
-        from={safeReturn(params.get("from") ?? undefined)}
-      />
-    );
-  } else if (snapshot && browsing && path === home) {
-    content = <HomeCategories categories={snapshot.roots} />;
-  } else if (snapshot && path === notebook && (!target || place)) {
-    const { entries, more } = browseNotebook(
-      snapshot,
-      searchIndex,
-      "",
-      target,
-      startPage,
-      pageSize,
-    );
-    content = (
-      <ProductList
-        q=""
-        notice={notice}
-        page={startPage}
-        place={place}
-        categories={snapshot.roots}
-        subcategories={snapshot.folders}
-        entries={entries.map((item) => ({
-          ...item,
-          revision: Number(item.revision),
-        }))}
-        more={more}
-      />
-    );
-  } else if (current === local || (!connected && (browsing || id))) {
-    content = (
-      <p role="status">
-        Offline data is unavailable. Connect and sync in Settings.
-      </p>
-    );
-  }
-
+  }, [rawPlace, snapshot]);
+  const searching = Boolean(q);
+  const content = useMemo(() => {
+    if (!searching && entry && (current === local || !connected)) {
+      return (
+        <ProductPreview
+          entry={{ ...entry, revision: Number(entry.revision) }}
+          from={detailFrom}
+        />
+      );
+    }
+    if (!searching && snapshot && path === home)
+      return <HomeCategories categories={snapshot.roots} />;
+    if (snapshot && path === settings) return <SettingsContent admin={admin} />;
+    if (!searching && snapshot && path === notebook && (!hasPlace || places)) {
+      const { entries, more } = browseNotebook(
+        snapshot,
+        searchIndex,
+        "",
+        places,
+        startPage,
+        pageSize,
+      );
+      return (
+        <ProductList
+          q=""
+          notice={notice}
+          page={startPage}
+          place={places}
+          categories={snapshot.roots}
+          subcategories={snapshot.folders}
+          entries={entries.map((item) => ({
+            ...item,
+            revision: Number(item.revision),
+          }))}
+          more={more}
+        />
+      );
+    }
+    if (current === local || (!connected && (browsing || id)))
+      return (
+        <p role="status">Offline data is unavailable. Connect to refresh it.</p>
+      );
+  }, [
+    admin,
+    browsing,
+    connected,
+    current,
+    detailFrom,
+    entry,
+    hasPlace,
+    id,
+    local,
+    notice,
+    path,
+    places,
+    searching,
+    searchIndex,
+    snapshot,
+    startPage,
+  ]);
   const search =
     q && (snapshot || current === input.url || !connected) ? (
       <SearchResults
-        key={q + "/" + startPage}
+        key={current}
         query={q}
         notice={current === input.url ? "" : notice}
         initialPage={current === input.url ? 1 : startPage}

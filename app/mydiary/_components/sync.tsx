@@ -8,42 +8,32 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
-import { indexNotebook } from "../../../public/mydiary-data.mjs";
-import type { Entry, Root } from "../_lib/model";
+import {
+  indexNotebook,
+  olderSnapshot,
+  validNotebook,
+} from "../../../public/mydiary-data.mjs";
+import type { NotebookSnapshot } from "../_lib/snapshot";
 
-type LocalEntry = Omit<Entry, "revision"> & {
-  revision: string;
-  aliases: string[];
-};
-type Saved = {
-  scope: string;
-  savedAt: number;
-  validUntil: number;
-  counts: { entries: number };
-  entries: LocalEntry[];
-  roots: Root[];
-  folders: Array<{ id: string; root_key: string; name: string }>;
-  locations: Array<{
-    entry_id: string;
-    root_key: string;
-    folder_id: string | null;
-  }>;
-};
+type Saved = NotebookSnapshot & { savedAt: number; validUntil: number };
 type Store = {
   savedDiary: (version: number) => Promise<Saved | null>;
   syncDiary: (options: {
     version: number;
     afterEdit?: boolean;
   }) => Promise<string>;
+  saveNotebook: (snapshot: NotebookSnapshot) => Promise<string>;
   finishLogin: () => Promise<void>;
+  sendLogout: () => Promise<boolean>;
   diaryBlock: () => Promise<string | null>;
   onDiaryChange: (listener: () => void) => () => void;
 };
-const modulePath = "/diary-store-v2.mjs";
+const modulePath = "/diary-store-v3.mjs";
 const loadStore = () =>
   import(/* webpackIgnore: true */ modulePath) as Promise<Store>;
 const minute = 60_000;
@@ -54,8 +44,14 @@ const Sync = createContext({
   beginEdit: (): boolean => false,
   toggle: () => {},
   complete: async () => false,
+  acceptSave: (_snapshot: NotebookSnapshot | null | undefined): boolean => {
+    void _snapshot;
+    return false;
+  },
   saved: null as Saved | null,
-  searchIndex: [] as ReturnType<typeof indexNotebook<LocalEntry>>,
+  searchIndex: [] as ReturnType<
+    typeof indexNotebook<NotebookSnapshot["entries"][number]>
+  >,
   result: "",
   busy: false,
   run: () => {},
@@ -80,67 +76,167 @@ export function NotebookSync({
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [result, setResult] = useState("");
-  const params = useSearchParams();
-  const justSignedIn = params.get("session") === "ready";
-  const notice = params.get("notice");
-  const read = useCallback(async () => {
-    const record = await (await loadStore()).savedDiary(2).catch(() => null);
-    const current = record?.scope === scope ? record : null;
-    setSaved((previous) =>
-      previous?.savedAt === current?.savedAt ? previous : current,
-    );
-    return current;
-  }, [scope]);
+  const request = useRef<Promise<string> | null>(null);
+  const reading = useRef<Promise<Saved | null> | null>(null);
+  const lastNotice = useRef("");
+  const notice = useSearchParams().get("notice") ?? "";
+
+  const show = useCallback(
+    (record: Saved) => {
+      if (record.scope !== scope) return;
+      setSaved((previous) =>
+        !previous ||
+        olderSnapshot(previous.generatedAt, record.generatedAt) ||
+        (previous.generatedAt === record.generatedAt &&
+          previous.savedAt !== record.savedAt)
+          ? record
+          : previous,
+      );
+    },
+    [scope],
+  );
+
+  const read = useCallback(() => {
+    if (reading.current) return reading.current;
+    const task = (async () => {
+      const store = await loadStore();
+      const url = new URL(location.href);
+      if (url.searchParams.get("session") === "ready") {
+        await store.finishLogin();
+        url.searchParams.delete("session");
+        window.history.replaceState(null, "", url);
+      }
+      const [record, block] = await Promise.all([
+        store.savedDiary(2),
+        store.diaryBlock(),
+      ]);
+      if (block || (record && record.scope !== scope)) {
+        setSaved(null);
+        setBlocked(true);
+        return null;
+      }
+      if (record) show(record);
+      return record;
+    })().finally(() => {
+      reading.current = null;
+    });
+    reading.current = task;
+    return task;
+  }, [scope, show]);
+
   const refresh = useCallback(
-    async (force: boolean) => {
-      if (!navigator.onLine) return "offline";
-      setBusy(true);
-      try {
+    (afterEdit = false) => {
+      if (!navigator.onLine) return Promise.resolve("offline");
+      if (request.current && !afterEdit) return request.current;
+      const task = (async () => {
         const outcome = await (
           await loadStore()
-        ).syncDiary({ version: 2, afterEdit: force });
-        setResult(outcome);
-        if (outcome === "denied") window.location.replace("/sign-in");
-        await read();
+        ).syncDiary({ version: 2, afterEdit });
+        if (outcome === "denied") {
+          setSaved(null);
+          window.location.replace("/sign-in");
+        } else if (outcome === "saved" || outcome === "current") {
+          await read();
+        }
         return outcome;
-      } catch {
-        setResult("failed");
-        return "failed";
-      } finally {
-        setBusy(false);
-      }
+      })()
+        .catch(() => "failed")
+        .then((outcome) => {
+          if (request.current === task) {
+            request.current = null;
+            setResult(outcome);
+            setBusy(false);
+          }
+          return outcome;
+        });
+      request.current = task;
+      setBusy(true);
+      return task;
     },
     [read],
   );
-  function beginEdit() {
+
+  const beginEdit = useCallback(() => {
     if (!navigator.onLine) {
       setConnectionMessage(connectMessage);
       return false;
     }
     setConnectionMessage("");
-    setMode((previous) => (previous === "manual" ? previous : "auto"));
+    setMode((previous) => (previous === "offline" ? "auto" : previous));
     return true;
-  }
+  }, []);
+
+  const finishAuto = useCallback(() => {
+    setMode((previous) => (previous === "auto" ? "offline" : previous));
+  }, []);
 
   const complete = useCallback(async () => {
-    if ((await refresh(true)) !== "saved") return false;
-    setMode((previous) => (previous === "auto" ? "offline" : previous));
+    const outcome = await refresh(true);
+    if (outcome !== "saved" && outcome !== "current") return false;
+    finishAuto();
     return true;
-  }, [refresh]);
+  }, [finishAuto, refresh]);
+
+  const acceptSave = useCallback(
+    (snapshot: NotebookSnapshot | null | undefined) => {
+      if (!snapshot || snapshot.scope !== scope || !validNotebook(snapshot)) {
+        void complete();
+        return false;
+      }
+      // Ignore the status of any older request once the write supplies authoritative data.
+      request.current = null;
+      setBusy(false);
+      const savedAt = Date.now();
+      show({ ...snapshot, savedAt, validUntil: savedAt + 72 * 60 * minute });
+      void (async () => {
+        const outcome = await (
+          await loadStore()
+        )
+          .saveNotebook(snapshot)
+          .catch(() => "failed");
+        if (outcome === "saved" || outcome === "current") {
+          setResult(outcome);
+          finishAuto();
+        } else if (outcome === "failed") {
+          setResult("failed");
+        } else if (outcome === "blocked") {
+          setSaved(null);
+          setBlocked(true);
+        }
+      })().catch(() => setResult("failed"));
+      return true;
+    },
+    [complete, finishAuto, scope, show],
+  );
 
   const maySync = useEffectEvent((record = saved) => {
-    if (
-      mode === "manual" ||
-      (!record &&
-        mode === "offline" &&
-        result !== "hosting-login" &&
-        result !== "denied")
-    )
-      void refresh(false);
+    if (blocked && navigator.onLine) {
+      void (async () => {
+        const store = await loadStore();
+        if (
+          (await store.diaryBlock()) === "logout" &&
+          (await store.sendLogout())
+        )
+          window.location.replace("/sign-in");
+      })().catch(() => {});
+      return;
+    }
+    if (mode !== "offline" || !record) void refresh();
   });
 
   useEffect(() => {
-    if (notice) void complete();
+    if (mode !== "offline" && connected) void refresh();
+  }, [mode, connected, refresh]);
+
+  useEffect(() => {
+    // Product forms return their fresh snapshot. The notice also supports existing admin redirects.
+    if (
+      notice &&
+      notice !== lastNotice.current &&
+      !["added", "updated", "rate", "corrected", "removed"].includes(notice)
+    )
+      void complete();
+    lastNotice.current = notice;
   }, [notice, complete]);
 
   useEffect(() => {
@@ -148,11 +244,12 @@ export function NotebookSync({
     const timer = window.setTimeout(
       () => {
         setSaved((current) => (current === saved ? null : current));
+        void refresh();
       },
       Math.max(0, saved.validUntil - Date.now()),
     );
     return () => window.clearTimeout(timer);
-  }, [saved]);
+  }, [refresh, saved]);
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
@@ -164,64 +261,57 @@ export function NotebookSync({
         maySync();
       }
     };
-    window.addEventListener("online", connectivity);
-    window.addEventListener("offline", connectivity);
-    setConnected(navigator.onLine);
-    const watch = window.setInterval(() => void read().catch(() => {}), minute);
-    const poll = window.setInterval(() => maySync(), 5 * minute);
     const visibility = () => {
       if (!document.hidden)
         void read()
+          .catch(() => null)
           .then((record) => {
             if (!record || Date.now() - record.savedAt > 5 * minute)
               maySync(record);
-          })
-          .catch(() => {});
+          });
     };
+    window.addEventListener("online", connectivity);
+    window.addEventListener("offline", connectivity);
     document.addEventListener("visibilitychange", visibility);
+    setConnected(navigator.onLine);
     void (async () => {
       try {
         const store = await loadStore();
         if (cancelled) return;
-        if (justSignedIn) {
-          await store.finishLogin().catch(() => {});
-          // A reload must not later consume a different sign-in attempt from another tab.
-          const url = new URL(location.href);
-          url.searchParams.delete("session");
-          window.history.replaceState(null, "", url);
-        }
-        if ("serviceWorker" in navigator)
-          void navigator.serviceWorker
-            .register("/diary-sw.js", { scope: "/" })
-            .catch(() => {});
+        unsubscribe = store.onDiaryChange(() => void read().catch(() => {}));
         const record = await read();
-        unsubscribe = store.onDiaryChange(() => {
-          void (async () => {
-            const latest = await store.savedDiary(2).catch(() => null);
-            if (
-              (await store.diaryBlock()) ||
-              (latest && latest.scope !== scope)
-            )
-              setBlocked(true);
-            setSaved(latest?.scope === scope ? latest : null);
-          })().catch(() => {});
-        });
-        if (cancelled) return unsubscribe();
-        if (justSignedIn || !record) maySync(record);
+        if (!record && !(await store.diaryBlock())) maySync(record);
       } catch {
         if (!cancelled) setResult("failed");
       }
     })();
+    if ("serviceWorker" in navigator)
+      void navigator.serviceWorker
+        .register("/diary-sw.js", { scope: "/" })
+        .catch(() => {});
     return () => {
       cancelled = true;
       unsubscribe?.();
       window.removeEventListener("online", connectivity);
       window.removeEventListener("offline", connectivity);
       document.removeEventListener("visibilitychange", visibility);
-      clearInterval(watch);
-      clearInterval(poll);
     };
-  }, [justSignedIn, read, refresh, scope]);
+  }, [read]);
+
+  useEffect(() => {
+    if (mode !== "manual") return;
+    const timer = window.setInterval(() => void refresh(), 5 * minute);
+    return () => window.clearInterval(timer);
+  }, [mode, refresh]);
+
+  const toggle = useCallback(() => {
+    if (!navigator.onLine) {
+      setConnectionMessage(connectMessage);
+      return;
+    }
+    setConnectionMessage("");
+    setMode((previous) => (previous === "offline" ? "manual" : "offline"));
+  }, []);
 
   return (
     <Sync.Provider
@@ -229,19 +319,9 @@ export function NotebookSync({
         online: connected && mode !== "offline",
         connected,
         beginEdit,
-        toggle() {
-          if (!navigator.onLine) {
-            setConnectionMessage(connectMessage);
-            return;
-          }
-          setConnectionMessage("");
-          if (mode !== "offline") setMode("offline");
-          else {
-            setMode("manual");
-            void refresh(false);
-          }
-        },
+        toggle,
         complete,
+        acceptSave,
         saved,
         searchIndex,
         result,

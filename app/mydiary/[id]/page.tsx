@@ -69,7 +69,12 @@ export default async function Details({
       <section className="md-detail-section">
         <div className="md-section-title">
           <h2>Categories</h2>
-          <Link href={withFrom(base + "/edit", from)} className="md-text-link">
+          <Link
+            href={withFrom(base + "/edit", from, {
+              revision: String(entry.revision),
+            })}
+            className="md-text-link"
+          >
             Edit details
           </Link>
         </div>
@@ -118,6 +123,7 @@ export default async function Details({
                     className="md-text-link"
                     href={withFrom(base + "/rate", from, {
                       event: event.id,
+                      revision: String(entry.revision),
                       history: String(page),
                     })}
                   >

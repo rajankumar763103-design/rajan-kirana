@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary sync and offline navigation 2026-12-09
+
+- Product and rate saves return the authorized catalogue and update local search immediately. Online activation starts one background sync, valid empty catalogues stay ready, and a blocked storage upgrade reports promptly.
+- Warm Home, Products, Settings, folders and product previews use the local catalogue. In the same 360 px Chromium run with 4× CPU throttling and about 2,000 fictional entries, navigation medians changed from 6–276 ms to 3–10 ms, search stayed at 5 ms, and measured route requests fell from 17 to zero. Focused empty, blocked storage, failed background sync and save checks passed.
+
 ## myDiary production release and cleanup 2026-12-09
 
 - Applied the card-pricing migration and reconciled the production catalogue, purchase history, categories, accounts and settings. Published and pushed `4a575d6`. Verified the live sign-in page, private API denials and the published worker.

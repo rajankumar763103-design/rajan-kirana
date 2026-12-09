@@ -1,3 +1,6 @@
+export function validNotebook(snapshot: unknown): boolean;
+export function olderSnapshot(candidate: string, stored: string): boolean;
+
 type Searchable = {
   display_name: string | null;
   unit_label: string | null;

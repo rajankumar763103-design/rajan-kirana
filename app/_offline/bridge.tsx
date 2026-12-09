@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Language } from "../_catalogue/types";
 
-const modulePath = "/diary-store-v2.mjs";
+const modulePath = "/diary-store-v3.mjs";
 type Store = {
   clearDiary: (reason: "login" | "logout" | "denied") => Promise<void>;
   syncDiary: (options?: { afterEdit?: boolean }) => Promise<string>;
@@ -54,6 +54,7 @@ export function SessionForm({
       className={className}
       action={async (data) => {
         await clearLocalSession(reason);
+        if (reason === "logout" && !navigator.onLine) return;
         await action(data);
       }}
     >

@@ -14,7 +14,7 @@ export default defineConfig([
     files: ["public/diary.mjs", "public/diary-store*.mjs"],
     languageOptions: {
       globals: readOnly(
-        "indexedDB localStorage window Event crypto fetch AbortSignal navigator setTimeout clearTimeout document URLSearchParams location history setInterval isSecureContext",
+        "indexedDB localStorage window Event crypto fetch AbortSignal AbortController navigator setTimeout clearTimeout document URLSearchParams location history setInterval isSecureContext",
       ),
     },
   },

@@ -36,7 +36,7 @@ export function CategoryForm({
             setDraftName("");
             setDraftOrder(String(order + 1));
           }
-          await complete();
+          void complete();
         }
         return result;
       } catch (error) {

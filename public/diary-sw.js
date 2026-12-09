@@ -1,11 +1,12 @@
 /* Update this version whenever an offline app asset changes. */
-const cacheKey = "rajan-diary-shell-9.11";
+const cacheKey = "rajan-diary-shell-9.12";
 const files = [
   "/diary.html",
   "/diary.css",
   "/diary.mjs",
   "/diary-store.mjs",
   "/diary-store-v2.mjs",
+  "/diary-store-v3.mjs",
   "/diary-search.mjs",
   "/diary.webmanifest",
   "/diary-icon-192.png",
@@ -61,11 +62,13 @@ self.addEventListener("fetch", (event) => {
     // A navigation may promote an installed legacy app. Precaching uses exact static URLs.
     event.respondWith(
       (async () => {
-        try {
-          const response = await fetch(request);
-          if (response.status < 500) return response;
-        } catch {
-          /* The authorized offline shell can handle a transport failure. */
+        if (self.navigator?.onLine !== false) {
+          try {
+            const response = await fetch(request);
+            if (response.status < 500) return response;
+          } catch {
+            /* The authorized offline shell can handle a transport failure. */
+          }
         }
         return (
           (await caches.match(

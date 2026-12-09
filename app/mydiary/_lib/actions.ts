@@ -1,18 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
-import {
-  decimal,
-  notebook,
-  parsePlace,
-  safeReturn,
-  shopToday,
-  validId,
-} from "./model";
+import { notFound } from "next/navigation";
+import { decimal, parsePlace, safeReturn, shopToday, validId } from "./model";
 import { notebookMember } from "./preview";
+import { readNotebookSnapshot, type NotebookSnapshot } from "./snapshot";
 
-export type ActionState = { error?: string };
+export type ActionState = {
+  error?: string;
+  saved?: { from: string; notice: string; snapshot: NotebookSnapshot | null };
+  snapshot?: NotebookSnapshot | null;
+};
 type PurchaseTarget = {
   id: string;
   revision: number;
@@ -125,14 +122,15 @@ function failure(
   };
 }
 
-function saved(from: string, notice: string): never {
-  revalidatePath(notebook, "page");
-  const target = safeReturn(from);
-  redirect(
-    target +
-      (target.includes("?") ? "&" : "?") +
-      new URLSearchParams({ notice }),
-  );
+async function saved(
+  member: Awaited<ReturnType<typeof notebookMember>>,
+  from: string,
+  notice: string,
+): Promise<ActionState> {
+  const snapshot = await readNotebookSnapshot(member.db, member.userId)
+    .then((result) => result.snapshot)
+    .catch(() => null);
+  return { saved: { from: safeReturn(from), notice, snapshot } };
 }
 
 export async function saveProduct(
@@ -140,8 +138,11 @@ export async function saveProduct(
   _previous: ActionState,
   data: FormData,
 ): Promise<ActionState> {
-  const { db } = await notebookMember();
-  if (!validId(target.id)) notFound();
+  const member = await notebookMember();
+  const { db } = member;
+  const id =
+    target.revision === null ? field(data, "entryId") || target.id : target.id;
+  if (!validId(id)) notFound();
   const name = field(data, "name");
   const unit = field(data, "unit");
   const locations = placements(data);
@@ -149,7 +150,7 @@ export async function saveProduct(
     return { error: "Enter a product name and choose a category." };
   }
   const args = {
-    entry: target.id,
+    entry: id,
     name,
     unit: unit.trim() ? unit : null,
     locations,
@@ -179,13 +180,13 @@ export async function saveProduct(
         : {};
     if (!price) return { error: "Check the purchase rate, MRP and discount." };
     const { error } = await db.rpc("diary_add_product", { ...args, ...price });
-    return error ? failure(error) : saved(target.from, "added");
+    return error ? failure(error) : saved(member, target.from, "added");
   }
   const { error } = await db.rpc("diary_save_entry", {
     ...args,
     expected: target.revision,
   });
-  return error ? failure(error) : saved(target.from, "updated");
+  return error ? failure(error) : saved(member, target.from, "updated");
 }
 
 export async function savePurchase(
@@ -193,7 +194,8 @@ export async function savePurchase(
   _previous: ActionState,
   data: FormData,
 ): Promise<ActionState> {
-  const { db } = await notebookMember();
+  const member = await notebookMember();
+  const { db } = member;
   if (!validId(target.id)) notFound();
   const price = purchase(data, target.mrp);
   if (!price) return { error: "Check the purchase rate, MRP and discount." };
@@ -224,7 +226,7 @@ export async function savePurchase(
   });
   return error
     ? failure(error)
-    : saved(target.from, target.correction ? "corrected" : "rate");
+    : saved(member, target.from, target.correction ? "corrected" : "rate");
 }
 
 export async function removeProduct(target: {
@@ -232,14 +234,15 @@ export async function removeProduct(target: {
   revision: number;
   from: string;
 }): Promise<ActionState> {
-  const { db, admin } = await notebookMember();
+  const member = await notebookMember();
+  const { db, admin } = member;
   if (!admin || !validId(target.id)) notFound();
   const { error } = await db.rpc("diary_set_archived", {
     entries: [target.id],
     revisions: [target.revision],
     archive: true,
   });
-  return error ? failure(error) : saved(target.from, "removed");
+  return error ? failure(error) : saved(member, target.from, "removed");
 }
 
 export type RateDraft = {
@@ -254,7 +257,8 @@ export type RateDraft = {
 };
 
 export async function saveRates(drafts: RateDraft[]): Promise<ActionState> {
-  const { db } = await notebookMember();
+  const member = await notebookMember();
+  const { db } = member;
   if (drafts.length < 1 || drafts.length > 100)
     return { error: "Save up to 100 changed rates at a time." };
   const changes = [];
@@ -297,6 +301,8 @@ export async function saveRates(drafts: RateDraft[]): Promise<ActionState> {
         "Couldn’t confirm the save. Your changes are still here. Try saving again.",
     };
   }
-  revalidatePath(notebook, "layout");
-  return {};
+  const snapshot = await readNotebookSnapshot(db, member.userId)
+    .then((result) => result.snapshot)
+    .catch(() => null);
+  return { snapshot };
 }

@@ -103,11 +103,7 @@ export function RateChanges() {
       else {
         clear();
         setFeedback("Changes saved.");
-        router.refresh();
-        if (!(await sync.complete()))
-          setFeedback(
-            "Changes saved. Sync Data in Settings to refresh the offline copy.",
-          );
+        if (!sync.acceptSave(result.snapshot) && !sync.saved) router.refresh();
       }
     } catch {
       setFeedback(
@@ -141,7 +137,6 @@ export function RateChanges() {
               onClick={() => {
                 clear();
                 setFeedback("");
-                router.refresh();
               }}
             >
               Cancel

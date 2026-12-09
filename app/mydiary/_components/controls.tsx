@@ -141,11 +141,28 @@ export function GuardedForm({
   inline?: boolean;
 }) {
   const router = useRouter();
-  const { beginEdit, connected } = useNotebookSync();
+  const { beginEdit, connected, acceptSave } = useNotebookSync();
+  const [dirty, setDirty] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const permitExit = useRef(false);
+  const prompt = "Leave without saving your changes?";
   const [state, submit, pending] = useActionState(
     async (previous: ActionState, data: FormData) => {
       try {
-        return await action(previous, data);
+        const result = await action(previous, data);
+        if (result.saved) {
+          permitExit.current = true;
+          setDirty(false);
+          const { from: target, notice, snapshot } = result.saved;
+          const next =
+            target +
+            (target.includes("?") ? "&" : "?") +
+            new URLSearchParams({ notice });
+          if (acceptSave(snapshot)) window.history.replaceState(null, "", next);
+          else router.replace(next);
+          return {};
+        }
+        return result;
       } catch (error) {
         unstable_rethrow(error);
         return {
@@ -156,10 +173,6 @@ export function GuardedForm({
     },
     {},
   );
-  const [dirty, setDirty] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  const permitExit = useRef(false);
-  const prompt = "Leave without saving your changes?";
 
   useEffect(() => {
     if (!dirty) return;
@@ -450,6 +463,7 @@ export function ProductForm({
   units: string[];
   from: string;
 }) {
+  const creationId = useRef<string>(null);
   const [name, setName] = useState(entry?.display_name ?? "");
   const [unit, setUnit] = useState(entry?.unit_label ?? "");
   const [primary, setPrimary] = useState(selected);
@@ -465,7 +479,16 @@ export function ProductForm({
     ) ||
     (!entry && selectedPlaces.some((p) => p.isRakesh));
   return (
-    <GuardedForm action={action} from={from}>
+    <GuardedForm
+      action={(previous, data) => {
+        if (!entry) {
+          creationId.current ??= crypto.randomUUID();
+          data.set("entryId", creationId.current);
+        }
+        return action(previous, data);
+      }}
+      from={from}
+    >
       <label>
         Product Name{" "}
         <input

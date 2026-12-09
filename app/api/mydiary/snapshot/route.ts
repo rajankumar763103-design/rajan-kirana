@@ -1,7 +1,7 @@
 import { createClient } from "../../../_supabase/server";
 import { getSupabaseConfig } from "../../../_supabase/config";
 import { notebookMode } from "../../../_supabase/notebook";
-import { snapshotScope } from "../../../mydiary/_lib/scope";
+import { readNotebookSnapshot } from "../../../mydiary/_lib/snapshot";
 
 const headers = {
   "Cache-Control": "private, no-store",
@@ -26,13 +26,13 @@ export async function GET() {
           : 503,
       );
     if (!data.user) return failure(401);
-    const snapshot = await db.rpc("diary_snapshot_v2");
-    if (snapshot.error) return failure(503);
-    if (!snapshot.data) return failure(403);
-    return Response.json(
-      { ...snapshot.data, scope: snapshotScope(config.url, data.user.id) },
-      { headers },
+    const { error: snapshotError, snapshot } = await readNotebookSnapshot(
+      db,
+      data.user.id,
     );
+    if (snapshotError) return failure(503);
+    if (!snapshot) return failure(403);
+    return Response.json(snapshot, { headers });
   } catch {
     return failure(503);
   }

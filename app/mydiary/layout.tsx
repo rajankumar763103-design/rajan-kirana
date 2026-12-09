@@ -30,7 +30,7 @@ export default async function NotebookLayout({
     <div className="mydiary" lang="en">
       <Suspense>
         <NotebookRates key={scope} scope={scope}>
-          <LocalBrowse>
+          <LocalBrowse admin={member.admin}>
             <header className="md-header">
               <div className="md-width">
                 <div className="md-brand">

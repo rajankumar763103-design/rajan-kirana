@@ -5,7 +5,7 @@ import {
   syncDiary,
   onDiaryChange,
   diaryBlock,
-} from "./diary-store-v2.mjs";
+} from "./diary-store-v3.mjs";
 import { browseNotebook, indexNotebook } from "./mydiary-data.mjs";
 
 const base = "/mydiary";
@@ -32,6 +32,8 @@ const formatDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 let snapshot,
+  loading,
+  syncing = false,
   index = [],
   indexDate,
   expiry,
@@ -309,7 +311,13 @@ function display() {
   }
 }
 
-async function load() {
+function load() {
+  return (loading ??= readSnapshot().finally(() => {
+    loading = null;
+  }));
+}
+
+async function readSnapshot() {
   snapshot = await savedDiary(2).catch(() => null);
   clearTimeout(expiry);
   if (snapshot) {
@@ -332,6 +340,8 @@ async function load() {
 }
 
 async function syncNow() {
+  if (syncing || !navigator.onLine) return;
+  syncing = true;
   try {
     if ((await diaryBlock()) === "logout") {
       await sendLogout();
@@ -349,6 +359,8 @@ async function syncNow() {
           : "";
   } catch {
     refreshStatus = "Sync unavailable.";
+  } finally {
+    syncing = false;
   }
   await load();
 }
@@ -418,6 +430,7 @@ window.addEventListener("online", async () => {
     await sendLogout().catch(() => {});
   connectionMessage = "";
   await load();
+  if (manual || !snapshot) void syncNow();
 });
 window.addEventListener("offline", () => void load());
 window.addEventListener("pageshow", () => void load());

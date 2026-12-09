@@ -1433,13 +1433,17 @@ async function exerciseLocalBrowse(base) {
         store.put({ validUntil, entries: ["Before reset"] }, "snapshot-v2");
       };
       await new Promise((resolve, reject) => {
-        old.onsuccess = () => {
-          old.result.close();
-          resolve();
-        };
+        old.onsuccess = () => resolve();
         old.onerror = () => reject(old.error);
       });
-      const store = await import("/diary-store-v2.mjs");
+      const store = await import("/diary-store-v3.mjs");
+      const blocked = await store.savedDiary(2).then(
+        () => false,
+        () => true,
+      );
+      old.result.close();
+      if (!blocked)
+        throw new Error("An obstructed storage upgrade did not settle");
       await store.savedDiary(2);
       return await new Promise((resolve, reject) => {
         const current = open(2);
@@ -1464,6 +1468,22 @@ async function exerciseLocalBrowse(base) {
       });
     });
     assert.deepEqual(reset, [null, null, "denied"]);
+    let snapshotRequests = 0;
+    await page.route("**/api/mydiary/snapshot", async (route) => {
+      snapshotRequests++;
+      if (snapshotRequests !== 1) return route.continue();
+      const response = await route.fetch();
+      const snapshot = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...snapshot,
+          entries: [],
+          locations: [],
+          counts: { ...snapshot.counts, entries: 0, locations: 0 },
+        },
+      });
+    });
     await signIn(page, base, "owner");
     const modeButton = page.getByRole("button", { name: "Online mode" });
     assert.equal(await modeButton.getAttribute("aria-pressed"), "false");
@@ -1471,6 +1491,27 @@ async function exerciseLocalBrowse(base) {
       const store = await import("/diary-store-v2.mjs");
       return Boolean(await store.savedDiary(2));
     });
+    await page.getByRole("link", { name: "Settings", exact: true }).tap();
+    await status(page, "Ready offline");
+    const empty = await page.evaluate(async () => {
+      const store = await import("/diary-store-v3.mjs");
+      return (await store.savedDiary(2)).counts.entries;
+    });
+    assert.equal(empty, 0);
+    assert.equal(snapshotRequests, 1);
+    await modeButton.click();
+    await page.waitForFunction(async () => {
+      const store = await import("/diary-store-v3.mjs");
+      return (await store.savedDiary(2))?.counts.entries > 0;
+    });
+    assert(
+      snapshotRequests <= 2,
+      "Activation should not duplicate snapshot requests",
+    );
+    assert.equal(await modeButton.getAttribute("aria-pressed"), "true");
+    await modeButton.click();
+    await page.getByRole("link", { name: "Home", exact: true }).tap();
+    await heading(page, "Home").waitFor();
     const search = page.getByRole("searchbox", { name: "Search all products" });
     assert.equal(
       await page.getByRole("button", { name: "Search", exact: true }).count(),
@@ -1593,6 +1634,8 @@ async function exerciseLocalBrowse(base) {
     await page.getByRole("link", { name: "Add Product", exact: true }).tap();
     await heading(page, "Add Product").waitFor();
     await page.getByText("MRP Based Products", { exact: true }).waitFor();
+    await page.unroute("**/api/mydiary/snapshot");
+    await page.route("**/api/mydiary/snapshot", (route) => route.abort());
     await page.getByLabel("Product Name").fill("Rakesh Fictional");
     await page.getByRole("button", { name: "Save", exact: true }).tap();
     await status(page, "Product added.");
@@ -1614,7 +1657,31 @@ async function exerciseLocalBrowse(base) {
       .getByRole("link", { name: "Rakesh Fictional, unit unknown" })
       .waitFor();
     await noOverflow(page);
+    // The product form response updates search even when the background snapshot GET fails.
+    await page
+      .getByRole("link", { name: "Rakesh Fictional, unit unknown" })
+      .tap();
+    await page.getByRole("link", { name: "Edit details", exact: true }).tap();
+    await page.getByLabel("Product Name").fill("Rakesh Fictional Updated");
+    await page.getByRole("button", { name: "Save", exact: true }).tap();
+    await page
+      .getByRole("link", { name: "Rakesh Fictional Updated, unit unknown" })
+      .waitFor();
+    await page
+      .getByRole("link", { name: "Rakesh Fictional Updated, unit unknown" })
+      .tap();
+    await page.getByRole("link", { name: "Edit details", exact: true }).tap();
+    await page.getByLabel("Product Name").fill("Rakesh Fictional");
+    await page.getByRole("button", { name: "Save", exact: true }).tap();
+    await page
+      .getByRole("link", { name: "Rakesh Fictional, unit unknown" })
+      .waitFor();
+    await page.unroute("**/api/mydiary/snapshot");
     await search.fill("");
+    await page.getByRole("link", { name: "Home", exact: true }).tap();
+    await page
+      .getByRole("link", { name: "MRP Based Products", exact: true })
+      .tap();
     await page.getByRole("link", { name: "Add Product", exact: true }).tap();
     await page.getByLabel("Product Name").fill("Rakesh Fictional");
     await page.getByLabel("Purchase Rate", { exact: true }).fill("0");
@@ -1680,6 +1747,137 @@ async function exerciseLocalBrowse(base) {
   }
 }
 
+async function exerciseLocalPerformance(base) {
+  await fixture.db.exec(`
+    with added as (
+      insert into public.diary_entries(display_name,unit_label)
+      select 'Fixture Mobile ' || lpad(n::text,4,'0'), 'packet'
+      from generate_series(1,1950) n returning id
+    )
+    insert into public.diary_locations(entry_id,root_key)
+    select id,'rashan' from added
+  `);
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+    hasTouch: true,
+    isMobile: true,
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    await signIn(page, base, "owner");
+    await page.waitForFunction(async () => {
+      const store = await import("/diary-store-v2.mjs");
+      return (await store.savedDiary(2))?.counts.entries >= 1950;
+    });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    let navigationRequests = 0;
+    await page.route(
+      (url) => /^\/mydiary(?:\/|$)/.test(url.pathname),
+      async (route) => {
+        if (!route.request().isNavigationRequest()) {
+          navigationRequests++;
+          await setTimeout(250);
+        }
+        await route.continue();
+      },
+    );
+    const timings = {};
+    async function measure(label, title, query) {
+      const ms = await page.evaluate(
+        ({ label, title, query }) =>
+          new Promise((resolve, reject) => {
+            const main = document.querySelector("#main");
+            const started = window.performance.now();
+            const observer = new window.MutationObserver(() => {
+              if (
+                !Array.from(main.querySelectorAll("h1")).some(
+                  (h) => !h.closest("[hidden]") && h.textContent === title,
+                ) ||
+                (query && !main.querySelector(".md-row"))
+              )
+                return;
+              observer.disconnect();
+              window.clearTimeout(timeout);
+              resolve(window.performance.now() - started);
+            });
+            const timeout = window.setTimeout(() => {
+              observer.disconnect();
+              reject(new Error("Timed out opening " + title));
+            }, 5000);
+            observer.observe(main, {
+              childList: true,
+              subtree: true,
+              characterData: true,
+              attributes: true,
+            });
+            if (query) {
+              const search = document.querySelector(
+                '[aria-label="Search all products"]',
+              );
+              Object.getOwnPropertyDescriptor(
+                window.HTMLInputElement.prototype,
+                "value",
+              ).set.call(search, query);
+              search.dispatchEvent(
+                new window.Event("input", { bubbles: true }),
+              );
+            } else {
+              const link = Array.from(
+                document.querySelectorAll("a[href]"),
+              ).find(
+                (a) =>
+                  !a.closest("[hidden]") &&
+                  (a.getAttribute("aria-label") ??
+                    a.querySelector("strong")?.textContent ??
+                    a.textContent.trim()) === label,
+              );
+              if (!link) reject(new Error("Missing " + label));
+              else link.click();
+            }
+          }),
+        { label, title, query },
+      );
+      (timings[label] ??= []).push(ms);
+    }
+    for (let sample = 0; sample < 5; sample++) {
+      if (sample) await page.goto(base + "/mydiary/home");
+      await page.getByRole("link", { name: "Rashan", exact: true }).waitFor();
+      await page.locator(".md-sync-warning").waitFor({ state: "hidden" });
+      await measure("Products", "All Products");
+      await measure("Settings", "Settings");
+      await measure("Home", "Home");
+      await measure("Rashan", "Rashan");
+      await measure("Oil & Refine", "Oil & Refine");
+      await measure("Sarso Tel, 15 litre tin", "Sarso Tel");
+      await measure("Search", "Search results", "Fixture Mobile 1");
+    }
+    const summary = Object.fromEntries(
+      Object.entries(timings).map(([name, samples]) => [
+        name,
+        Math.round(samples.sort((a, b) => a - b)[2]),
+      ]),
+    );
+    console.log(
+      "Local performance median ms at 360 px and 4× CPU throttling:",
+      JSON.stringify(summary),
+      "route requests:",
+      navigationRequests,
+    );
+    if (process.env.MYDIARY_PERF_ENFORCE === "1") {
+      assert.equal(navigationRequests, 0);
+      for (const [name, ms] of Object.entries(summary))
+        assert(
+          ms < (name === "Search" ? 50 : 100),
+          name + " took " + ms + " ms",
+        );
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await mkdir(output, { recursive: true });
   fixture = await startPreviewDatabase(pglite, { hostedRoles: hosted });
@@ -1702,6 +1900,11 @@ try {
       await exerciseHostedRoutes(base);
     } else if (mode === "--local-routes") {
       await exerciseLoopbackRoutes(base);
+    } else if (mode === "--sync-acceptance") {
+      await exerciseLocalPerformance(base);
+      await exerciseLocalBrowse(base);
+    } else if (mode === "--local-performance") {
+      await exerciseLocalPerformance(base);
     } else if (mode === "--local-browse") {
       await exerciseLocalBrowse(base);
     } else {

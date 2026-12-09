@@ -1,5 +1,11 @@
 # Progress
 
+## myDiary production release and cleanup 2026-12-09
+
+- Applied the card-pricing migration and reconciled the production catalogue, purchase history, categories, accounts and settings. Published and pushed `4a575d6`. Verified the live sign-in page, private API denials and the published worker.
+- Verified separate site and database bindings before deleting the fictional Netlify project and its Supabase project, including the logical restore database. GitHub and the Mac checkout have only the main branch. Moved generated local files to Trash.
+- Prepared and tested the offline catalogue reset and a guarded purge of both catalogues. The newest verified recovery archive predates live purchases. Production data still awaits a verified post-write backup before the purge.
+
 ## myDiary live search and price cards 2026-12-09
 
 - Added local live search, offline-first browsing with an Online toggle, and parent category lists that include subcategory products once. Add Product uses the current folder or defaults to the first main category.

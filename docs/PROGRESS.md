@@ -4,7 +4,7 @@
 
 - Applied the card-pricing migration and reconciled the production catalogue, purchase history, categories, accounts and settings. Published and pushed `4a575d6`. Verified the live sign-in page, private API denials and the published worker.
 - Verified separate site and database bindings before deleting the fictional Netlify project and its Supabase project, including the logical restore database. GitHub and the Mac checkout have only the main branch. Moved generated local files to Trash.
-- Prepared and tested the offline catalogue reset and a guarded purge of both catalogues. The newest verified recovery archive predates live purchases. Production data still awaits a verified post-write backup before the purge.
+- Verified a fresh encrypted recovery archive and its SHA-256 receipt locally and in owner-only Drive. Emptied both production catalogues and their product, price, history and mapping tables. Account, category, folder and settings fingerprints matched. Published cache reset `ae8916b` and verified the live worker and storage module. Manual entry is enabled.
 
 ## myDiary live search and price cards 2026-12-09
 

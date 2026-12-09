@@ -19,23 +19,13 @@ import {
   validNotebook,
 } from "../../../public/mydiary-data.mjs";
 import type { NotebookSnapshot } from "../_lib/snapshot";
+import * as store from "../../../public/diary-store-v3.mjs";
 
-type Saved = NotebookSnapshot & { savedAt: number; validUntil: number };
-type Store = {
-  savedDiary: (version: number) => Promise<Saved | null>;
-  syncDiary: (options: {
-    version: number;
-    afterEdit?: boolean;
-  }) => Promise<string>;
-  saveNotebook: (snapshot: NotebookSnapshot) => Promise<string>;
-  finishLogin: () => Promise<void>;
-  sendLogout: () => Promise<boolean>;
-  diaryBlock: () => Promise<string | null>;
-  onDiaryChange: (listener: () => void) => () => void;
+type Saved = NotebookSnapshot & {
+  savedAt: number;
+  validUntil: number;
+  sessionOnly?: true;
 };
-const modulePath = "/diary-store-v3.mjs";
-const loadStore = () =>
-  import(/* webpackIgnore: true */ modulePath) as Promise<Store>;
 const minute = 60_000;
 const connectMessage = "Connect to the internet to edit or sync.";
 const Sync = createContext({
@@ -88,7 +78,8 @@ export function NotebookSync({
         !previous ||
         olderSnapshot(previous.generatedAt, record.generatedAt) ||
         (previous.generatedAt === record.generatedAt &&
-          previous.savedAt !== record.savedAt)
+          (previous.savedAt !== record.savedAt ||
+            previous.sessionOnly !== record.sessionOnly))
           ? record
           : previous,
       );
@@ -99,7 +90,6 @@ export function NotebookSync({
   const read = useCallback(() => {
     if (reading.current) return reading.current;
     const task = (async () => {
-      const store = await loadStore();
       const url = new URL(location.href);
       if (url.searchParams.get("session") === "ready") {
         await store.finishLogin();
@@ -129,9 +119,20 @@ export function NotebookSync({
       if (!navigator.onLine) return Promise.resolve("offline");
       if (request.current && !afterEdit) return request.current;
       const task = (async () => {
-        const outcome = await (
-          await loadStore()
-        ).syncDiary({ version: 2, afterEdit });
+        const outcome = await store.syncDiary({
+          version: 2,
+          afterEdit,
+          scope,
+          onSnapshot(snapshot) {
+            const savedAt = Date.now();
+            show({
+              ...snapshot,
+              savedAt,
+              validUntil: savedAt + 72 * 60 * minute,
+              sessionOnly: true,
+            });
+          },
+        });
         if (outcome === "denied") {
           setSaved(null);
           window.location.replace("/sign-in");
@@ -153,7 +154,7 @@ export function NotebookSync({
       setBusy(true);
       return task;
     },
-    [read],
+    [read, scope, show],
   );
 
   const beginEdit = useCallback(() => {
@@ -189,9 +190,7 @@ export function NotebookSync({
       const savedAt = Date.now();
       show({ ...snapshot, savedAt, validUntil: savedAt + 72 * 60 * minute });
       void (async () => {
-        const outcome = await (
-          await loadStore()
-        )
+        const outcome = await store
           .saveNotebook(snapshot)
           .catch(() => "failed");
         if (outcome === "saved" || outcome === "current") {
@@ -212,7 +211,6 @@ export function NotebookSync({
   const maySync = useEffectEvent((record = saved) => {
     if (blocked && navigator.onLine) {
       void (async () => {
-        const store = await loadStore();
         if (
           (await store.diaryBlock()) === "logout" &&
           (await store.sendLogout())
@@ -221,7 +219,7 @@ export function NotebookSync({
       })().catch(() => {});
       return;
     }
-    if (mode !== "offline" || !record) void refresh();
+    if (mode !== "offline" || !record || record.sessionOnly) void refresh();
   });
 
   useEffect(() => {
@@ -276,13 +274,12 @@ export function NotebookSync({
     setConnected(navigator.onLine);
     void (async () => {
       try {
-        const store = await loadStore();
         if (cancelled) return;
         unsubscribe = store.onDiaryChange(() => void read().catch(() => {}));
         const record = await read();
-        if (!record && !(await store.diaryBlock())) maySync(record);
+        if (!record && !cancelled) maySync(record);
       } catch {
-        if (!cancelled) setResult("failed");
+        if (!cancelled) maySync(null);
       }
     })();
     if ("serviceWorker" in navigator)
@@ -409,9 +406,11 @@ export function SyncDetails() {
             ? "Sign in to Netlify again to sync."
             : result === "failed"
               ? "Sync failed. Your last valid saved copy is kept."
-              : last
-                ? "Ready offline"
-                : "Offline data unavailable"}
+              : saved?.sessionOnly
+                ? "Catalogue loaded. Offline storage is unavailable."
+                : last
+                  ? "Ready offline"
+                  : "Offline data unavailable"}
       </p>
       <p className="md-muted">Last successful sync {last ?? "—"}</p>
       <button

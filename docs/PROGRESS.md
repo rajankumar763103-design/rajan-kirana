@@ -1,5 +1,10 @@
 # Progress
 
+## myDiary Android catalogue recovery 2026-12-09
+
+- Confirmed that the authenticated production snapshot opened on the affected Android phone. The installed app showed the current release’s loading message, and production logs showed no snapshot request from the stalled app.
+- Bounded IndexedDB operations and bundled the existing store with the app. If storage stalls, the app can load the authorized catalogue for the current session. A mobile-width regression verified recovery, automatic Online sync and search without network requests after loading.
+
 ## myDiary sync and offline navigation 2026-12-09
 
 - Product and rate saves return the authorized catalogue and update local search immediately. Online activation starts one background sync, valid empty catalogues stay ready, and a blocked storage upgrade reports promptly.

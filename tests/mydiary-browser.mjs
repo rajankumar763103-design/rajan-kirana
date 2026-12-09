@@ -1747,6 +1747,52 @@ async function exerciseLocalBrowse(base) {
   }
 }
 
+async function exerciseStalledStorage(base) {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 800 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    const page = await context.newPage();
+    await signIn(page, base, "owner");
+    await page.waitForFunction(async () =>
+      Boolean(await (await import("/diary-store-v3.mjs")).savedDiary(2)),
+    );
+    await page.addInitScript(() => {
+      // A suspended request does not emit success, error, or onblocked.
+      window.indexedDB.open = () => ({});
+    });
+    let requests = 0;
+    page.on("request", (request) => {
+      if (request.url() === base + "/api/mydiary/snapshot") requests++;
+    });
+    await page.goto(base + "/mydiary/home");
+    const search = page.getByRole("searchbox", { name: "Search all products" });
+    await search.fill("Rakesh");
+    await page
+      .getByRole("link", { name: "Rakesh Mix, packet" })
+      .waitFor({ timeout: 8500 });
+    assert.equal(requests, 1);
+    const refreshed = page.waitForResponse(base + "/api/mydiary/snapshot");
+    await page.getByRole("button", { name: "Online mode" }).click();
+    assert.equal((await refreshed).status(), 200);
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await status(page, "Catalogue loaded. Offline storage is unavailable.");
+    assert.equal(requests, 2);
+    await context.setOffline(true);
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await search.fill("Rakesh");
+    await page.getByRole("link", { name: "Rakesh Mix, packet" }).waitFor();
+    assert.equal(requests, 2);
+    console.log(
+      "PASS: stalled storage settles, authorized catalogue loads once, Online refreshes, and search keeps working without storage.",
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 async function exerciseLocalPerformance(base) {
   await fixture.db.exec(`
     with added as (
@@ -1900,6 +1946,8 @@ try {
       await exerciseHostedRoutes(base);
     } else if (mode === "--local-routes") {
       await exerciseLoopbackRoutes(base);
+    } else if (mode === "--stalled-storage") {
+      await exerciseStalledStorage(base);
     } else if (mode === "--sync-acceptance") {
       await exerciseLocalPerformance(base);
       await exerciseLocalBrowse(base);

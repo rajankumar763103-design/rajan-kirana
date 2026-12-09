@@ -5,22 +5,32 @@ const signalKey = "rajan-diary-event";
 const blockKey = "rajan-diary-login-state";
 const lifetime = 72 * 60 * 60 * 1000;
 const requestTimeout = 18_000;
+const storageTimeout = 2000;
+const unavailable = Symbol("offline storage unavailable");
 let connection;
 const inFlight = new Map();
 const nonce = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
 
 function open() {
-  return (connection ??= new Promise((resolve, reject) => {
+  if (connection) return connection;
+  const opening = new Promise((resolve, reject) => {
     let cleared = false;
-    let blocked = false;
+    let abandoned = false;
     const request = indexedDB.open(database, 2);
-    request.onblocked = () => {
-      blocked = true;
-      connection = undefined;
-      reject(new Error("Offline storage is open in another tab"));
+    const fail = (error) => {
+      if (abandoned) return;
+      abandoned = true;
+      clearTimeout(timer);
+      reject(error);
     };
+    const timer = setTimeout(
+      () => fail(new Error("Offline storage did not open")),
+      storageTimeout,
+    );
+    request.onblocked = () =>
+      fail(new Error("Offline storage is open in another tab"));
     request.onupgradeneeded = ({ oldVersion }) => {
-      if (blocked) {
+      if (abandoned) {
         request.transaction.abort();
         return;
       }
@@ -47,23 +57,28 @@ function open() {
       cleared = true;
     };
     request.onsuccess = () => {
-      if (blocked) {
-        request.result.close();
+      const db = request.result;
+      if (abandoned) {
+        db.close();
         return;
       }
-      request.result.onversionchange = () => {
-        request.result.close();
-        connection = undefined;
+      clearTimeout(timer);
+      const disconnect = () => {
+        db.close();
+        if (connection === opening) connection = undefined;
       };
-      resolve(request.result);
+      db.onversionchange = disconnect;
+      db.onclose = disconnect;
+      resolve(db);
       if (cleared) emit();
     };
-    request.onerror = () => {
-      if (blocked) return;
-      connection = undefined;
-      reject(request.error);
-    };
-  }));
+    request.onerror = () => fail(request.error);
+  });
+  connection = opening;
+  void opening.catch(() => {
+    if (connection === opening) connection = undefined;
+  });
+  return opening;
 }
 
 // The metadata and snapshot commit in one transaction. Different tabs share it.
@@ -74,18 +89,32 @@ async function access(mode, operation, stateKey = "state") {
     const store = tx.objectStore("diary");
     const read = store.get(stateKey);
     let result;
+    const timer = setTimeout(() => {
+      try {
+        tx.abort();
+      } catch {
+        /* A completed transaction cannot be aborted. */
+      }
+      reject(new Error("Offline storage transaction did not finish"));
+    }, storageTimeout);
+    const fail = (error) => {
+      clearTimeout(timer);
+      reject(error);
+    };
     read.onsuccess = () => {
       try {
         result = operation(store, read.result ?? { epoch: 0 });
       } catch (error) {
         tx.abort();
-        reject(error);
+        fail(error);
       }
     };
-    tx.oncomplete = () => resolve(result?.result ?? result);
-    tx.onabort = () =>
-      reject(tx.error ?? new Error("Diary transaction aborted"));
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => {
+      clearTimeout(timer);
+      resolve(result?.result ?? result);
+    };
+    tx.onabort = () => fail(tx.error ?? new Error("Diary transaction aborted"));
+    tx.onerror = () => fail(tx.error);
   });
 }
 
@@ -140,16 +169,18 @@ export async function clearDiary(block = "logout") {
 }
 
 export async function finishLogin() {
-  await access("readwrite", (store, state) => {
+  const cleared = await access("readwrite", (store, state) => {
     if (
       (state.block === "login" || marker() === "login") &&
       marker() !== "logout"
     ) {
       store.put({ epoch: state.epoch }, "state");
       store.put({ epoch: 0 }, "state-v2");
-      if (marker() === "login") mark(null);
+      return true;
     }
+    return false;
   });
+  if (cleared && marker() === "login") mark(null);
 }
 
 export async function sendLogout() {
@@ -331,7 +362,7 @@ export async function saveNotebook(data) {
   return result;
 }
 
-async function refresh(version) {
+async function refresh({ version, scope, onSnapshot }) {
   if (!navigator.onLine || marker()) return "offline";
   const v2 = version === 2;
   const stateKey = v2 ? "state-v2" : "state";
@@ -342,15 +373,18 @@ async function refresh(version) {
       if (state.lease?.until > Date.now()) return null;
       const lease = {
         id: nonce(),
-        until: Date.now() + requestTimeout + 4000,
+        until: Date.now() + requestTimeout + 2 * storageTimeout,
       };
       store.put({ ...state, lease }, stateKey);
       return lease.id;
     },
     stateKey,
-  );
-  if (ticket === "blocked") return "blocked";
+  ).catch(() => unavailable);
+  if (ticket === "blocked" || marker()) return "blocked";
   if (!ticket) return "busy";
+  // Only the authenticated, account-scoped notebook can show a session copy
+  // when IndexedDB is unavailable. The public shell still uses saved storage.
+  if (ticket === unavailable && !(v2 && scope && onSnapshot)) return "failed";
   let changed = false;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), requestTimeout);
@@ -367,63 +401,88 @@ async function refresh(version) {
       // The hosting login can reject the request before myDiary sees it.
       if (v2 && response.headers.get("X-MyDiary-Snapshot") !== "2")
         return "hosting-login";
-      changed = await access(
-        "readwrite",
-        (store, state) => {
-          if (state.lease?.id !== ticket || marker()) return false;
-          store.delete("snapshot");
-          store.delete("snapshot-v2");
-          store.put({ epoch: 0, block: "denied" }, "state");
-          store.put({ epoch: 0, block: "denied" }, "state-v2");
-          return true;
-        },
-        stateKey,
-      );
-      return changed ? "denied" : "busy";
+      if (ticket !== unavailable) {
+        const cleared = await access(
+          "readwrite",
+          (store, state) => {
+            if (state.lease?.id !== ticket || marker()) return false;
+            store.delete("snapshot");
+            store.delete("snapshot-v2");
+            store.put({ epoch: 0, block: "denied" }, "state");
+            store.put({ epoch: 0, block: "denied" }, "state-v2");
+            return true;
+          },
+          stateKey,
+        ).catch(() => unavailable);
+        if (cleared !== unavailable) {
+          changed = cleared;
+          return cleared ? "denied" : "busy";
+        }
+      }
+      if (marker()) return "blocked";
+      mark("denied");
+      changed = true;
+      return "denied";
     }
     if (!response.ok) return "failed";
     const data = await response.json();
     if (!(v2 ? validNotebook(data) : validSnapshot(data))) return "failed";
-    const result = await persistSnapshot(version, data, ticket);
+    if (scope && data.scope !== scope) return "denied";
+    const result =
+      ticket === unavailable
+        ? unavailable
+        : await persistSnapshot(version, data, ticket).catch(() => unavailable);
+    if (result === unavailable) {
+      if (!(v2 && scope && onSnapshot) || marker()) return "failed";
+      onSnapshot(data);
+      return "session";
+    }
     changed = result === "saved";
     return result;
   } catch {
     return "failed";
   } finally {
     clearTimeout(timeout);
-    await access(
-      "readwrite",
-      (store, state) => {
-        if (state.lease?.id === ticket) {
-          const { lease, ...rest } = state;
-          void lease;
-          store.put(rest, stateKey);
-        }
-      },
-      stateKey,
-    ).catch(() => {});
+    if (ticket !== unavailable)
+      await access(
+        "readwrite",
+        (store, state) => {
+          if (state.lease?.id === ticket) {
+            const { lease, ...rest } = state;
+            void lease;
+            store.put(rest, stateKey);
+          }
+        },
+        stateKey,
+      ).catch(() => {});
     if (changed) emit();
   }
 }
 
-export function syncDiary({ afterEdit = false, version = 1 } = {}) {
+export function syncDiary({
+  afterEdit = false,
+  version = 1,
+  scope,
+  onSnapshot,
+} = {}) {
+  const options = { version, scope, onSnapshot };
   const existing = inFlight.get(version);
   if (existing) {
     if (afterEdit && !existing.next)
       existing.next = existing.job.then((result) =>
         result === "denied" || result === "blocked"
           ? result
-          : syncDiary({ version, afterEdit: true }),
+          : syncDiary({ ...options, afterEdit: true }),
       );
     return existing.next ?? existing.job;
   }
   const job = (async () => {
     const until = Date.now() + requestTimeout + 5000;
     try {
-      let result = await refresh(version);
+      let result = await refresh(options);
       while (afterEdit && result === "busy" && Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, 450));
-        result = await refresh(version);
+        result = await refresh(options);
       }
       return result;
     } catch {

@@ -4,16 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Language } from "../_catalogue/types";
-
-const modulePath = "/diary-store-v3.mjs";
-type Store = {
-  clearDiary: (reason: "login" | "logout" | "denied") => Promise<void>;
-  syncDiary: (options?: { afterEdit?: boolean }) => Promise<string>;
-  savedDiary: () => Promise<{ savedAt: number } | null>;
-};
-function diaryStore(): Promise<Store> {
-  return import(/* webpackIgnore: true */ modulePath) as Promise<Store>;
-}
+import * as diaryStore from "../../public/diary-store-v3.mjs";
 
 export function markDiaryEdited() {
   try {
@@ -25,14 +16,14 @@ export function markDiaryEdited() {
 }
 
 export async function clearLocalSession(reason: "login" | "logout") {
-  // Mark immediately even if the module cannot load during a transport failure.
+  // Mark immediately even if offline storage is inaccessible.
   try {
     localStorage.setItem("rajan-diary-login-state", reason);
   } catch {
     /* IndexedDB also records it. */
   }
   try {
-    await (await diaryStore()).clearDiary(reason);
+    await diaryStore.clearDiary(reason);
   } catch {
     /* Sign-in stays available if storage is disabled. */
   }
@@ -81,10 +72,9 @@ export function DiaryBridge({
     async function refresh(afterEdit = false) {
       if (!member || !navigator.onLine) return;
       try {
-        const local = await diaryStore();
-        const saved = await local.savedDiary();
+        const saved = await diaryStore.savedDiary();
         if (afterEdit || !saved || Date.now() - saved.savedAt > 25_000) {
-          await local.syncDiary({ afterEdit });
+          await diaryStore.syncDiary({ afterEdit });
         }
       } catch {
         /* The protected online screens work with storage disabled. */
